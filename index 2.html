@@ -736,6 +736,115 @@ renderLetters();
 fetchLiveHistory();
 listenStream();
 setInterval(fetchLiveHistory, 5000);
+  // === 1. إحصائيات الأسماء (التكرار + مدح أو ذم) ===
+const ADMIN_PASS = 'pv5ui_admin_2026';
+let isOwner = localStorage.getItem('pv5ui_owner') === '1';
+let myUid = localStorage.getItem('pv5ui_uid') || ('u_' + Math.random().toString(36).slice(2, 9));
+localStorage.setItem('pv5ui_uid', myUid);
+let blockedUsers = JSON.parse(localStorage.getItem('pv5ui_blocked') || '[]');
+
+function renderStatsBar() {
+  const goodWords = ['يسعدك', 'تفتح النفس', 'الحلا', 'الذوق', 'أحب', 'جميل', 'كفو', 'رائع', 'طيب', 'معزة', 'السعادة'];
+  const stats = {};
+  letters.forEach(l => {
+    const name = l.to.trim();
+    if (!stats[name]) stats[name] = { count: 0, good: 0, bad: 0 };
+    stats[name].count++;
+    goodWords.some(w => l.text.includes(w)) ? stats[name].good++ : stats[name].bad++;
+  });
+  let bar = document.getElementById('statsBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'statsBar';
+    bar.style.cssText = 'display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin-bottom:12px;';
+    document.getElementById('allSection').prepend(bar);
+  }
+  bar.innerHTML = Object.entries(stats).map(([name, s]) => `
+    <div style="background:var(--surface);border:1px solid var(--border);padding:6px 12px;border-radius:10px;white-space:nowrap;font-size:0.8rem;">
+      <b>${escapeHtml(name)}</b> (${s.count}) • <span style="color:#4ade80">مدح ${s.good}</span> / <span style="color:#f87171">ذم ${s.bad}</span>
+    </div>`).join('');
+}
+// === 2. خصوصية الخاص + الاسم المستعار + القروبات ===
+const modalHead = document.querySelector('.chat-modal-head');
+const toolsRow = document.createElement('div');
+toolsRow.style.cssText = 'display:flex;gap:6px;padding:8px 12px;background:var(--badge-bg);border-bottom:1px solid var(--border);';
+toolsRow.innerHTML = `
+  <input id="myAlias" placeholder="اسمك بالخاص..." value="${localStorage.getItem('pv5ui_alias') || ''}" onchange="localStorage.setItem('pv5ui_alias', this.value)" style="flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:6px;font-size:0.8rem;">
+  <button onclick="createGroupChat()" style="background:var(--accent);color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:0.78rem;cursor:pointer;">+ قروب</button>
+`;
+modalHead.after(toolsRow);
+
+function createGroupChat() {
+  const gName = prompt('اكتبي اسم القروب:');
+  if (!gName) return;
+  const gId = 'grp_' + Date.now();
+  dms[gId] = [{ id: 'm0', uid: myUid, alias: 'النظام', text: 'تم إنشاء قروب: ' + gName, isGroup: true }];
+  saveLocal();
+  openChat(gId, 'قروب: ' + gName);
+}
+
+// تعديل إرسال وعرض الخاص ليشمل الاسم والخصوصية والحظر
+const _origSendDm = sendDm;
+sendDm = async function() {
+  if (blockedUsers.includes(myUid)) return alert('تم حظرك من الرسائل الخاصة');
+  const alias = document.getElementById('myAlias').value.trim() || 'مجهول';
+  const input = document.getElementById('dmInput');
+  const val = input.value.trim();
+  if (!val || !activeChatId) return;
+  const msg = { id: 'm_' + Date.now(), uid: myUid, alias, text: val, toUid: activeChatId };
+  if (!dms[activeChatId]) dms[activeChatId] = [];
+  dms[activeChatId].push(msg);
+  input.value = ''; saveLocal(); renderChatMessages();
+  await publishEvent({ type: 'dm', chatId: activeChatId, msg });
+};
+
+renderChatMessages = function() {
+  const box = document.getElementById('chatBox');
+  const allMsgs = dms[activeChatId] || [];
+  const isGrp = String(activeChatId).startsWith('grp_') || allMsgs.some(m => m.isGroup);
+  // إظهار الرسائل فقط للمرسل والمستقبل وصاحبة الموقع (أو أعضاء القروب)
+  const visible = allMsgs.filter(m => isOwner || isGrp || m.uid === myUid || m.toUid === myUid);
+  box.innerHTML = visible.map(m => `
+    <div class="bubble ${m.uid === myUid ? 'me' : 'them'}">
+      <div style="font-size:0.7rem;opacity:0.75;margin-bottom:2px;">${escapeHtml(m.alias || 'مجهول')} ${isOwner && m.uid !== myUid ? `<span onclick="blockUser('${m.uid}')" style="color:#f87171;cursor:pointer;margin-right:6px;">[حظر]</span>` : ''}</div>
+      ${escapeHtml(m.text)}
+    </div>`).join('');
+  box.scrollTop = box.scrollHeight;
+};
+// === 3. صلاحيات صاحبة الموقع (الحذف والحظر) ===
+document.querySelector('.footer').onclick = () => {
+  if (!isOwner && prompt('أدخلي رمز صاحبة الموقع:') === ADMIN_PASS) {
+    isOwner = true; localStorage.setItem('pv5ui_owner', '1'); location.reload();
+  }
+};
+
+function deleteLetter(id) {
+  if (!isOwner) return;
+  letters = letters.filter(x => x.id !== id);
+  saveLocal(); renderLetters();
+}
+
+function blockUser(uid) {
+  if (!isOwner || blockedUsers.includes(uid)) return;
+  blockedUsers.push(uid);
+  localStorage.setItem('pv5ui_blocked', JSON.stringify(blockedUsers));
+  alert('تم حظر هذا الشخص من الخاص');
+}
+
+const _origRenderLetters = renderLetters;
+renderLetters = function(filter = '') {
+  renderStatsBar();
+  _origRenderLetters(filter);
+  if (isOwner) {
+    document.querySelectorAll('.letter-card').forEach((card, idx) => {
+      const l = letters[idx];
+      if (l) card.querySelector('.letter-header').innerHTML += `<button onclick="deleteLetter('${l.id}')" style="background:#7f1d1d;color:#fff;border:none;padding:2px 8px;border-radius:6px;font-size:0.75rem;cursor:pointer;">حذف</button>`;
+    });
+  }
+};
+
+renderLetters();
+
 </script>
 </body>
 </html>
