@@ -1035,5 +1035,224 @@ renderLetters();
 })();
 </script>
 <!-- نهاية التعديلات النظيفة -->
+  <!-- بداية التحديث الشامل: لون الكتان، الخط الأصيل، اللايكات، الفرز، واختصار النص -->
+<style>
+  @import url('https://googleapis.com');
+
+  :root, body.light {
+    --bg: #edeae4 !important;
+    --surface: #f6f4ef !important;
+    --surface-hover: #e4e0d8 !important;
+    --border: #d8d2c7 !important;
+    --text: #3b332b !important;
+    --muted: #756b60 !important;
+    --accent: #52473d !important;
+    --accent-hover: #3b332b !important;
+    --badge-bg: #e7e3db !important;
+  }
+  body:not(.light) {
+    --bg: #1c1916 !important;
+    --surface: #25211d !important;
+    --surface-hover: #2e2924 !important;
+    --border: #3a342e !important;
+    --text: #eae5dc !important;
+    --muted: #a39a8e !important;
+    --accent: #8c7d6d !important;
+    --accent-hover: #a39382 !important;
+    --badge-bg: #2b2621 !important;
+  }
+  body.light {
+    background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.012) 0px, rgba(0,0,0,0.012) 1px, transparent 1px, transparent 4px) !important;
+  }
+  body, button, input, textarea, .letter-text, .hero-title {
+    font-family: 'Amiri', serif !important;
+  }
+  .letter-card {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 4px 14px rgba(59, 51, 43, 0.05) !important;
+  }
+  .letter-text {
+    font-size: 1.15rem !important;
+    line-height: 1.9 !important;
+    color: var(--text) !important;
+  }
+  .letter-text.clamped {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+  }
+  .read-more-link {
+    color: var(--accent) !important;
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    display: inline-block !important;
+    margin-bottom: 10px !important;
+    text-decoration: underline !important;
+  }
+  .primary-cta, .send-dm-btn {
+    background: var(--accent) !important;
+    color: #f6f4ef !important;
+    border-radius: 999px !important;
+    box-shadow: 0 4px 14px rgba(59, 51, 43, 0.18) !important;
+  }
+  .sort-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .sort-pill {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 10px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sort-pill.active {
+    background: var(--accent);
+    color: #f6f4ef;
+    border-color: var(--accent);
+  }
+  .card-footer-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .like-btn {
+    background: var(--badge-bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .like-btn.liked { border-color: var(--accent); color: var(--accent); }
+</style>
+
+<script>
+(function() {
+  if (!localStorage.getItem('theme_set')) {
+    document.body.classList.add('light');
+    localStorage.setItem('theme_set', '1');
+  }
+
+  let currentSort = 'newest';
+  const likesMap = JSON.parse(localStorage.getItem('pv5ui_likes') || '{}');
+  const myLiked = JSON.parse(localStorage.getItem('pv5ui_myliked') || '{}');
+
+  const searchBar = document.querySelector('.search-bar');
+  if (searchBar && !document.getElementById('sortBar')) {
+    const sb = document.createElement('div');
+    sb.id = 'sortBar';
+    sb.className = 'sort-bar';
+    sb.innerHTML = `
+      <button type="button" class="sort-pill active" data-s="newest">الأحدث</button>
+      <button type="button" class="sort-pill" data-s="oldest">الأقدم</button>
+      <button type="button" class="sort-pill" data-s="top">الأكثر إعجاباً ❤️</button>
+    `;
+    searchBar.insertAdjacentElement('afterend', sb);
+    sb.querySelectorAll('.sort-pill').forEach(btn => {
+      btn.onclick = () => {
+        sb.querySelectorAll('.sort-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentSort = btn.dataset.s;
+        applyAllFeatures();
+      };
+    });
+  }
+
+  function applyAllFeatures() {
+    const list = document.getElementById('msgList') || document.querySelector('.msg-list');
+    if (!list || typeof letters === 'undefined') return;
+
+    const cards = Array.from(list.querySelectorAll('.letter-card'));
+    cards.forEach((card, idx) => {
+      const it = letters[idx];
+      if (!it) return;
+      const lid = it.id || ('idx_' + idx);
+      card.dataset.lid = lid;
+      card.dataset.origIdx = idx;
+
+      const txt = card.querySelector('.letter-text');
+      if (txt && !txt.dataset.processed) {
+        txt.dataset.processed = '1';
+        if (txt.textContent.trim().length > 75 || txt.textContent.includes('\n')) {
+          txt.classList.add('clamped');
+          const more = document.createElement('span');
+          more.className = 'read-more-link';
+          more.textContent = 'إظهار المزيد...';
+          more.onclick = () => {
+            const isClamped = txt.classList.toggle('clamped');
+            more.textContent = isClamped ? 'إظهار المزيد...' : 'إخفاء';
+          };
+          txt.insertAdjacentElement('afterend', more);
+        }
+      }
+
+      if (!card.querySelector('.like-btn')) {
+        const dmBtn = card.querySelector('.dm-trigger');
+        const row = document.createElement('div');
+        row.className = 'card-footer-row';
+        const lBtn = document.createElement('button');
+        lBtn.type = 'button';
+        lBtn.className = 'like-btn' + (myLiked[lid] ? ' liked' : '');
+        const count = likesMap[lid] || 0;
+        lBtn.innerHTML = `❤️ <span>${count}</span>`;
+        lBtn.onclick = () => {
+          if (myLiked[lid]) {
+            delete myLiked[lid];
+            likesMap[lid] = Math.max(0, (likesMap[lid] || 1) - 1);
+            lBtn.classList.remove('liked');
+          } else {
+            myLiked[lid] = 1;
+            likesMap[lid] = (likesMap[lid] || 0) + 1;
+            lBtn.classList.add('liked');
+          }
+          lBtn.querySelector('span').textContent = likesMap[lid];
+          localStorage.setItem('pv5ui_likes', JSON.stringify(likesMap));
+          localStorage.setItem('pv5ui_myliked', JSON.stringify(myLiked));
+          if (currentSort === 'top') applyAllFeatures();
+        };
+        if (dmBtn) {
+          dmBtn.parentNode.insertBefore(row, dmBtn);
+          row.appendChild(dmBtn);
+          row.appendChild(lBtn);
+        }
+      }
+    });
+
+    if (cards.length > 1) {
+      const sorted = [...cards].sort((a, b) => {
+        if (currentSort === 'oldest') return Number(b.dataset.origIdx) - Number(a.dataset.origIdx);
+        if (currentSort === 'top') {
+          const la = likesMap[a.dataset.lid] || 0;
+          const lb = likesMap[b.dataset.lid] || 0;
+          return lb - la || Number(a.dataset.origIdx) - Number(b.dataset.origIdx);
+        }
+        return Number(a.dataset.origIdx) - Number(b.dataset.origIdx);
+      });
+      sorted.forEach(c => list.appendChild(c));
+    }
+  }
+
+  setInterval(applyAllFeatures, 1200);
+})();
+</script>
+<!-- نهاية التحديث الشامل -->
+
 </body>
 </html>
