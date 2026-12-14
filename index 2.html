@@ -1805,6 +1805,72 @@ setInterval(() => {
 })();
 </script>
 <!-- نهاية: نظام الحذف الجذري الفوري -->
+<!-- بداية: بحث فوري بالاسم + تسريع رسائل الخاص -->
+<style>
+  .search-bar input {
+    border: 1.5px solid var(--accent) !important;
+    font-weight: 600 !important;
+    transition: box-shadow 0.2s !important;
+  }
+  .search-bar input:focus {
+    box-shadow: 0 0 0 3px rgba(82, 71, 61, 0.15) !important;
+  }
+</style>
+
+<script>
+(function() {
+  const norm = s => String(s || '')
+    .toLowerCase()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[\u064B-\u065F]/g, '')
+    .trim();
+
+  const searchInput = document.querySelector('.search-bar input');
+  if (searchInput) {
+    searchInput.placeholder = '🔍 ابحث باسم الشخص فوراً (مثل: ملك، عبدالرحمن)...';
+
+    const fastFilter = () => {
+      const q = norm(searchInput.value);
+      document.querySelectorAll('.letter-card').forEach(card => {
+        if (!q) {
+          card.style.display = '';
+          return;
+        }
+        const toName = norm(card.querySelector('.to-tag')?.textContent);
+        const bodyTxt = norm(card.querySelector('.letter-text')?.textContent);
+        card.style.display = (toName.includes(q) || bodyTxt.includes(q)) ? '' : 'none';
+      });
+    };
+
+    searchInput.addEventListener('input', fastFilter);
+    searchInput.addEventListener('keyup', fastFilter);
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('.dm-trigger')) {
+      setTimeout(() => {
+        const dmInp = document.querySelector('.chat-input-row input');
+        if (dmInp) {
+          dmInp.focus();
+          if (!dmInp.dataset.fastEnter) {
+            dmInp.dataset.fastEnter = '1';
+            dmInp.addEventListener('keydown', ev => {
+              if (ev.key === 'Enter' && !ev.shiftKey) {
+                ev.preventDefault();
+                const sendBtn = document.querySelector('.send-dm-btn');
+                if (sendBtn && dmInp.value.trim()) sendBtn.click();
+              }
+            });
+          }
+        }
+      }, 60);
+    }
+  });
+})();
+</script>
+<!-- نهاية: بحث فوري بالاسم + تسريع رسائل الخاص -->
 
 </body>
 </html>
