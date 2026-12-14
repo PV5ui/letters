@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -931,52 +931,7 @@ renderLetters();
     });
   }, 1200);
 })();
-<
-  
-const lf=document.getElementById('letterForm');
-if(lf) lf.addEventListener('submit',async()=>{
-  if(aData&&letters[0]){
-    letters[0].audio=aData; aData=''; document.getElementById('recBtn').textContent='🎤 تسجيل';
-    saveLocal(); renderLetters(); if(typeof publishEvent==='function') await publishEvent({type:'letter',item:letters[0]});
-  }
-});
-setInterval(()=>{
-  document.querySelectorAll('.letter-card').forEach((c,i)=>{
-    const it=letters[i]; if(!it) return;
-    const t=c.querySelector('.to-tag');
-    if(t&&!t.dataset.n){t.dataset.n='1'; t.textContent='#'+(i+1)+' • '+t.textContent;}
-    if(it.audio&&!c.querySelector('audio')) c.querySelector('.letter-text').insertAdjacentHTML('afterend',`<audio controls src="${it.audio}" style="width:100%;height:34px;margin-bottom:8px;"></audio>`);
-    if(!c.querySelector('.gBtn')){
-      const g=document.createElement('button'); g.className='dm-trigger gBtn'; g.style.marginTop='6px'; g.textContent='👥 دعوة لقروب';
-      g.onclick=async()=>{const n=prompt('اسم القروب:'); if(!n)return; const id='grp_'+Date.now(); dms[id]=[{id:'m0',uid:myUid,alias:'النظام',text:'قروب: '+n,isGroup:true}]; saveLocal(); openChat(id,'قروب: '+n); if(typeof publishEvent==='function') await publishEvent({type:'dm',chatId:id,msg:dms[id][0]});};
-      c.appendChild(g);
-    }
-  });
-},1000);
+
 </script>
-  <style>
-  :root, body, body.light { --bg:#f6f4f0!important; --surface:#ece8e1!important; --border:#dcd6cc!important; --text:#3d342d!important; --muted:#6e635b!important; --accent:#5c4b41!important; --badge-bg:#e3ded5!important; }
-  #statsBar, #colorBoxes { display:none!important; }
-  .letter-card { background:#ece8e1!important; border:1px solid #dcd6cc!important; }
-  .to-tag { color:#2b231d!important; font-weight:700!important; }
-  .letter-text { color:#5c4b41!important; }
-  .primary-cta, .send-dm-btn { background:#5c4b41!important; color:#f6f4f0!important; }
-</style>
-<script>
-let mRec, aChunks=[], aData='';
-const fAct=document.querySelector('.compose-actions');
-if(fAct && !document.getElementById('recBtn')){
-  const b=document.createElement('button'); b.type='button'; b.id='recBtn'; b.className='cancel-btn'; b.textContent='🎤 تسجيل';
-  b.onclick=async()=>{
-    if(!mRec||mRec.state==='inactive'){
-      mRec=new MediaRecorder(await navigator.mediaDevices.getUserMedia({audio:true})); aChunks=[];
-      mRec.ondataavailable=e=>aChunks.push(e.data);
-      mRec.onstop=()=>{const r=new FileReader(); r.onloadend=()=>{aData=r.result; b.textContent='✅ جاهز';}; r.readAsDataURL(new Blob(aChunks,{type:'audio/webm'}));};
-      mRec.start(); b.textContent='⏹ إيقاف';
-    } else mRec.stop();
-  };
-  fAct.prepend(b);
-}
-  </script>
 </body>
 </html>
