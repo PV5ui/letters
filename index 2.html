@@ -931,7 +931,27 @@ renderLetters();
     });
   }, 1200);
 })();
-
+<script>
+const lf=document.getElementById('letterForm');
+if(lf) lf.addEventListener('submit',async()=>{
+  if(aData&&letters[0]){
+    letters[0].audio=aData; aData=''; document.getElementById('recBtn').textContent='🎤 تسجيل';
+    saveLocal(); renderLetters(); if(typeof publishEvent==='function') await publishEvent({type:'letter',item:letters[0]});
+  }
+});
+setInterval(()=>{
+  document.querySelectorAll('.letter-card').forEach((c,i)=>{
+    const it=letters[i]; if(!it) return;
+    const t=c.querySelector('.to-tag');
+    if(t&&!t.dataset.n){t.dataset.n='1'; t.textContent='#'+(i+1)+' • '+t.textContent;}
+    if(it.audio&&!c.querySelector('audio')) c.querySelector('.letter-text').insertAdjacentHTML('afterend',`<audio controls src="${it.audio}" style="width:100%;height:34px;margin-bottom:8px;"></audio>`);
+    if(!c.querySelector('.gBtn')){
+      const g=document.createElement('button'); g.className='dm-trigger gBtn'; g.style.marginTop='6px'; g.textContent='👥 دعوة لقروب';
+      g.onclick=async()=>{const n=prompt('اسم القروب:'); if(!n)return; const id='grp_'+Date.now(); dms[id]=[{id:'m0',uid:myUid,alias:'النظام',text:'قروب: '+n,isGroup:true}]; saveLocal(); openChat(id,'قروب: '+n); if(typeof publishEvent==='function') await publishEvent({type:'dm',chatId:id,msg:dms[id][0]});};
+      c.appendChild(g);
+    }
+  });
+},1000);
 </script>
 </body>
 </html>
