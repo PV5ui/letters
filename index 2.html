@@ -1871,6 +1871,27 @@ setInterval(() => {
 })();
 </script>
 <!-- نهاية: بحث فوري بالاسم + تسريع رسائل الخاص -->
+<!-- بداية: تعديل نص البحث + إظهار جميع رسائل الخاص لصاحبة الموقع -->
+<script>
+(function() {
+  // 1. تغيير نص خانة البحث إلى "أبحث عن أسمك"
+  const sInp = document.querySelector('.search-bar input');
+  if (sInp) sInp.placeholder = '🔍 أبحث عن أسمك';
+
+  // 2. إظهار جميع رسائل الخاص بسرعة لصاحبة الموقع (عند فتح القفل) مع إبقائها سرية لغيرها
+  setInterval(() => {
+    if (typeof dms === 'undefined' || typeof myUid === 'undefined') return;
+    const isOwner = localStorage.getItem('pv5ui_owner') === '1';
+
+    document.querySelectorAll('[data-chat-id]').forEach(el => {
+      const cid = el.dataset.chatId;
+      const canSee = isOwner || cid.includes(myUid) || (dms[cid] || []).some(m => m.uid === myUid);
+      el.style.display = canSee ? '' : 'none';
+    });
+  }, 600);
+})();
+</script>
+<!-- نهاية: تعديل نص البحث وإظهار الخاص لصاحبة الموقع -->
 
 </body>
 </html>
