@@ -1685,6 +1685,126 @@ setInterval(() => {
 <style>
   body:not(.light) .to-tag { color: #ffffff !important; }
 </style>
+<!-- بداية: نظام الحذف الجذري الفوري والأبدي لمديرة الموقع -->
+<style>
+  .kill-btn {
+    background: #d90429 !important;
+    color: #ffffff !important;
+    border: none !important;
+    padding: 5px 12px !important;
+    border-radius: 999px !important;
+    font-size: 0.8rem !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    box-shadow: 0 2px 6px rgba(217, 4, 41, 0.3) !important;
+    z-index: 10 !important;
+  }
+</style>
+
+<script>
+(function() {
+  // قائمة النصوص المحظورة أبدياً (تحفظ نص الرسالة كامل كختم لا يمكن تخطيه)
+  const killedTexts = new Set(JSON.parse(localStorage.getItem('pv5ui_killed_texts') || '[]'));
+
+  function cleanText(str) {
+    return String(str || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function saveKilled() {
+    localStorage.setItem('pv5ui_killed_texts', JSON.stringify([...killedTexts]));
+  }
+
+  // 1. استقبال أوامر الحذف من السيرفر فوراً وتطبيقها على كل الأجهزة
+  const rawFetch = window.fetch;
+  window.fetch = async function(...args) {
+    const res = await rawFetch.apply(this, args);
+    try {
+      if (String(args[0] || '').includes('ntfy.sh')) {
+        const bodyTxt = await res.clone().text();
+        bodyTxt.split('\n').forEach(line => {
+          if (!line.trim()) return;
+          const obj = JSON.parse(line);
+          const msg = obj.message ? JSON.parse(obj.message) : obj;
+          if (msg && msg.type === 'kill_post' && msg.hash) {
+            killedTexts.add(msg.hash);
+            saveKilled();
+          }
+        });
+      }
+    } catch (e) {}
+    return res;
+  };
+
+  // 2. مراقب فوري (MutationObserver): يحذف أي بطاقة محظورة في جزء من الثانية قبل أن يراها أحد
+  function purgeScreen() {
+    const isOwner = localStorage.getItem('pv5ui_owner') === '1';
+
+    // تنظيف المصفوفة الأساسية في الذاكرة
+    if (typeof letters !== 'undefined' && Array.isArray(letters)) {
+      for (let i = letters.length - 1; i >= 0; i--) {
+        const h = cleanText(letters[i].text);
+        if (killedTexts.has(h) || (letters[i].id && killedTexts.has(String(letters[i].id)))) {
+          letters.splice(i, 1);
+        }
+      }
+    }
+
+    // تنظيف البطاقات الظاهرة على الشاشة مباشرة
+    document.querySelectorAll('.letter-card').forEach(card => {
+      const txtEl = card.querySelector('.letter-text');
+      const cardHash = txtEl ? cleanText(txtEl.textContent) : '';
+
+      if (cardHash && killedTexts.has(cardHash)) {
+        card.remove();
+        return;
+      }
+
+      // إضافة زر الحذف الجذري لمديرة الموقع فقط
+      if (isOwner && !card.querySelector('.kill-btn')) {
+        const head = card.querySelector('.letter-header') || card;
+        head.querySelectorAll('button').forEach(b => b.remove());
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'kill-btn';
+        btn.textContent = '🗑️ حذف نهائي';
+        btn.onclick = async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+
+          // حذف فوري من الشاشة كحذف الصور تماماً
+          card.remove();
+          if (cardHash) killedTexts.add(cardHash);
+
+          let targetId = '';
+          if (typeof letters !== 'undefined' && Array.isArray(letters)) {
+            const idx = letters.findIndex(x => cleanText(x.text) === cardHash);
+            if (idx > -1) {
+              targetId = String(letters[idx].id || '');
+              if (targetId) killedTexts.add(targetId);
+              letters.splice(idx, 1);
+              if (typeof saveLocal === 'function') saveLocal();
+            }
+          }
+          saveKilled();
+
+          // بث أمر الحذف للسيرفر ليختفي عند كل الزوار فوراً
+          if (typeof publishEvent === 'function') {
+            await publishEvent({ type: 'kill_post', hash: cardHash, id: targetId });
+          }
+        };
+        head.appendChild(btn);
+      }
+    });
+  }
+
+  // تفعيل المراقب الفوري على قائمة الرسائل
+  const observer = new MutationObserver(purgeScreen);
+  observer.observe(document.body, { childList: true, subtree: true });
+  setTimeout(purgeScreen, 300);
+})();
+</script>
+<!-- نهاية: نظام الحذف الجذري الفوري -->
 
 </body>
 </html>
