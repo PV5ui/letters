@@ -1386,6 +1386,162 @@ setInterval(() => {
   });
 }, 800);
 </script>
+<!-- بداية: إصلاح الحذف النهائي + تصميم خاص مثل تويتر + تسريع الموقع -->
+<style>
+  /* 1. تحسين وتجميل المحادثات الخاصة بأسلوب تويتر */
+  .chat-modal {
+    border-radius: 20px !important;
+    box-shadow: 0 12px 36px rgba(59, 51, 43, 0.22) !important;
+  }
+  .chat-messages {
+    padding: 16px !important;
+    gap: 10px !important;
+    scroll-behavior: smooth !important;
+  }
+  .bubble {
+    padding: 11px 16px !important;
+    border-radius: 18px !important;
+    font-size: 0.96rem !important;
+    line-height: 1.55 !important;
+    max-width: 78% !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06) !important;
+  }
+  .bubble.me {
+    background: #52473d !important;
+    color: #f6f4ef !important;
+    border-bottom-left-radius: 4px !important;
+    border-bottom-right-radius: 18px !important;
+  }
+  .bubble.them {
+    background: #ffffff !important;
+    color: #2c241e !important;
+    border: 1px solid #dfd8ce !important;
+    border-bottom-right-radius: 4px !important;
+    border-bottom-left-radius: 18px !important;
+  }
+  .chat-input-row {
+    padding: 10px 14px !important;
+    gap: 8px !important;
+  }
+  .chat-input-row input {
+    border-radius: 999px !important;
+    padding: 10px 16px !important;
+  }
+  .send-dm-btn {
+    border-radius: 999px !important;
+    padding: 0 18px !important;
+    font-weight: 700 !important;
+  }
+  /* 2. زر الحذف الفوري لمديرة الموقع */
+  .admin-del-now {
+    background: #b83b2b !important;
+    color: #fff !important;
+    border: none !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    margin-right: 6px !important;
+  }
+</style>
+
+<script>
+(function() {
+  // قائمة المنشورات المحذوفة نهائياً (تُحفظ محلياً وتُزامن مع السيرفر)
+  const deletedIds = new Set(JSON.parse(localStorage.getItem('pv5ui_deleted_ids') || '[]'));
+
+  function saveDeleted() {
+    localStorage.setItem('pv5ui_deleted_ids', JSON.stringify([...deletedIds]));
+  }
+
+  // الاستماع لأوامر الحذف القادمة من السيرفر لإخفائها عند جميع الزوار فوراً
+  const origFetch = window.fetch;
+  window.fetch = async function(...args) {
+    const res = await origFetch.apply(this, args);
+    try {
+      const url = String(args[0] || '');
+      if (url.includes('ntfy.sh')) {
+        const clone = res.clone();
+        const text = await clone.text();
+        text.split('\n').forEach(line => {
+          if (!line.trim()) return;
+          const ev = JSON.parse(line);
+          const payload = ev.message ? JSON.parse(ev.message) : ev;
+          if (payload && payload.type === 'delete_letter' && payload.id) {
+            deletedIds.add(String(payload.id));
+            saveDeleted();
+          }
+        });
+      }
+    } catch (e) {}
+    return res;
+  };
+
+  // دالة الحذف الفوري والنهائي
+  window.forceDeleteLetter = async function(id, cardEl) {
+    if (!id) return;
+    deletedIds.add(String(id));
+    saveDeleted();
+    if (cardEl) cardEl.remove();
+
+    if (typeof letters !== 'undefined') {
+      const idx = letters.findIndex(x => String(x.id) === String(id));
+      if (idx > -1) {
+        letters.splice(idx, 1);
+        if (typeof saveLocal === 'function') saveLocal();
+      }
+    }
+    if (typeof publishEvent === 'function') {
+      await publishEvent({ type: 'delete_letter', id: String(id) });
+    }
+  };
+
+  // فحص خفيف ومنتظم لإخفاء المحذوفات وإضافة زر الحذف الفوري للمديرة بدون أي تعليق
+  setInterval(() => {
+    const isOwner = localStorage.getItem('pv5ui_owner') === '1';
+    if (typeof letters === 'undefined') return;
+
+    // تنظيف مصفوفة الرسائل من المحذوفات
+    for (let i = letters.length - 1; i >= 0; i--) {
+      if (deletedIds.has(String(letters[i].id))) {
+        letters.splice(i, 1);
+      }
+    }
+
+    document.querySelectorAll('.letter-card').forEach((card, i) => {
+      const it = letters[i];
+      if (!it) return;
+      if (deletedIds.has(String(it.id))) {
+        card.remove();
+        return;
+      }
+      // إضافة زر الحذف الفوري للمديرة فقط
+      if (isOwner && !card.querySelector('.admin-del-now')) {
+        const head = card.querySelector('.letter-header');
+        if (head) {
+          // إخفاء زر الحذف القديم المعطل إن وجد
+          head.querySelectorAll('button').forEach(b => {
+            if (b.textContent.includes('حذف')) b.style.display = 'none';
+          });
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'admin-del-now';
+          delBtn.textContent = '🗑️ حذف نهائي';
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            if (confirm('حذف هذه الرسالة نهائياً للجميع؟')) {
+              window.forceDeleteLetter(it.id, card);
+            }
+          };
+          head.appendChild(delBtn);
+        }
+      }
+    });
+  }, 1500);
+})();
+</script>
+<!-- نهاية: إصلاح الحذف النهائي وتصميم الخاص -->
 
 </body>
 </html>
