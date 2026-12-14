@@ -933,5 +933,107 @@ renderLetters();
 })();
 
 </script>
+<!-- بداية التعديلات النظيفة -->
+<style>
+  :root, body, body.light {
+    --bg: #f7f5f0 !important;
+    --surface: #ece8df !important;
+    --surface-hover: #e3ded3 !important;
+    --border: #dcd5c7 !important;
+    --text: #3e352e !important;
+    --muted: #786d63 !important;
+    --accent: #5c4b41 !important;
+    --accent-hover: #473931 !important;
+    --badge-bg: #e3ded3 !important;
+  }
+  #statsBar, #colorBoxes, .live-stats { display: none !important; }
+  .letter-card { background: #ece8df !important; border: 1px solid #dcd5c7 !important; }
+  .to-tag { color: #2b231d !important; font-weight: 700 !important; }
+  .letter-text { color: #5c4b41 !important; }
+  .primary-cta, .send-dm-btn { background: #5c4b41 !important; color: #f7f5f0 !important; }
+</style>
+
+<script>
+(function() {
+  let rec, chunks = [], audioB64 = '';
+  const actions = document.querySelector('.compose-actions');
+  if (actions && !document.getElementById('vRecBtn')) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'vRecBtn';
+    btn.className = 'cancel-btn';
+    btn.textContent = '🎤 تسجيل صوت';
+    btn.onclick = async () => {
+      if (!rec || rec.state === 'inactive') {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+        rec = new MediaRecorder(s);
+        chunks = [];
+        rec.ondataavailable = e => chunks.push(e.data);
+        rec.onstop = () => {
+          const r = new FileReader();
+          r.onloadend = () => { audioB64 = r.result; btn.textContent = '✅ الصوت جاهز'; };
+          r.readAsDataURL(new Blob(chunks, { type: 'audio/webm' }));
+        };
+        rec.start();
+        btn.textContent = '⏹ إيقاف...';
+      } else {
+        rec.stop();
+      }
+    };
+    actions.prepend(btn);
+  }
+
+  const form = document.getElementById('letterForm');
+  if (form) {
+    form.addEventListener('submit', async () => {
+      if (audioB64 && typeof letters !== 'undefined' && letters[0]) {
+        letters[0].audio = audioB64;
+        audioB64 = '';
+        const b = document.getElementById('vRecBtn');
+        if (b) b.textContent = '🎤 تسجيل صوت';
+        if (typeof saveLocal === 'function') saveLocal();
+        if (typeof renderLetters === 'function') renderLetters();
+        if (typeof publishEvent === 'function') await publishEvent({ type: 'letter', item: letters[0] });
+      }
+    });
+  }
+
+  setInterval(() => {
+    if (typeof letters === 'undefined') return;
+    document.querySelectorAll('.letter-card').forEach((card, i) => {
+      const it = letters[i];
+      if (!it) return;
+      const tag = card.querySelector('.to-tag');
+      if (tag && !tag.dataset.numbered) {
+        tag.dataset.numbered = '1';
+        tag.textContent = '#' + (i + 1) + ' • ' + tag.textContent;
+      }
+      if (it.audio && !card.querySelector('audio')) {
+        const txt = card.querySelector('.letter-text');
+        if (txt) txt.insertAdjacentHTML('afterend', `<audio controls src="${it.audio}" style="width:100%;height:34px;margin-bottom:10px;"></audio>`);
+      }
+      if (!card.querySelector('.invite-grp-btn')) {
+        const gBtn = document.createElement('button');
+        gBtn.className = 'dm-trigger invite-grp-btn';
+        gBtn.style.marginTop = '6px';
+        gBtn.textContent = '👥 دعوة لقروب';
+        gBtn.onclick = async () => {
+          const name = prompt('اكتب اسم القروب لدعوة صاحب هذه الرسالة:');
+          if (!name) return;
+          const gId = 'grp_' + Date.now();
+          if (typeof dms !== 'undefined') {
+            dms[gId] = [{ id: 'm0', uid: myUid, alias: 'النظام', text: 'تم إنشاء قروب (' + name + ') ودعوة ' + it.to, isGroup: true }];
+            if (typeof saveLocal === 'function') saveLocal();
+            if (typeof openChat === 'function') openChat(gId, 'قروب: ' + name);
+            if (typeof publishEvent === 'function') await publishEvent({ type: 'dm', chatId: gId, msg: dms[gId][0] });
+          }
+        };
+        card.appendChild(gBtn);
+      }
+    });
+  }, 1000);
+})();
+</script>
+<!-- نهاية التعديلات النظيفة -->
 </body>
 </html>
