@@ -1366,6 +1366,26 @@ renderLetters();
 })();
 </script>
 <!-- نهاية تحسين البطاقات وسرعة النشر -->
+<style>
+  :root, body, body.light, body:not(.light) {
+    --bg: #edeae4 !important; --surface: #f6f4ef !important; --surface-hover: #e4e0d8 !important;
+    --border: #d8d2c7 !important; --text: #3b332b !important; --muted: #756b60 !important;
+    --accent: #52473d !important; --accent-hover: #3b332b !important; --badge-bg: #e7e3db !important;
+  }
+  #themeBtn, [onclick*="toggleTheme"] { display: none !important; }
+</style>
+<script>
+setInterval(() => {
+  document.body.classList.add('light');
+  if (typeof dms === 'undefined' || typeof myUid === 'undefined') return;
+  const isOwner = localStorage.getItem('pv5ui_owner') === '1';
+  document.querySelectorAll('[data-chat-id]').forEach(el => {
+    const cid = el.dataset.chatId;
+    const ok = isOwner || cid.includes(myUid) || (dms[cid] || []).some(m => m.uid === myUid);
+    el.style.display = ok ? '' : 'none';
+  });
+}, 800);
+</script>
 
 </body>
 </html>
