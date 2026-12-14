@@ -1253,6 +1253,119 @@ renderLetters();
 })();
 </script>
 <!-- نهاية التحديث الشامل -->
+<!-- بداية تحسين البطاقات وسرعة النشر والتركيز التلقائي -->
+<style>
+  /* صف الأزرار المدمج والخفيف في سطر واحد */
+  .compact-actions-bar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+  }
+  .compact-actions-bar .like-btn {
+    flex: 1 !important;
+    justify-content: center !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+  }
+  .compact-actions-bar .dm-trigger {
+    width: auto !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+    font-size: 0.85rem !important;
+    white-space: nowrap !important;
+  }
+  .compact-actions-bar .invite-grp-btn {
+    width: auto !important;
+    margin-top: 0 !important;
+    padding: 8px 11px !important;
+    border-radius: 10px !important;
+    font-size: 0.85rem !important;
+  }
+  /* إشعار التأكيد الفوري بعد الإرسال */
+  .instant-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent, #52473d);
+    color: #f6f4ef;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease;
+    z-index: 9999;
+  }
+  .instant-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+
+<script>
+(function() {
+  // 1. إنشاء إشعار التأكيد السريع
+  const toast = document.createElement('div');
+  toast.className = 'instant-toast';
+  toast.textContent = '✨ تم نشر رسالتك فوراً!';
+  document.body.appendChild(toast);
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+
+  // 2. تسريع نموذج الإرسال والتركيز التلقائي على خانة الكتابة
+  document.querySelectorAll('.primary-cta, .write-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setTimeout(() => {
+        const box = document.querySelector('.compose-box');
+        if (box && box.classList.contains('open')) {
+          const msgInput = box.querySelector('textarea') || box.querySelector('input');
+          if (msgInput) msgInput.focus();
+        }
+      }, 120);
+    });
+  });
+
+  // 3. عرض فوري في أعلى "الأحدث" عند الإرسال
+  const form = document.getElementById('letterForm');
+  if (form) {
+    form.addEventListener('submit', () => {
+      const newestPill = document.querySelector('.sort-pill[data-s="newest"]');
+      if (newestPill && !newestPill.classList.contains('active')) {
+        newestPill.click();
+      }
+      showToast('✨ تم نشر رسالتك بنجاح في الأحدث!');
+    });
+  }
+
+  // 4. تجميع أزرار البطاقة في صف واحد مدمج وخفيف
+  setInterval(() => {
+    document.querySelectorAll('.letter-card').forEach(card => {
+      const row = card.querySelector('.card-footer-row');
+      const dmBtn = card.querySelector('.dm-trigger:not(.invite-grp-btn)');
+      const grpBtn = card.querySelector('.invite-grp-btn');
+
+      if (row && !row.classList.contains('compact-actions-bar')) {
+        row.classList.add('compact-actions-bar');
+        if (dmBtn) dmBtn.innerHTML = '💬 خاص';
+        if (grpBtn && grpBtn.parentNode !== row) {
+          grpBtn.innerHTML = '👥';
+          grpBtn.title = 'دعوة لقروب';
+          row.appendChild(grpBtn);
+        }
+      }
+    });
+  }, 800);
+})();
+</script>
+<!-- نهاية تحسين البطاقات وسرعة النشر -->
 
 </body>
 </html>
