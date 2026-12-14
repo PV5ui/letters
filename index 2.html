@@ -1542,6 +1542,146 @@ setInterval(() => {
 })();
 </script>
 <!-- نهاية: إصلاح الحذف النهائي وتصميم الخاص -->
+<!-- بداية الحل النهائي: إيقاف التعليق + الحذف الأبدي للجميع + زر الوضع المظلم/المشمشي -->
+<style>
+  /* إعادة زر تبديل الوضع المظلم والمشمشي */
+  #themeBtn, [onclick*="toggleTheme"] {
+    display: inline-flex !important;
+  }
+  /* الوضع المشمشي (الصباحي) */
+  body.light {
+    --bg: #f6efe9 !important;
+    --surface: #fcf9f6 !important;
+    --surface-hover: #efe4dc !important;
+    --border: #e3d3c7 !important;
+    --text: #3b2d26 !important;
+    --muted: #7d685c !important;
+    --accent: #c86d51 !important;
+    --accent-hover: #a8563d !important;
+    --badge-bg: #f2e5dc !important;
+    background-image: none !important;
+  }
+  /* الوضع المظلم */
+  body:not(.light) {
+    --bg: #141110 !important;
+    --surface: #1e1917 !important;
+    --surface-hover: #29221f !important;
+    --border: #382f2b !important;
+    --text: #f5efe9 !important;
+    --muted: #a3958b !important;
+    --accent: #d47a5e !important;
+    --accent-hover: #b86248 !important;
+    --badge-bg: #26201d !important;
+    background-image: none !important;
+  }
+  .perm-del-btn {
+    background: #c0392b !important;
+    color: #fff !important;
+    border: none !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    margin-right: 6px !important;
+  }
+</style>
+
+<script>
+(function() {
+  // 1. إيقاف أي مؤقتات قديمة متراكمة تسبب تعليق الموقع
+  const maxId = setInterval(() => {}, 99999);
+  for (let i = 1; i <= maxId; i++) clearInterval(i);
+
+  // 2. نظام الحظر الأبدي للمنشورات المحذوفة (بالبصمة النصية والرقم المعرّف)
+  const bannedSigs = new Set(JSON.parse(localStorage.getItem('pv5ui_banned_sigs') || '[]'));
+  const getSig = (it) => it ? (String(it.id || '') + '|' + String(it.to || '').trim() + ':' + String(it.text || '').trim().slice(0, 40)) : '';
+
+  function saveBans() {
+    localStorage.setItem('pv5ui_banned_sigs', JSON.stringify([...bannedSigs]));
+  }
+
+  // اعتراض الرسائل القادمة من السيرفر لتصفية أي منشور محذوف قبل أن يظهر في القائمة أو البحث
+  const origFetch = window.fetch;
+  window.fetch = async function(...args) {
+    const res = await origFetch.apply(this, args);
+    try {
+      if (String(args[0] || '').includes('ntfy.sh')) {
+        const text = await res.clone().text();
+        text.split('\n').forEach(line => {
+          if (!line.trim()) return;
+          const ev = JSON.parse(line);
+          const data = ev.message ? JSON.parse(ev.message) : ev;
+          if (data && data.type === 'perm_delete' && data.sig) {
+            bannedSigs.add(data.sig);
+            saveBans();
+          }
+        });
+      }
+    } catch (e) {}
+    return res;
+  };
+
+  // دالة تنظيف المنشورات المحذوفة وتركيب زر الحذف الأبدي للمديرة فقط
+  function cleanAndAttach() {
+    if (typeof letters === 'undefined') return;
+    const isOwner = localStorage.getItem('pv5ui_owner') === '1';
+
+    let changed = false;
+    for (let i = letters.length - 1; i >= 0; i--) {
+      const it = letters[i];
+      const sig = getSig(it);
+      if (bannedSigs.has(sig) || bannedSigs.has(String(it.id))) {
+        letters.splice(i, 1);
+        changed = true;
+      }
+    }
+    if (changed && typeof saveLocal === 'function') saveLocal();
+
+    document.querySelectorAll('.letter-card').forEach((card, idx) => {
+      const it = letters[idx];
+      if (!it) { card.remove(); return; }
+      const sig = getSig(it);
+      if (bannedSigs.has(sig) || bannedSigs.has(String(it.id))) {
+        card.remove();
+        return;
+      }
+      if (isOwner && !card.querySelector('.perm-del-btn')) {
+        const head = card.querySelector('.letter-header');
+        if (head) {
+          head.querySelectorAll('button').forEach(b => b.remove());
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'perm-del-btn';
+          btn.textContent = '🗑️ حذف أبدي';
+          btn.onclick = async (e) => {
+            e.stopPropagation();
+            if (!confirm('حذف هذا المنشور نهائياً عن الجميع وعدم ظهوره في البحث؟')) return;
+            bannedSigs.add(sig);
+            if (it.id) bannedSigs.add(String(it.id));
+            saveBans();
+            card.remove();
+            const pos = letters.indexOf(it);
+            if (pos > -1) {
+              letters.splice(pos, 1);
+              if (typeof saveLocal === 'function') saveLocal();
+            }
+            if (typeof publishEvent === 'function') {
+              await publishEvent({ type: 'perm_delete', sig: sig, id: String(it.id || '') });
+            }
+          };
+          head.appendChild(btn);
+        }
+      }
+    });
+  }
+
+  // تشغيل خفيف كل ثانيتين ونصف فقط (بدون أي ثقل على الجوال)
+  setTimeout(cleanAndAttach, 400);
+  setInterval(cleanAndAttach, 2500);
+})();
+</script>
+<!-- نهاية الحل النهائي -->
 
 </body>
 </html>
