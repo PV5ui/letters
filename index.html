@@ -467,7 +467,7 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ غريب ترك رسالة</span>
-    <span class="live-stats"><b id="msgCount">…</b> رسالة • <span id="onlineWrap"><span id="presenceDot" class="connected" aria-hidden="true"></span><span id="onlineLabel">الموقع نشط</span></span></span>
+    <span class="live-stats"><b id="msgCount">…</b> رسالة على الأقل • <span id="onlineWrap"><span id="presenceDot" class="connected" aria-hidden="true"></span><span id="onlineLabel">الموقع نشط</span></span></span>
 
   </div>
   <div class="nav-left">
@@ -635,7 +635,7 @@ function switchTab(tab) {
   if (tab === 'dm') renderDmList();
 }
 function updateCounts() {
-  const counter = document.getElementById('msgCount'); if(counter) counter.textContent = lifetimeIds.size.toLocaleString('en-US');
+  const counter = document.getElementById('msgCount'); if(counter){const displayed=Math.max(observedHistoricalCount,lifetimeIds.size);counter.textContent=displayed.toLocaleString('en-US');counter.title=lifetimeShared?'عدد المعرّفات المسجلة، مع آخر رقم تاريخي ظاهر لصاحبة الموقع':'آخر حد تاريخي ظاهر أو عدد المعرّفات المحلية، أيهما أكبر؛ المزامنة غير مؤكدة';}
   
   
 }
@@ -663,28 +663,37 @@ const seenContent = new Set();
 const lifetimeIds = new Set((()=>{const x=safeJSON('pv5ui_lifetime_ids_v1',[]);return Array.isArray(x)?x.filter(v=>typeof v==='string'):[];})());
 const pendingLifetime=new Set(lifetimeIds);
 const lifetimeURL='https://letters2026-d3ea0-default-rtdb.firebaseio.com/lifetime_letter_ids_v1.json';
-let lifetimeBusy=false, lifetimeTimer=null;
+const observedHistoricalCount=11969; // Previously displayed on the owner's Twitter browser; not an independently verified server total.
+let lifetimeBusy=false,lifetimeTimer=null,lifetimeShared=false;
 function rememberLifetime(id){
  if(id===null||id===undefined)return;
  id=String(id);if(!id||/^(archive_|s[1-8]$)/.test(id))return;
  if(!lifetimeIds.has(id)){lifetimeIds.add(id);pendingLifetime.add(id);scheduleLifetime();updateCounts();}
 }
 function scheduleLifetime(){if(lifetimeTimer===null)lifetimeTimer=setTimeout(()=>{lifetimeTimer=null;syncLifetime();},1500);}
+async function ledgerRequest(options={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{return await fetch(lifetimeURL,{cache:'no-store',...options,signal:controller.signal});}
+ finally{clearTimeout(timer);}
+}
 async function syncLifetime(){
  if(lifetimeBusy)return;lifetimeBusy=true;
  try{
   safeSet('pv5ui_lifetime_ids_v1',JSON.stringify([...lifetimeIds]));
-  const resp=await fetch(lifetimeURL,{cache:'no-store'});
-  if(!resp.ok)throw Error('ledger unavailable');
+  const resp=await ledgerRequest();
+  if(!resp.ok)throw Error('ledger read unavailable');
   const remote=await resp.json();
   if(remote&&typeof remote==='object')for(const [key,value] of Object.entries(remote)){if(value===true){try{const id=decodeURIComponent(key);lifetimeIds.add(id);pendingLifetime.delete(id);}catch(e){}}}
   const batch=[...pendingLifetime].slice(0,500);
   if(batch.length){
    const patch=Object.fromEntries(batch.map(id=>[encodeURIComponent(id).replace(/\./g,'%2E'),true]));
-   const write=await fetch(lifetimeURL,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
-   if(write.ok)batch.forEach(id=>pendingLifetime.delete(id));
+   const write=await ledgerRequest({method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
+   if(!write.ok)throw Error('ledger write unavailable');
+   batch.forEach(id=>pendingLifetime.delete(id));
   }
- }catch(e){}finally{
+  lifetimeShared=pendingLifetime.size===0;
+  if(pendingLifetime.size)scheduleLifetime();
+ }catch(e){lifetimeShared=false;}finally{
   safeSet('pv5ui_lifetime_ids_v1',JSON.stringify([...lifetimeIds]));
   lifetimeBusy=false;updateCounts();
  }
