@@ -419,7 +419,7 @@ body {
 </header>
 
 <div class="tabs-bar">
-  <button class="tab-pill active" id="tabAll" onclick="switchTab('all')">الرسائل (<span id="tabAllCount">0</span>)</button>
+  <div style="width:100%;text-align:center;padding:14px 8px;color:#785345;font-family:Georgia,'Geeza Pro',serif;font-size:1.12rem;line-height:1.9">ولقد ذكرتُكِ والرماحُ نواهلٌ مني<br>وبيضُ الهندِ تقطرُ من دمي<br><small style="font-size:.75rem;color:var(--muted)">عنترة بن شداد</small></div>
   
 </div>
 
@@ -535,7 +535,7 @@ function closeCompose() {
   document.getElementById('composeBox').classList.remove('open');
 }
 function switchTab(tab) {
-  document.getElementById('tabAll').classList.toggle('active', tab === 'all');
+  
   
   document.getElementById('allSection').style.display = tab === 'all' ? 'block' : 'none';
   document.getElementById('dmSection').style.display = tab === 'dm' ? 'block' : 'none';
@@ -544,7 +544,7 @@ function switchTab(tab) {
 function updateCounts() {
   const total = (archiveCount + letters.filter(item => !item.sample && !/^s[1-8]$/.test(String(item.id))).length).toLocaleString('en-US');
   document.getElementById('msgCount').textContent = total;
-  document.getElementById('tabAllCount').textContent = (letters.length + archiveCount).toLocaleString('en-US');
+  
   
 }
 
