@@ -449,7 +449,7 @@ body {
 
   <div id="allSection">
     <div class="search-bar" id="searchBar">
-      <div style="display:flex;gap:8px;align-items:center"><input type="text" id="searchInput" class="input-field" style="margin-bottom:0" placeholder="🔍 ابحث باسمك الأول..."><button type="button" id="nameSearchBtn" style="flex-shrink:0;background:#b84a39;color:white;border:0;border-radius:12px;padding:13px 20px;font:inherit;cursor:pointer">بحث</button></div>
+      <div style="display:flex;gap:8px;align-items:center"><input type="text" id="searchInput" class="input-field" style="margin-bottom:0;min-width:0;flex:1" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."><button type="button" id="findLettersButton" style="flex-shrink:0;background:#b84a39;color:white;border:0;border-radius:12px;padding:13px 20px;font:inherit;cursor:pointer">عرض الرسائل</button></div>
     </div>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
@@ -547,6 +547,7 @@ function updateCounts() {
 }
 
 let displayLimit = 50;
+let historyBusy = false;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query = filter.trim().toLocaleLowerCase();
@@ -617,8 +618,12 @@ function mergeDm(chatId, msg) {
 }
 
 async function fetchLiveHistory() {
+  if(historyBusy) return;
+  historyBusy = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all', {cache: 'no-store'});
+    const response = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all', {cache: 'no-store', signal: controller.signal});
     if (!response.ok) return;
     const raw = await response.text();
     let changed = false;
@@ -636,7 +641,7 @@ async function fetchLiveHistory() {
     if (activeChatId) renderChatMessages();
   } catch (_) {
     renderLetters(document.getElementById('searchInput').value);
-  }
+  } finally { clearTimeout(timeout); historyBusy = false; }
 }
 
 function listenStream() {
@@ -657,7 +662,7 @@ function listenStream() {
         }
       } catch (_) {}
     };
-    stream.onerror = () => {}; stream.onopen = () => { fetchLiveHistory(); };
+    stream.onerror = () => {};
   } catch (_) {}
 }
 
@@ -681,7 +686,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
 });
 
 const runNameSearch = () => { displayLimit = 50; renderLetters(document.getElementById('searchInput').value); };
-document.getElementById('nameSearchBtn').addEventListener('click', runNameSearch);
+document.getElementById('findLettersButton').addEventListener('click', runNameSearch);
 document.getElementById('searchInput').addEventListener('keydown', event => { if(event.key === 'Enter'){event.preventDefault();runNameSearch();} });
 document.getElementById('searchInput').addEventListener('input', event => { displayLimit=50;renderLetters(event.target.value); });
 
@@ -745,7 +750,7 @@ function renderDmList() {
     list.appendChild(card);
   });
 }
-document.getElementById('dmInput').addEventListener('keydown', event => {
+document.getElementById('dmInput')?.addEventListener('keydown', event => {
   if (event.key === 'Enter') sendDm();
 });
 
@@ -755,6 +760,7 @@ for (const key of ['pv_m','pv_m4']) { try { const old = JSON.parse(safeGet(key) 
 // The new sample archive replaces the eight initial examples.
 renderLetters();
 setTimeout(() => { fetchLiveHistory(); listenStream(); }, 0);
+setInterval(fetchLiveHistory, 30000);
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
 </script>
