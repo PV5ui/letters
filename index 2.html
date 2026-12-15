@@ -453,6 +453,8 @@ button,input,textarea,select{font-family:inherit}#lettersList .letter-text{font-
 @keyframes presencePulse{0%,100%{box-shadow:0 0 5px 2px #16db6970}50%{box-shadow:0 0 12px 5px #16db69b0}}#presenceDot{width:9px;height:9px}#onlineWrap{gap:6px} @media(prefers-reduced-motion:reduce){#presenceDot.connected{animation:none}}
 
 body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:500}#lettersList .to-tag{font-weight:700}body.light .name-search-row input{color:#201c19}
+
+#musicPanel{color:var(--muted);font-size:.78rem}#musicPlayer iframe{width:100%;min-height:200px;border:0;border-radius:12px}#musicToggle[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -471,6 +473,7 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 
   </div>
   <div class="nav-left">
+    <button class="icon-btn" id="musicToggle" type="button" title="تشغيل أو إيقاف الأغنية" aria-label="تشغيل الأغنية" aria-pressed="false">♫</button>
     <button class="icon-btn" id="themeBtn" type="button" data-action="theme" title="تبديل المظهر">☾</button>
     <button class="write-nav-btn" type="button" data-action="compose">اترك رسالة</button>
   </div>
@@ -479,6 +482,7 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 <div class="tabs-bar" style="max-width:820px;padding:14px 12px 0"><div style="width:100%;position:relative;overflow:hidden;border-radius:18px;aspect-ratio:2.15/1;background:#e9d1b8 url('IMG_2665.jpeg?v=2') center center/contain no-repeat" role="img" aria-label="قيس على حصان في يسار الصورة وليلى متلثمة في اليمين وبينهما أبيات شعرية"></div></div>
 
 <main class="container">
+  <section id="musicPanel" aria-label="خلك بحر – أصيل هميم" style="max-width:480px;margin:8px auto 12px;text-align:center"><div id="musicPlayer" style="width:100%;min-height:200px;aspect-ratio:16/9"></div><small id="musicHint">خلك بحر – أصيل هميم • اضغط ♫ إذا لم يبدأ التشغيل</small></section>
   
   
   <section class="hero-section" id="heroSec">
@@ -1101,6 +1105,20 @@ window.addEventListener('pageshow', event=>{if(event.persisted){fetchLiveHistory
 document.addEventListener('visibilitychange', () => { if(!document.hidden){if(historyFailed)fetchLiveHistory();if(archiveRetryNeeded)recoverOldLetters();} });
 setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},120000);
 // Live updates are handled by EventSource; avoid repeated history downloads.
+
+
+(function setupMusic(){
+ const button=document.getElementById('musicToggle'),hint=document.getElementById('musicHint');
+ let player=null,allowed=true,ready=false;
+ function state(playing){button.setAttribute('aria-pressed',String(playing));button.textContent=playing?'🔊':'♫';button.setAttribute('aria-label',playing?'إيقاف الأغنية':'تشغيل الأغنية');}
+ function start(){if(ready&&allowed){try{player.playVideo();}catch(e){}}}
+ button.addEventListener('click',()=>{if(!ready){allowed=true;return;}if(player.getPlayerState()===1){allowed=false;player.pauseVideo();state(false);}else{allowed=true;start();}});
+ function firstInteraction(){if(allowed&&ready&&player.getPlayerState()!==1)start();}
+ document.addEventListener('pointerdown',event=>{if(!button.contains(event.target))firstInteraction();},{once:true});
+ window.onYouTubeIframeAPIReady=function(){player=new YT.Player('musicPlayer',{width:'100%',height:'240',videoId:'YpUWSTTiCAc',playerVars:{autoplay:1,loop:1,playlist:'YpUWSTTiCAc',playsinline:1,controls:1,rel:0,origin:location.origin},events:{onReady:()=>{ready=true;start();},onStateChange:e=>{state(e.data===1);if(e.data===1)hint.textContent='خلك بحر – أصيل هميم';},onError:()=>{hint.textContent='تعذر تشغيل الأغنية هنا';}}});};
+ const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.async=true;document.head.appendChild(tag);
+ window.addEventListener('pagehide',()=>{if(ready)player.pauseVideo();});
+})();
 
 </script>
 </body>
