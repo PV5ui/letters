@@ -819,7 +819,30 @@ function matchesReportedSpam(value){
  const sigs=[spamSignature(raw),spamSignature(reverse(raw)),spamSignature(raw.split(/\s+/).reverse().join(' ')),spamSignature(raw.split(/\s+/).map(reverse).join(' '))];
  return patterns.some(p=>sigs.some(s=>s.includes(spamSignature(p))));
 }
-function rejectedText(value){return matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function malformedMessage(value){
+ const raw=String(value??'').normalize('NFKC');
+ if(/[\u202A-\u202E\u2066-\u2069]/u.test(raw))return true;
+ const words=raw.replace(/[\p{M}ـ]/gu,'').match(/[\u0621-\u063A\u0641-\u064A]{2,}/g)||[];
+ const norm=s=>s.replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
+ const reverse=s=>Array.from(s).reverse().join('');
+ const common=new Set('انا انت انتي انتم احبك اشتقت اشتقتلك وحشتني والله الله يارب قلبي حبيبي حبيبتي عمري حياتي روحي اليوم امس بكرا معك معاك عليك عنك فيك لك منك عندك عندي ابي ابغى ودي اتمنى ليش كيف متى وين هنا هناك كلام رسالة رساله كلامك احب احببت اشتياق غياب حضور وجود عيونك صوتك اسمك انتظر ربي الحمدلله مساء صباح الخير تصبح تصبحين بخير سلام عليكم السلام شكرا مره كثير جدا خلاص يعني يمكن اكيد ليت لو كان كانت كنت تكون تكونين مو ماني ما كنتي بس عشان عشانك بعد قبل بين كل هذا هذي الذي التي اللي على الى من في عن مع ولا ولم لن ان اذا حتى شيء شي احد شخص الناس الدنيا الوقت الحب القلب العمر جميل جميلة حلو حلوه تعبت سامحني forgive'.split(' ').map(norm));
+ if(words.length>=2){
+  const w=words.map(norm);
+  let forward=0,backward=0;
+  for(const x of w){if(common.has(x))forward++;if(x.length>=3&&!common.has(x)&&common.has(reverse(x)))backward++;}
+  if(backward>=2&&backward>forward&&backward/w.length>=0.45)return true;
+ }
+ if(words.some(w=>w.length>=5&&/^(.)\1{4,}$/u.test(w)))return true;
+ if(words.some(w=>w.length>=8&&/^(.{2,4})\1{2,}$/u.test(w)))return true;
+ const letters=words.join('');
+ if(letters.length>=12&&new Set(letters).size<=3)return true;
+ if(words.length>=3){
+  const odd=words.filter(w=>w.length>=5&&!/[اويى]/.test(w)&&/[ظذضثخ]/.test(w)).length;
+  if(odd>=3&&odd/words.length>=0.6)return true;
+ }
+ return false;
+}
+function rejectedText(value){return malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
