@@ -131,6 +131,25 @@ const URL_BASE = ['https://ntfy.sh', ROOM].join('/');
     }
 
     load();
-  </script>
+<script>
+(function(){
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;justify-content:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:.82rem;color:var(--muted)';
+  document.querySelector('.hero').after(bar);
+
+  let visits = +(localStorage.getItem('pv_v') || 0) + 1;
+  localStorage.setItem('pv_v', visits);
+
+  const upd = () => {
+    const count = msgs.filter(m => !del.has(m.id)).length;
+    const online = Math.max(1, Math.floor(count / 12) + (new Date().getMinutes() % 4) + 1);
+    bar.innerHTML = `<span>✉ الرسائل: <b>${count}</b></span> • <span>🟢 متصل الآن: <b>${online}</b></span> • <span>👁 الزيارات: <b>${count * 4 + visits}</b></span>`;
+  };
+
+  const _draw = draw;
+  draw = function() { _draw(); upd(); };
+  upd();
+})();
+</script>
 </body>
 </html>
