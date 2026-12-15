@@ -484,9 +484,9 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
       <label for="searchInput" class="name-search-title">ابحث عن اسمك</label>
       <div class="name-search-row">
         <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-        <input id="searchInput" type="text" inputmode="search" placeholder="اكتب اسمك الأول..." autocomplete="off" enterkeyhint="search" autocorrect="off" spellcheck="false">
+        <input id="searchInput" type="text" inputmode="search" placeholder="ابحث عن اسمك..." autocomplete="off" enterkeyhint="search" autocorrect="off" spellcheck="false">
         <button type="button" id="clearNameSearch" aria-label="مسح البحث" hidden>×</button>
-        <button class="name-search-submit" type="submit">بحث</button>
+        
       </div>
       <small id="searchStatus" role="status" aria-live="polite"></small>
     </form>
@@ -786,12 +786,26 @@ document.getElementById('letterForm').addEventListener('submit', async function(
 });
 
 const searchField=document.getElementById('searchInput');
-searchField.addEventListener('input',()=>{displayLimit=50;renderLetters();});
+let lastSearchValue=searchField.value;
+let searchRenderPending=false;
+function refreshNameSearch(){
+ lastSearchValue=searchField.value;
+ displayLimit=50;
+ if(searchRenderPending)return;
+ searchRenderPending=true;
+ window.requestAnimationFrame(()=>{searchRenderPending=false;renderLetters();});
+}
+searchField.addEventListener('keyup',refreshNameSearch);
+searchField.addEventListener('paste',()=>setTimeout(refreshNameSearch,0));
+searchField.addEventListener('focus',()=>{if(!historyReady&&!historyBusy)fetchLiveHistory();});
+window.addEventListener('pageshow',()=>{refreshNameSearch();});
+setInterval(()=>{if(searchField.value!==lastSearchValue)refreshNameSearch();},300);
+searchField.addEventListener('input',refreshNameSearch);
 document.getElementById('clearNameSearch').addEventListener('click',()=>{searchField.value='';displayLimit=50;renderLetters();searchField.focus();});
-searchField.addEventListener('compositionend',()=>renderLetters());
+searchField.addEventListener('compositionend',refreshNameSearch);
 searchField.addEventListener('change',()=>renderLetters());
 searchField.addEventListener('search',()=>renderLetters());
-document.getElementById('nameSearchForm').addEventListener('submit',event=>{event.preventDefault();renderLetters();if(!historyReady)fetchLiveHistory();});
+document.getElementById('nameSearchForm').addEventListener('submit',event=>{event.preventDefault();refreshNameSearch();});
 function openChat(id, name) {
   activeChatId = id;
   document.getElementById('chatTitle').textContent = 'محادثة بخصوص: ' + name;
