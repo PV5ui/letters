@@ -87,4 +87,59 @@ async function kill(id){
 }
 
 load();
+function ago(ts){
+  if(!ts) return '';
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if(s < 60) return 'الآن';
+  const m = Math.floor(s / 60);
+  if(m < 60) return 'منذ ' + m + ' د';
+  const h = Math.floor(m / 60);
+  if(h < 24) return 'منذ ' + h + ' س';
+  return 'منذ ' + Math.floor(h / 24) + ' ي';
+}
+
+function draw(){
+  document.getElementById('msgTotal').textContent = msgs.length;
+  document.getElementById('onlineCount').textContent = Math.max(1, Math.floor(msgs.length/15) + (new Date().getMinutes()%5) + 1);
+  const v = norm(document.getElementById('q').value);
+  const f = msgs.filter(m => !v || norm(m.to)===v || norm(m.to).split(/\s+/).includes(v));
+  const el = document.getElementById('list');
+  if(!f.length){el.innerHTML='<div class="empty">لا توجد رسائل مطابقة حالياً، كوني أول من يرسل رسالة!</div>';document.getElementById('more').style.display='none';return}
+  el.innerHTML = f.slice(0, lim).map(m =>
+    '<div class="msg"><div class="msg-head"><span class="tag">إلى: '+esc(m.to)+'</span>' +
+    '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:.78rem;color:var(--muted)">'+ago(m.t)+'</span>' +
+    (adm ? '<button class="del-btn" onclick="kill(\''+m.id+'\')">حذف</button>' : '') +
+    '</div></div><p class="txt">'+esc(m.text)+'</p></div>'
+  ).join('');
+  document.getElementById('more').style.display = f.length > lim ? 'block' : 'none';
+}
+
+async function send(){
+  const toEl=document.getElementById('to'), txtEl=document.getElementById('txt'), btn=document.getElementById('sendBtn');
+  const to=toEl.value.trim(), text=txtEl.value.trim();
+  if(!to||!text)return;
+  btn.disabled=true; btn.textContent='جاري الإرسال...';
+  const now = Date.now();
+  try{
+    const r = await fetch(DB_URL + '/letters.json', { method: 'POST', body: JSON.stringify({ to, text, t: now }) });
+    const res = await r.json();
+    if(res && res.name){
+      msgs.unshift({ id: res.name, to, text, t: now });
+      toEl.value=''; txtEl.value=''; draw();
+    }else{
+      alert('تأكدي من الضغط على Publish في Firebase');
+    }
+  }catch(e){ alert('حدث خطأ أثناء الإرسال'); }
+  btn.disabled=false; btn.textContent='إرسال الرسالة ✉';
+}
+
+async function kill(id){
+  if(!confirm('حذف هذه الرسالة نهائياً؟')) return;
+  msgs = msgs.filter(m => m.id !== id);
+  draw();
+  try{ await fetch(DB_URL + '/letters/' + id + '.json', { method: 'DELETE' }); }catch(e){}
+}
+
+load();
 </script></body></html>
+
