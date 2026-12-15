@@ -454,26 +454,11 @@ button,input,textarea,select{font-family:inherit}#lettersList .letter-text{font-
 
 body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:500}#lettersList .to-tag{font-weight:700}body.light .name-search-row input{color:#201c19}
 
-#musicPanel{color:var(--muted);font-size:.78rem}#musicPlayer iframe{width:100%;min-height:200px;border:0;border-radius:12px}#musicToggle[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
 
-#musicPanel{width:min(100%,400px);margin:18px auto 24px;text-align:center;color:var(--muted);font-size:.78rem}
-.retro-tv{padding:12px 14px 10px;border:1px solid #79624e;border-radius:24px;background:linear-gradient(145deg,#a68b6d,#735d49);box-shadow:0 5px 0 #5c4736,0 12px 22px #33271922}
-.retro-tv-top{display:flex;align-items:center;justify-content:space-between;padding:0 7px 9px;color:#fff7e9;font-size:.76rem;font-weight:500}
-.tv-light{width:7px;height:7px;background:#ecb269;border-radius:50%;box-shadow:0 0 9px #ffd297}
-.retro-tv-screen{background:#1f1a17;border:7px solid #332922;border-radius:15px;overflow:hidden;box-shadow:inset 0 0 12px #000}
-#musicPanel #musicPlayer{width:100%;min-height:200px;display:block;background:#100e0c}
-#musicPanel iframe{width:100%;height:203px;min-height:200px;border:0;border-radius:0;display:block}
-.retro-tv-bottom{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:12px 7px 1px}
-.tv-speaker{height:23px;flex:1;border-radius:5px;background:repeating-linear-gradient(90deg,#4f3e30 0 2px,transparent 2px 6px);opacity:.8}
-.tv-knob{width:25px;height:25px;border-radius:50%;background:linear-gradient(135deg,#e2ceb0,#9b8264);border:2px solid #594332;box-shadow:0 2px 2px #33271955;position:relative}
-.tv-knob:after{content:'';position:absolute;top:3px;left:10px;width:2px;height:7px;background:#594332;border-radius:2px;transform:rotate(25deg)}
-.tv-knob.small{width:17px;height:17px}.tv-knob.small:after{left:6px;height:5px}
-.retro-tv-feet{display:flex;justify-content:space-between;padding:0 40px;margin-bottom:10px}.retro-tv-feet i{display:block;width:20px;height:9px;border-radius:0 0 5px 5px;background:#604a38;transform:skew(-12deg)}.retro-tv-feet i:last-child{transform:skew(12deg)}
-#musicHint{display:block;font-size:.78rem;line-height:1.6}
 
-#musicPanel{width:min(100%,340px);margin:10px auto 15px}.retro-tv{padding:7px 8px 6px;border-radius:17px}.retro-tv-top{padding:0 4px 5px}.retro-tv-screen{border-width:4px;border-radius:10px}.retro-tv-bottom{padding:5px 4px 0;gap:7px}.tv-speaker{height:13px}.tv-knob{width:19px;height:19px}.tv-knob.small{width:14px;height:14px}.retro-tv-feet{margin-bottom:4px}.retro-tv-feet i{height:5px}#musicHint{font-size:.72rem}
 
-.retro-tv{background:linear-gradient(145deg,#a28a70,#675344);box-shadow:0 5px 0 #5c4736,0 12px 22px #33271922}.retro-tv-top{font-size:.73rem;gap:8px}.retro-tv-screen{background:#241e19}.retro-tv-top span:nth-child(2){flex:1;text-align:center}#musicHint{color:var(--muted)}
+
+.poetry-board{max-width:680px;margin:15px auto 22px;padding:18px 16px;border:1px solid #ac92775c;border-radius:16px;background:linear-gradient(135deg,#ac927714,#ac927706);text-align:center;color:var(--text)}.poetry-heading{font-size:.83rem;letter-spacing:.05em;color:var(--accent);margin-bottom:12px}.poetry-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.poetry-lines p{margin:0;padding:10px 7px;font-size:.84rem;line-height:1.8;border:1px solid #ac92772b;border-radius:10px;background:#ac927708}@media(max-width:420px){.poetry-lines{grid-template-columns:1fr}.poetry-lines p{padding:5px 7px}}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -492,7 +477,7 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 
   </div>
   <div class="nav-left">
-    <button class="icon-btn" id="musicToggle" type="button" title="تشغيل أو إيقاف الأغنية" aria-label="تشغيل الأغنية" aria-pressed="false">♫</button>
+    
     <button class="icon-btn" id="themeBtn" type="button" data-action="theme" title="تبديل المظهر">☾</button>
     <button class="write-nav-btn" type="button" data-action="compose">اترك رسالة</button>
   </div>
@@ -501,14 +486,7 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 <div class="tabs-bar" style="max-width:820px;padding:14px 12px 0"><div style="width:100%;position:relative;overflow:hidden;border-radius:18px;aspect-ratio:2.15/1;background:#e9d1b8 url('IMG_2665.jpeg?v=2') center center/contain no-repeat" role="img" aria-label="قيس على حصان في يسار الصورة وليلى متلثمة في اليمين وبينهما أبيات شعرية"></div></div>
 
 <main class="container">
-  <section id="musicPanel" aria-label="تلفزيون الموقع" dir="rtl">
-  <div class="retro-tv">
-    <div class="retro-tv-top"><span class="tv-light" aria-hidden="true"></span><span>بعض الكلام لا يُقال إلا على هيئة أغنية</span><span>♫</span></div>
-    <div class="retro-tv-screen"><div id="musicPlayer"><iframe id="musicFallback" title="مشغل الأغنية على يوتيوب" src="https://www.youtube.com/embed/8p8SnJUHDC4?autoplay=1&amp;loop=1&amp;playlist=8p8SnJUHDC4&amp;playsinline=1&amp;enablejsapi=1" width="360" height="203" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
-    <div class="retro-tv-bottom"><span class="tv-speaker" aria-hidden="true"></span><span class="tv-knob" aria-hidden="true"></span><span class="tv-knob small" aria-hidden="true"></span></div>
-  </div><div class="retro-tv-feet" aria-hidden="true"><i></i><i></i></div>
-  <small id="musicHint">♫ لكل رسالة لحن وحكاية</small>
-</section>
+  <section class="poetry-board" dir="rtl" aria-label="خواطر غزلية"><div class="poetry-heading">✦ من القلب إلى القلب ✦</div><div class="poetry-lines"><p>لك في قلبي وطنٌ لا يعرف الغياب.</p><p>وفي زحام العابرين، ما تمنّيت إلا لقاءك.</p><p>أحبّك كأنك أول الفرح وآخر الأمنيات.</p><p>بين رسائلي الصامتة، اسمك أجمل الكلام.</p><p>كل المسافات تهون حين يكون آخرها أنت.</p><p>وإن غبت عن عيني، ما غبت عن خاطري.</p></div></section>
   
   
   <section class="hero-section" id="heroSec">
@@ -607,13 +585,13 @@ function makeReplyPanel(item){
  panel.append(toggle);panel.addEventListener('toggle',()=>{if(panel.open)openReplyIds.add(id);else openReplyIds.delete(id);});
  const area=document.createElement('div');area.className='public-reply-area';
  for(const reply of replies){const p=document.createElement('p');p.className='public-reply-text';p.textContent=reply.text;area.append(p);}
- if(pending){const p=document.createElement('p');p.className='public-reply-text';p.textContent=pending.text+' — جاري الإرسال…';area.append(p);}
+ if(pending&&!replies.some(r=>r.id===pending.id)){const p=document.createElement('p');p.className='public-reply-text';p.textContent=pending.text;area.append(p);}
  const form=document.createElement('form'),input=document.createElement('textarea'),send=document.createElement('button');
  input.className='textarea-field';input.placeholder='اكتب ردك هنا...';input.rows=2;input.maxLength=1000;input.required=true;input.value=replyDrafts.get(id)||'';
  input.addEventListener('input',()=>replyDrafts.set(id,input.value));
- send.className='dm-trigger';send.type='submit';send.textContent=pending?'جاري الإرسال…':'إرسال';send.disabled=!!pending;input.disabled=!!pending;
+ send.className='dm-trigger';send.type='submit';send.textContent='إرسال';send.disabled=!!pending;input.disabled=!!pending;
  form.append(input,send);
- form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedText(text)){showToast('هذه الكلمة ممنوعة في الموقع');return;}const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};pendingReplies.set(id,msg);replyDrafts.set(id,text);openReplyIds.add(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);saveLocal();showToast('تم نشر الرد للجميع');}}finally{pendingReplies.delete(id);renderLetters();}};
+ form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedText(text)){showToast('هذه الكلمة ممنوعة في الموقع');return;}const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};pendingReplies.set(id,msg);replyDrafts.set(id,text);openReplyIds.add(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);saveLocal();}}finally{pendingReplies.delete(id);renderLetters();}};
  area.append(form);panel.append(area);return panel;
 }
 
@@ -833,7 +811,15 @@ function looksRandomArabic(value){
  const vowels=(letters.match(/[اويى]/g)||[]).length/letters.length;
  return (letters.length>=25 && long>=0.5 && rare>=0.13 && vowels<0.23) || (letters.length>=35 && rare>=0.19 && (long>=0.3 || vowels<0.13)) || (letters.length>=60 && long>=0.5 && rare>=0.12 && vowels<0.2);
 }
-function rejectedText(value){return containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function spamSignature(value){return String(value??'').normalize('NFKC').toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\p{M}\p{Cf}\p{P}\p{S}\sـ]/gu,'');}
+function matchesReportedSpam(value){
+ const raw=String(value??'');
+ const patterns=['سرير نفرين يجمعنا والشيطان يارب الرحيم أبو','بالله مايعرفون اللي احاول الغلط كلامكم الاملاء افهم تعبت لاتكتبون من يكتبون','سرير نفرين يجمعنا والشيطان','مايعرفون اللي احاول الغلط كلامكم الاملاء افهم تعبت','الاملاء افهم تعبت لاتكتبون من يكتبون'];
+ const reverse=s=>Array.from(s).reverse().join('');
+ const sigs=[spamSignature(raw),spamSignature(reverse(raw)),spamSignature(raw.split(/\s+/).reverse().join(' ')),spamSignature(raw.split(/\s+/).map(reverse).join(' '))];
+ return patterns.some(p=>sigs.some(s=>s.includes(spamSignature(p))));
+}
+function rejectedText(value){return matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
@@ -917,6 +903,7 @@ async function recoverOldLetters(){
 function mergeLetter(item) {
   if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);
   if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
+  if(rejectedName(item.to)||rejectedText(item.text))return false;
   const id = String(item.id);
   if (knownLetterIds.has(id)){const old=letterById.get(id);if(old&&!old.serverTs&&item.serverTs){old.serverTs=item.serverTs;return true;}return false;}
   knownLetterIds.add(id);
@@ -1137,18 +1124,7 @@ setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},1
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
 
-(function setupMusic(){
- const button=document.getElementById('musicToggle'),hint=document.getElementById('musicHint');
- let player=null,allowed=true,ready=false;
- function state(playing){button.setAttribute('aria-pressed',String(playing));button.textContent=playing?'🔊':'♫';button.setAttribute('aria-label',playing?'إيقاف الأغنية':'تشغيل الأغنية');}
- function start(){if(ready&&allowed){try{player.playVideo();}catch(e){}}}
- button.addEventListener('click',()=>{if(!ready){allowed=true;return;}if(player.getPlayerState()===1){allowed=false;player.pauseVideo();state(false);}else{allowed=true;start();}});
- function firstInteraction(){if(allowed&&ready&&player.getPlayerState()!==1)start();}
- document.addEventListener('click',event=>{if(event.target.closest('[data-action="compose"]')){if(allowed)firstInteraction();}else if(!button.contains(event.target))firstInteraction();});
- window.onYouTubeIframeAPIReady=function(){player=new YT.Player('musicFallback',{width:'100%',height:'203',videoId:'8p8SnJUHDC4',playerVars:{autoplay:1,loop:1,playlist:'8p8SnJUHDC4',playsinline:1,controls:1,rel:0,origin:location.origin},events:{onReady:()=>{ready=true;start();},onStateChange:e=>{state(e.data===1);if(e.data===1)hint.textContent='♫ الموسيقى تعمل الآن';},onError:()=>{hint.textContent='تعذر تشغيل الأغنية هنا';}}});};
- const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.async=true;document.head.appendChild(tag);
- window.addEventListener('pagehide',()=>{if(ready)player.pauseVideo();});
-})();
+
 
 </script>
 </body>
