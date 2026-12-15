@@ -582,7 +582,7 @@ function switchTab(tab) {
   if (tab === 'dm') renderDmList();
 }
 function updateCounts() {
-  const total = (archiveCount + letters.filter(item => !item.sample && !/^s[1-8]$/.test(String(item.id))).length).toLocaleString('en-US');
+  const total = (archiveCount + new Set(letters.filter(item=>!item.sample).map(contentKey)).size).toLocaleString('en-US');
   const counter = document.getElementById('msgCount'); if(counter) counter.textContent = total;
   
   
@@ -603,9 +603,12 @@ function renderLetters(filter = '') {
   const query=normalize(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
   const matched = letters.filter(item=>!query||normalize(item.to).includes(query)||normalize(item.to).replace(/\s/g,'').includes(query.replace(/\s/g,''))).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
-  const limit = query?matched.length:displayLimit;
-  document.getElementById('searchStatus').textContent=query?('النتائج: '+matched.length+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
-  const visible = matched.slice(0,limit+1);
+  // Preserve every original record; only suppress identical repeats in the displayed feed.
+  const displayed=new Set();
+  const unique=matched.filter(item=>{const key=contentKey(item);if(displayed.has(key))return false;displayed.add(key);return true;});
+  const limit = query?unique.length:displayLimit;
+  document.getElementById('searchStatus').textContent=query?('النتائج: '+unique.length+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
+  const visible = unique.slice(0,limit+1);
   updateCounts();
   list.textContent = '';
   if (!visible.length) {
@@ -687,7 +690,6 @@ function mergeLetter(item) {
   if (knownLetterIds.has(id)) return false;
   knownLetterIds.add(id);
   const key=contentKey(item);
-  if(seenContent.has(key))return false;
   seenContent.add(key);
   letters.push(item);
   return true;
@@ -766,7 +768,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   const text = document.getElementById('textInput').value.trim();
   if (!to || !text) {showToast('اكتب الاسم والرسالة أولًا');return;}
   const key=contentKey({to,text});
-  if(seenContent.has(key)){showToast('هذه الرسالة منشورة بالفعل');return;}
+  // Separate intentional submissions from retransmission of the same ID.
   if(!pendingSubmission||pendingSubmission.key!==key){pendingSubmission={key,item:{id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),to,text,time:'الآن',ts:Date.now()}};}
   const item=pendingSubmission.item;
   const submit=this.querySelector('[type=submit]');
@@ -787,13 +789,10 @@ document.getElementById('letterForm').addEventListener('submit', async function(
 
 const searchField=document.getElementById('searchInput');
 let lastSearchValue=searchField.value;
-let searchRenderPending=false;
 function refreshNameSearch(){
  lastSearchValue=searchField.value;
  displayLimit=50;
- if(searchRenderPending)return;
- searchRenderPending=true;
- window.requestAnimationFrame(()=>{searchRenderPending=false;renderLetters();});
+ renderLetters();
 }
 searchField.addEventListener('keyup',refreshNameSearch);
 searchField.addEventListener('paste',()=>setTimeout(refreshNameSearch,0));
@@ -871,6 +870,7 @@ if (document.getElementById('dmInput')) document.getElementById('dmInput').addEv
 });
 
 const cached = safeJSON(STORAGE_KEY,[]);
+// Restore available cached originals; never clear storage on a network failure.
 if (Array.isArray(cached)) cached.forEach(mergeLetter);
 for (const key of ['pv_m','pv_m4']) { try { const old = JSON.parse(safeGet(key) || '[]'); if (Array.isArray(old)) old.forEach(item => { if (item && item.id && item.to && item.text && !item.deleted) mergeLetter(item); }); } catch (_) {} }
 // The new sample archive replaces the eight initial examples.
