@@ -452,8 +452,8 @@ body {
   </section>
 
   <div id="allSection">
-    <div class="search-bar" id="searchBar">
-      <input type="text" id="searchInput" class="input-field" style="margin-bottom:0" enterkeyhint="search" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."><small id="searchStatus" style="display:block;color:var(--muted);margin-top:6px"></small>
+    <div class="search-bar" id="searchBar" role="search" style="display:block!important;position:relative;z-index:2"><label for="searchInput" class="field-label">ابحث عن رسالة باسمك</label><div style="display:flex;gap:8px;align-items:center">
+      <input type="text" id="searchInput" class="input-field" enterkeyhint="search" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..." aria-label="البحث بالاسم" style="flex:1;min-width:0;margin-bottom:0"><button type="button" class="primary-cta" id="searchButton" style="padding:10px 15px;white-space:nowrap">بحث</button></div><small id="searchStatus" role="status" aria-live="polite" style="display:block;color:var(--muted);margin-top:6px"></small>
     </div>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
@@ -561,7 +561,7 @@ function renderLetters(filter = '') {
   const query = String(field ? field.value : (filter || '')).trim();
   const normalizeName = value => (String.prototype.normalize ? String(value || '').normalize('NFKC') : String(value || '')).replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLocaleLowerCase();
   const needle = normalizeName(query);
-  const matches = item => !needle || normalizeName(item.to).indexOf(needle) !== -1;
+  const matches = item => !needle || normalizeName(item.to).includes(needle);
   const matched = letters.filter(matches).sort((a,b) => (Number(b.ts)||0)-(Number(a.ts)||0));
   const limit = needle ? matched.length : displayLimit;
   const visible = matched.slice(0,limit+1);
@@ -702,12 +702,20 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   showToast('تم نشر رسالتك للجميع');
 });
 
-document.getElementById('searchInput').addEventListener('input', function(event) {
+function searchPublishedLetters() {
+  displayLimit = 50;
+  renderLetters(document.getElementById('searchInput').value);
+  fetchLiveHistory();
+}
+const publicSearchField = document.getElementById('searchInput');
+publicSearchField.addEventListener('input', function(event) {
   displayLimit = 50;
   renderLetters(event.target.value);
 });
+publicSearchField.addEventListener('search', searchPublishedLetters);
+document.getElementById('searchButton').addEventListener('click', searchPublishedLetters);
 document.getElementById('searchInput').addEventListener('keydown', function(event) {
-  if(event.key === 'Enter'){event.preventDefault();renderLetters(this.value);this.blur();}
+  if(event.key === 'Enter'){event.preventDefault();searchPublishedLetters();this.blur();}
 });
 
 function openChat(id, name) {
