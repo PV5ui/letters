@@ -456,14 +456,7 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
 
 <main class="container">
   
-  <section id="owner-gifts" dir="rtl" style="box-sizing:border-box;width:100%;max-width:340px;margin:10px auto;padding:10px 12px;border:1px solid #edc8d9;border-radius:12px;text-align:center;background:#fff0f5;color:#754b60;font-size:.78rem;line-height:1.5">
-<h2 style="font-size:.9rem;margin:0 0 4px;font-weight:600;color:inherit">أهدِ صاحبة الموقع</h2>
-<p style="margin:0 0 7px">صاحبه الموقع تبي تقضي لزواج خالتها 🥹</p>
-<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
-<a href="https://likecard.com/" target="_blank" rel="noopener noreferrer" style="flex:1 1 120px;padding:7px 5px;border:1px solid #e5b5cb;border-radius:7px;background:#f9dce9;color:#754b60;text-decoration:none">١. اشترِ القسيمة من لايك كارد</a>
-<a href="https://twitter.com/messages/compose?recipient_id=1017173113015013377" target="_blank" rel="noopener noreferrer" style="flex:1 1 120px;padding:7px 5px;border:1px solid #e5b5cb;border-radius:7px;background:#f9dce9;color:#754b60;text-decoration:none">٢. أرسل رمزها على الخاص</a>
-</div>
-</section>
+  
   <section class="hero-section" id="heroSec">
     <svg class="envelope-art" viewBox="0 0 140 96" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M18 24 C17 20, 21 17, 26 17 L114 18 C119 18, 123 21, 122 26 L120 74 C120 79, 116 82, 111 82 L24 81 C19 81, 16 77, 16 72 Z" stroke="var(--env-stroke)" stroke-width="1.6" stroke-linecap="round"/>
@@ -546,6 +539,11 @@ const archiveCount = 0;
 let letters = [];
 let dms = {};
 let activeChatId = null;
+let publicReplies = safeJSON('pv5ui_public_replies_v1',{});
+const openReplyIds = new Set();
+function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string')return false;const arr=publicReplies[id] ||= [];if(arr.some(x=>x.id===msg.id))return false;arr.push(msg);return true;}
+function makeReplyPanel(item){const id=String(item.id), panel=document.createElement('div'), toggle=document.createElement('button'), area=document.createElement('div');toggle.type='button';toggle.className='dm-trigger';toggle.textContent='رد ﹀ ('+(publicReplies[id]?.length||0)+')';area.hidden=!openReplyIds.has(id);toggle.onclick=()=>{area.hidden=!area.hidden;if(area.hidden)openReplyIds.delete(id);else openReplyIds.add(id);};for(const reply of publicReplies[id]||[]){const p=document.createElement('p');p.className='letter-text';p.textContent=reply.text;area.append(p);}const form=document.createElement('form'), input=document.createElement('textarea'), send=document.createElement('button');input.className='textarea-field';input.placeholder='اكتب ردك...';input.rows=2;input.maxLength=1000;input.required=true;send.className='dm-trigger';send.type='submit';send.textContent='نشر الرد للجميع';form.append(input,send);form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;send.disabled=true;const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};try{if(await publishEvent({type:'reply',chatId:id,msg})){mergeReply(id,msg);saveLocal();renderLetters(document.getElementById('searchInput').value);}}finally{send.disabled=false;}};area.append(form);panel.append(toggle,area);return panel;}
+
 let myUid = safeGet('pv5ui_uid');
 if (!myUid) {
   myUid = 'u_' + Math.random().toString(36).slice(2, 10);
@@ -555,6 +553,7 @@ if (!myUid) {
 function saveLocal() {
   safeSet(STORAGE_KEY, JSON.stringify(letters));
   safeSet(DM_KEY, JSON.stringify(dms));
+  safeSet('pv5ui_public_replies_v1',JSON.stringify(publicReplies));
 }
 
 function escapeHtml(value) {
@@ -681,6 +680,7 @@ function renderLetters(filter = '') {
       sync();card.appendChild(more);
     }
     card.appendChild(time);
+    card.append(makeReplyPanel(item));
     columns[index%2].appendChild(card);
   });
   if (visible.length > limit) { const more = document.createElement('button'); more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 50; renderLetters(filter); }; list.appendChild(more); }
@@ -700,7 +700,7 @@ async function publishEvent(payload) {
     showToast('رفضت خدمة النشر الطلب ('+response.status+')');
     return false;
   }catch(error){
-    const confirmed=await confirmPublished(payload.item.id);
+    const confirmed=await confirmPublished(payload.item?.id || payload.msg?.id);
     if(confirmed)return true;
     showToast('تعذر تأكيد النشر من الخدمة؛ رسالتك لم تُمسح');
     return false;
@@ -713,7 +713,7 @@ async function confirmPublished(id){
   try{
     const response=await fetch(API+'/json?poll=1&since=5m',{signal:controller?controller.signal:undefined});
     if(!response.ok)return false;
-    return (await response.text()).split(/\r?\n/).some(line=>{try{const data=JSON.parse(JSON.parse(line).message);return data.type==='letter'&&String(data.item.id)===String(id)}catch(e){return false}});
+    return (await response.text()).split(/\r?\n/).some(line=>{try{const data=JSON.parse(JSON.parse(line).message);return (data.type==='letter'||data.type==='reply')&&String(data.item?.id||data.msg?.id)===String(id)}catch(e){return false}});
   }catch(e){return false;}finally{clearTimeout(timer);}
 }
 // Read-only recovery from the site's earlier public message stores.
@@ -792,6 +792,7 @@ async function fetchLiveHistory() {
         if (!event.message) return;
         const data = JSON.parse(event.message);
         if (data.type === 'letter') changed = mergeLetter({...data.item,serverTs:event.time}) || changed;
+        if(data.type==='reply') changed=mergeReply(data.chatId,data.msg)||changed;
         else if(data.to&&data.text)changed=mergeLetter({...data,id:data.id||event.id,serverTs:event.time})||changed;
         
       } catch (_) {}
@@ -816,6 +817,7 @@ function listenStream() {
         const data = JSON.parse(envelope.message);
         let changed = false;
         if (data.type === 'letter') changed = mergeLetter({...data.item,serverTs:envelope.time});
+        if(data.type==='reply') changed=mergeReply(data.chatId,data.msg);
         
         if (changed) {
           queueArchiveRefresh();
