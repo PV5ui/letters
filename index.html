@@ -1,0 +1,782 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>غريب ترك لك رسالة | رسائل مجهولة</title>
+<style>
+:root {
+  --bg: #110f0e;
+  --surface: #181514;
+  --surface-hover: #211d1b;
+  --border: #2c2623;
+  --text: #f3efe9;
+  --muted: #9c9288;
+  --accent: #b84a39;
+  --accent-hover: #9e3d2e;
+  --env-stroke: #a89f96;
+  --badge-bg: #221e1c;
+}
+
+body.light {
+  --bg: #faf8f5;
+  --surface: #ffffff;
+  --surface-hover: #f3efe9;
+  --border: #e5dfd5;
+  --text: #1c1917;
+  --muted: #78716c;
+  --accent: #b84a39;
+  --accent-hover: #9e3d2e;
+  --env-stroke: #57534e;
+  --badge-bg: #f1ece4;
+}
+
+* { box-sizing: border-box; transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 50;
+}
+
+.nav-right { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 500; }
+.brand-dot { color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.live-stats { color: var(--muted); font-size: 0.85rem; }
+.live-stats b { color: var(--text); font-weight: 600; }
+
+.nav-left { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--muted); }
+
+.write-nav-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.write-nav-btn:hover { background: var(--surface-hover); }
+
+.tabs-bar {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px 0;
+  max-width: 560px;
+  margin: 0 auto;
+  width: 100%;
+}
+.tab-pill {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+}
+.tab-pill.active {
+  background: var(--badge-bg);
+  color: var(--text);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.container {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px 18px 40px;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.hero-section {
+  text-align: center;
+  padding: 26px 10px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.envelope-art { width: 120px; height: 84px; margin-bottom: 16px; opacity: 0.9; }
+.hero-title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+.underline-word { position: relative; display: inline-block; }
+.underline-word::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -4px;
+  height: 3px;
+  background: var(--accent);
+  border-radius: 4px;
+  transform: rotate(-1.5deg);
+}
+.hero-sub {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0 0 24px;
+  line-height: 1.7;
+  max-width: 380px;
+}
+.primary-cta {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 12px 26px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 16px rgba(184, 74, 57, 0.25);
+}
+.primary-cta:hover { background: var(--accent-hover); }
+
+.compose-box {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 24px;
+}
+.compose-box.open { display: block; animation: fadeIn 0.25s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+.field-label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+.input-field, .textarea-field {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  margin-bottom: 14px;
+  outline: none;
+}
+.input-field:focus, .textarea-field:focus { border-color: var(--accent); }
+
+.compose-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.cancel-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.search-bar { margin-bottom: 14px; }
+.msg-list { display: flex; flex-direction: column; gap: 12px; }
+
+.letter-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  transition: border-color 0.2s;
+}
+.letter-card:hover { border-color: var(--muted); }
+.letter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.to-tag {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--badge-bg);
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+.letter-text {
+  font-size: 0.98rem;
+  line-height: 1.75;
+  margin: 0 0 14px;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+.dm-trigger {
+  background: var(--badge-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.dm-trigger:hover { border-color: var(--accent); color: var(--accent); }
+
+.empty-state {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-overlay.open { display: flex; }
+.chat-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.chat-modal-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.chat-modal-title { font-weight: 600; font-size: 0.95rem; }
+.chat-modal-sub { font-size: 0.78rem; color: var(--muted); }
+.close-modal { background: transparent; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; }
+
+.chat-messages {
+  height: 260px;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg);
+}
+.bubble {
+  max-width: 80%;
+  padding: 9px 13px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.bubble.me {
+  background: var(--accent);
+  color: #fff;
+  align-self: flex-start;
+  border-bottom-right-radius: 3px;
+}
+.bubble.them {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  align-self: flex-end;
+  border-bottom-left-radius: 3px;
+}
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.chat-input-row input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+.send-dm-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.footer {
+  text-align: center;
+  padding: 18px 16px 26px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: auto;
+}
+.footer span {
+  color: var(--text);
+  font-weight: 600;
+  direction: ltr;
+  display: inline-block;
+}
+
+.toast {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: #fff;
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 300;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast">تم نشر رسالتك للجميع</div>
+
+<header class="navbar">
+  <div class="nav-right">
+    <span class="brand-dot">✉ غريب ترك رسالة</span>
+    <span class="live-stats"><b id="msgCount">8</b> مرّت • <span style="color:#4ade80">●</span> مباشر للجميع</span>
+  </div>
+  <div class="nav-left">
+    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="تبديل المظهر">☀</button>
+    <button class="write-nav-btn" onclick="openCompose()">اترك رسالة</button>
+  </div>
+</header>
+
+<div class="tabs-bar">
+  <button class="tab-pill active" id="tabAll" onclick="switchTab('all')">الرسائل (<span id="tabAllCount">8</span>)</button>
+  <button class="tab-pill" id="tabDm" onclick="switchTab('dm')">الخاص (<span id="tabDmCount">0</span>)</button>
+</div>
+
+<main class="container">
+  <section class="hero-section" id="heroSec">
+    <svg class="envelope-art" viewBox="0 0 140 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 24 C17 20, 21 17, 26 17 L114 18 C119 18, 123 21, 122 26 L120 74 C120 79, 116 82, 111 82 L24 81 C19 81, 16 77, 16 72 Z" stroke="var(--env-stroke)" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M20 21 L68 53 C70 54.5, 72 54.5, 74 53 L119 21" stroke="var(--env-stroke)" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M21 78 L54 48" stroke="var(--env-stroke)" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M117 78 L86 48" stroke="var(--env-stroke)" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+    <h1 class="hero-title">غريب ترك لك <span class="underline-word">رسالة</span></h1>
+    <p class="hero-sub">اكتب رسالتك المجهولة لشخص مع اسمه • تصل للجميع وتقدر تتواصل بالخاص بسرّية</p>
+    <button class="primary-cta" onclick="openCompose()">اترك رسالة لشخص مجهول</button>
+  </section>
+
+  <section class="compose-box" id="composeBox">
+    <form id="letterForm">
+      <label class="field-label">اسم الشخص المقصود</label>
+      <input type="text" id="toInput" class="input-field" required placeholder="اكتب اسم الشخص...">
+      <label class="field-label">رسالتك المجهولة</label>
+      <textarea id="textInput" class="textarea-field" rows="3" required placeholder="اكتب ما في خاطرك بكل صراحة..."></textarea>
+      <div class="compose-actions">
+        <button type="button" class="cancel-btn" onclick="closeCompose()">إلغاء</button>
+        <button type="submit" class="primary-cta" style="padding:9px 20px;font-size:0.88rem">إرسال للجميع ✉</button>
+      </div>
+    </form>
+  </section>
+
+  <div id="allSection">
+    <div class="search-bar" id="searchBar">
+      <input type="text" id="searchInput" class="input-field" style="margin-bottom:0" placeholder="🔍 ابحث بالاسم أو محتوى الرسالة...">
+    </div>
+    <div class="msg-list" id="lettersList"></div>
+  </div>
+
+  <div id="dmSection" style="display:none">
+    <div class="msg-list" id="dmList"></div>
+  </div>
+</main>
+
+<footer class="footer">
+  صاحبة الموقع : <span>@PV15u</span>
+</footer>
+
+<div class="modal-overlay" id="chatModal">
+  <div class="chat-modal">
+    <div class="chat-modal-head">
+      <div>
+        <div class="chat-modal-title" id="chatTitle">محادثة خاصة</div>
+        <div class="chat-modal-sub">تواصل مجهول ومباشر مع صاحب الرسالة</div>
+      </div>
+      <button class="close-modal" onclick="closeChat()">✕</button>
+    </div>
+    <div class="chat-messages" id="chatBox"></div>
+    <div class="chat-input-row">
+      <input type="text" id="dmInput" placeholder="اكتب ردك هنا..." onkeydown="if(event.key==='Enter')sendDm()">
+      <button class="send-dm-btn" onclick="sendDm()">إرسال</button>
+    </div>
+  </div>
+</div>
+
+<script>\n
+const TOPIC = 'pv5ui_letters_public_room_2026_v3';
+const STORAGE_KEY = 'pv5ui_letters_cache_v3';
+const DM_KEY = 'pv5ui_dms_cache_v3';
+const COUNTER_BASE = 70000;
+
+const seedLetters = [
+  { id: 's1', to: 'عبدالله', text: 'ياخي والله إنك إنسان تفتح النفس، كل ما شفتك بالمكان أرتاح نفسياً.. الله يسعدك وين ما كنت.', time: 'منذ ١٢ د' },
+  { id: 's2', to: 'نورة', text: 'صار لي فترة أتابعك بصمت ومستحي أجي أكلمك، بس أسلوبك وهدوءك يلفتون النظر غصب.', time: 'منذ ٢٥ د' },
+  { id: 's3', to: 'فيصل', text: 'ودي أقولك شي بخاطري من زمان.. ترى لك معزة كبيرة عندي بس الظروف ما سمحت نكمل سوا، الله يوفقك.', time: 'منذ ٤٠ د' },
+  { id: 's4', to: 'سارة', text: 'يا اللي حضورك يسرق العين والبال\\nفيك الحلا والذوق والطيب كله\\nلا مرّ طيفك صار في خاطري حال\\nكن السعادة في وجودك تهلّه', time: 'منذ ساعة' },
+  { id: 's5', to: 'محمد', text: 'نصيحة لوجه الله خفف من الثقة الزايدة شوي، ترى مو كل الناس تتحمل أسلوبك الجاف وقت الجد!', time: 'منذ ساعتين' },
+  { id: 's6', to: 'ريم', text: 'أحب ضحكتك وعفويتك بشكل مو طبيعي، لا تتغيرين عشان أحد أبد.', time: 'منذ ٣ ساعات' },
+  { id: 's7', to: 'تركي', text: 'ليت الليالي تجمع الحي بالحي\\nونشوف من غابوا عن العين مدة\\nالشوق في صدري كما جمرة الكي\\nوالصبر يا صاحبي واصلن حده', time: 'منذ ٤ ساعات' },
+  { id: 's8', to: 'لمى', text: 'كنت أحسبك غير عن الباقين بس للأسف خيبتي ظني بموقفك الأخير، عموماً الله يستر عليك.', time: 'منذ ٥ ساعات' }
+];
+
+let letters = [];
+let dms = JSON.parse(localStorage.getItem(DM_KEY) || '{}');
+let activeChatId = null;
+let myUid = localStorage.getItem('pv5ui_uid');
+if (!myUid) {
+  myUid = 'u_' + Math.random().toString(36).slice(2, 10);
+  localStorage.setItem('pv5ui_uid', myUid);
+}
+
+function saveLocal() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(letters));
+  localStorage.setItem(DM_KEY, JSON.stringify(dms));
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2400);
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  document.getElementById('themeBtn').textContent =
+    document.body.classList.contains('light') ? '☾' : '☀';
+}
+
+function openCompose() {
+  document.getElementById('composeBox').classList.add('open');
+  document.getElementById('toInput').focus();
+}
+function closeCompose() {
+  document.getElementById('composeBox').classList.remove('open');
+}
+function switchTab(tab) {
+  document.getElementById('tabAll').classList.toggle('active', tab === 'all');
+  document.getElementById('tabDm').classList.toggle('active', tab === 'dm');
+  document.getElementById('allSection').style.display = tab === 'all' ? 'block' : 'none';
+  document.getElementById('dmSection').style.display = tab === 'dm' ? 'block' : 'none';
+  if (tab === 'dm') renderDmList();
+}
+function updateCounts() {
+  const total = (COUNTER_BASE + letters.length).toLocaleString('en-US');
+  document.getElementById('msgCount').textContent = total;
+  document.getElementById('tabAllCount').textContent = letters.length.toLocaleString('en-US');
+  document.getElementById('tabDmCount').textContent =
+    Object.keys(dms).filter(key => dms[key]?.length).length.toLocaleString('en-US');
+}
+
+function renderLetters(filter = '') {
+  const list = document.getElementById('lettersList');
+  const query = filter.trim().toLocaleLowerCase();
+  const visible = query
+    ? letters.filter(item => (item.to || '').toLocaleLowerCase().includes(query) ||
+        (item.text || '').toLocaleLowerCase().includes(query))
+    : letters;
+  updateCounts();
+  list.replaceChildren();
+  if (!visible.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = 'لا توجد رسائل مطابقة حالياً.';
+    list.appendChild(empty);
+    return;
+  }
+  visible.forEach(item => {
+    const card = document.createElement('article');
+    card.className = 'letter-card';
+    const head = document.createElement('div');
+    head.className = 'letter-header';
+    const to = document.createElement('span');
+    to.className = 'to-tag';
+    to.textContent = 'إلى: ' + (item.to || 'مجهول');
+    const time = document.createElement('span');
+    time.textContent = item.time || 'الآن';
+    head.append(to, time);
+    const body = document.createElement('p');
+    body.className = 'letter-text';
+    body.textContent = item.text || '';
+    const chat = document.createElement('button');
+    chat.className = 'dm-trigger';
+    chat.type = 'button';
+    chat.textContent = '💬 تواصل خاص مع صاحب الرسالة';
+    chat.addEventListener('click', () => openChat(String(item.id), item.to || 'مجهول'));
+    card.append(head, body, chat);
+    list.appendChild(card);
+  });
+}
+
+async function publishEvent(payload) {
+  try {
+    const response = await fetch('https://ntfy.sh/' + TOPIC, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    });
+    if (!response.ok) throw new Error('Publish failed');
+    return true;
+  } catch (error) {
+    showToast('تعذر الاتصال بالخدمة؛ حاول مرة أخرى');
+    return false;
+  }
+}
+
+function mergeLetter(item) {
+  if (!item || !item.id || !item.text) return false;
+  if (letters.some(existing => String(existing.id) === String(item.id))) return false;
+  letters.unshift(item);
+  return true;
+}
+function mergeDm(chatId, msg) {
+  if (!chatId || !msg?.id) return false;
+  if (!dms[chatId]) dms[chatId] = [];
+  if (dms[chatId].some(existing => String(existing.id) === String(msg.id))) return false;
+  dms[chatId].push(msg);
+  return true;
+}
+
+async function fetchLiveHistory() {
+  try {
+    const response = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all');
+    if (!response.ok) return;
+    const raw = await response.text();
+    let changed = false;
+    raw.split(/\\r?\\n/).filter(Boolean).forEach(line => {
+      try {
+        const event = JSON.parse(line);
+        if (!event.message) return;
+        const data = JSON.parse(event.message);
+        if (data.type === 'letter') changed = mergeLetter(data.item) || changed;
+        if (data.type === 'dm') changed = mergeDm(data.chatId, data.msg) || changed;
+      } catch (_) {}
+    });
+    if (changed) saveLocal();
+    renderLetters(document.getElementById('searchInput').value);
+    if (activeChatId) renderChatMessages();
+  } catch (_) {
+    renderLetters(document.getElementById('searchInput').value);
+  }
+}
+
+function listenStream() {
+  try {
+    const stream = new EventSource('https://ntfy.sh/' + TOPIC + '/sse');
+    stream.onmessage = event => {
+      try {
+        const envelope = JSON.parse(event.data);
+        if (!envelope.message) return;
+        const data = JSON.parse(envelope.message);
+        let changed = false;
+        if (data.type === 'letter') changed = mergeLetter(data.item);
+        if (data.type === 'dm') changed = mergeDm(data.chatId, data.msg);
+        if (changed) {
+          saveLocal();
+          renderLetters(document.getElementById('searchInput').value);
+          if (activeChatId) renderChatMessages();
+        }
+      } catch (_) {}
+    };
+    stream.onerror = () => {};
+  } catch (_) {}
+}
+
+document.getElementById('letterForm').addEventListener('submit', async function(event) {
+  event.preventDefault();
+  const to = document.getElementById('toInput').value.trim();
+  const text = document.getElementById('textInput').value.trim();
+  if (!to || !text) return;
+  const item = {
+    id: 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    to, text, time: 'الآن', ts: Date.now()
+  };
+  const published = await publishEvent({ type: 'letter', item });
+  if (!published) return;
+  mergeLetter(item);
+  saveLocal();
+  renderLetters();
+  this.reset();
+  closeCompose();
+  showToast('تم نشر رسالتك للجميع');
+});
+
+document.getElementById('searchInput').addEventListener('input', event => {
+  renderLetters(event.target.value);
+});
+
+function openChat(id, name) {
+  activeChatId = id;
+  document.getElementById('chatTitle').textContent = 'محادثة بخصوص: ' + name;
+  document.getElementById('chatModal').classList.add('open');
+  renderChatMessages();
+}
+function closeChat() {
+  document.getElementById('chatModal').classList.remove('open');
+  activeChatId = null;
+}
+function renderChatMessages() {
+  const box = document.getElementById('chatBox');
+  box.replaceChildren();
+  const messages = dms[activeChatId] || [];
+  if (!messages.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = 'ابدأ المحادثة الخاصة الآن...';
+    box.appendChild(empty);
+    return;
+  }
+  messages.forEach(message => {
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble ' + (message.uid === myUid ? 'me' : 'them');
+    bubble.textContent = (message.alias ? message.alias + ': ' : '') + (message.text || '');
+    box.appendChild(bubble);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+async function sendDm() {
+  const input = document.getElementById('dmInput');
+  const text = input.value.trim();
+  if (!text || !activeChatId) return;
+  const msg = {
+    id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    uid: myUid,
+    alias: localStorage.getItem('pv5ui_alias') || 'مجهول',
+    text,
+    toUid: activeChatId
+  };
+  const published = await publishEvent({ type: 'dm', chatId: activeChatId, msg });
+  if (!published) return;
+  mergeDm(activeChatId, msg);
+  input.value = '';
+  saveLocal();
+  renderChatMessages();
+}
+function renderDmList() {
+  const list = document.getElementById('dmList');
+  list.replaceChildren();
+  const ids = Object.keys(dms).filter(id => dms[id]?.length);
+  if (!ids.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = 'لا توجد محادثات خاصة بعد.';
+    list.appendChild(empty);
+    return;
+  }
+  ids.forEach(id => {
+    const card = document.createElement('article');
+    card.className = 'letter-card';
+    const title = document.createElement('div');
+    title.className = 'letter-header';
+    const tag = document.createElement('span');
+    tag.className = 'to-tag';
+    tag.textContent = '💬 محادثة خاصة';
+    const count = document.createElement('span');
+    count.textContent = dms[id].length + ' رسالة';
+    title.append(tag, count);
+    const last = document.createElement('p');
+    last.className = 'letter-text';
+    last.textContent = dms[id][dms[id].length - 1].text || '';
+    card.append(title, last);
+    card.addEventListener('click', () => openChat(id, 'خاصة'));
+    list.appendChild(card);
+  });
+}
+document.getElementById('dmInput').addEventListener('keydown', event => {
+  if (event.key === 'Enter') sendDm();
+});
+
+const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+if (Array.isArray(cached)) cached.forEach(mergeLetter);
+seedLetters.forEach(mergeLetter);
+renderLetters();
+fetchLiveHistory();
+listenStream();
+setInterval(fetchLiveHistory, 15000);
+\n</script>
+</body>
+</html>
