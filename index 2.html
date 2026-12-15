@@ -451,6 +451,8 @@ button,input,textarea,select{font-family:inherit}#lettersList .letter-text{font-
 #onlineWrap{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}#presenceDot{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}#presenceDot.connected{background:#16db69;box-shadow:0 0 8px 3px #16db69a0;animation:presencePulse 1.7s ease-in-out infinite}#onlineCount{font-variant-numeric:tabular-nums}#onlineLabel{font-weight:500}body.light{--bg:#faf9f6;--surface:#fff;--border:#e8e3dc;--text:#292524;--muted:#78716c}body.light #lettersList .letter-card{background:#fff;border-color:var(--border)}body.light #lettersList{background-color:#f7f5f0}#lettersList .letter-text{font-size:1rem;line-height:1.65}button,input,textarea{touch-action:manipulation}
 
 @keyframes presencePulse{0%,100%{box-shadow:0 0 5px 2px #16db6970}50%{box-shadow:0 0 12px 5px #16db69b0}}#presenceDot{width:9px;height:9px}#onlineWrap{gap:6px} @media(prefers-reduced-motion:reduce){#presenceDot.connected{animation:none}}
+
+body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:500}#lettersList .to-tag{font-weight:700}body.light .name-search-row input{color:#201c19}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -509,7 +511,7 @@ button,input,textarea,select{font-family:inherit}#lettersList .letter-text{font-
       <label for="searchInput" class="name-search-title">ابحث عن اسمك</label>
       <div class="name-search-row">
         <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-        <input id="searchInput" type="text" inputmode="search" placeholder="ابحث عن اسمك..." autocomplete="off" enterkeyhint="search" autocorrect="off" spellcheck="false">
+        <input id="searchInput" type="text" inputmode="search" placeholder="اكتب اسمك كاملًا..." autocomplete="off" enterkeyhint="search" autocorrect="off" spellcheck="false">
         <button type="button" id="clearNameSearch" aria-label="مسح البحث" hidden>×</button>
         
       </div>
@@ -641,10 +643,12 @@ function updateCounts() {
 let displayLimit = 30;
 let searchVersion=0, indexedVersion=-1;
 let indexedLetters=[];
+let exactNameIndex=new Map();
 function getSearchIndex(){
  if(indexedVersion===searchVersion)return indexedLetters;
  const used=new Set();
  indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=contentKey(item);if(used.has(key))return false;used.add(key);return true;}).filter(item=>!rejectedName(item.to)&&!rejectedText(item.text)).map(item=>({item,name:normalizeRecipient(item.to)}));
+ exactNameIndex=new Map();for(const row of indexedLetters){const bucket=exactNameIndex.get(row.name);if(bucket)bucket.push(row);else exactNameIndex.set(row.name,[row]);}
  indexedVersion=searchVersion;return indexedLetters;
 }
 let refreshTimer=null;
@@ -708,9 +712,10 @@ function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
-  const compact=query.replace(/\s/g,'');
-  const rows=[...Array.from(pendingCards.values(),item=>({item,name:normalizeRecipient(item.to)})),...getSearchIndex().filter(row=>!pendingCards.has(String(row.item.id)))];
-  const unique=rows.filter(row=>!query||row.name.includes(query)||row.name.replace(/\s/g,'').includes(compact)).map(row=>row.item);
+  const allRows=getSearchIndex();
+  const matches=query?(exactNameIndex.get(query)||[]):allRows;
+  const pending=Array.from(pendingCards.values()).filter(item=>!query||normalizeRecipient(item.to)===query);
+  const unique=[...pending,...matches.filter(row=>!pendingCards.has(String(row.item.id))).map(row=>row.item)];
   const limit=displayLimit;
   document.getElementById('searchStatus').textContent=query?('النتائج: '+unique.length+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
   const visible = unique.slice(0,limit+1);
@@ -988,11 +993,13 @@ document.getElementById('letterForm').addEventListener('submit', async function(
 
 const searchField=document.getElementById('searchInput');
 let lastSearchValue=searchField.value;
+let searchFrame=0;
 function refreshNameSearch(){
  if(lastSearchValue===searchField.value)return;
  lastSearchValue=searchField.value;
  displayLimit=30;
- renderLetters();
+ if(searchFrame)cancelAnimationFrame(searchFrame);
+ searchFrame=requestAnimationFrame(()=>{searchFrame=0;renderLetters();});
 }
 searchField.addEventListener('keyup',refreshNameSearch);
 searchField.addEventListener('paste',()=>setTimeout(refreshNameSearch,0));
