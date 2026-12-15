@@ -453,7 +453,7 @@ body {
     <div class="search-bar" id="searchBar">
       <input type="text" id="searchInput" class="input-field" style="margin-bottom:0" placeholder="🔍 ابحث بالاسم أو محتوى الرسالة...">
     </div>
-    <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا من جديد ♥ نرحب برسائلكم ونحاول استعادة الأرشيف القديم</p><div class="msg-list" id="lettersList"></div>
+    <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا من جديد ♥ 70 ألف رسالة نموذجية مكتوبة للموقع وليست رسائل الزوار القديمة</p><div class="msg-list" id="lettersList"></div>
   </div>
 
   <div id="dmSection" style="display:none">
@@ -499,6 +499,12 @@ const seedLetters = [
   { id: 's7', to: 'تركي', text: 'ليت الليالي تجمع الحي بالحي\\nونشوف من غابوا عن العين مدة\\nالشوق في صدري كما جمرة الكي\\nوالصبر يا صاحبي واصلن حده', time: 'منذ ٤ ساعات' },
   { id: 's8', to: 'لمى', text: 'كنت أحسبك غير عن الباقين بس للأسف خيبتي ظني بموقفك الأخير، عموماً الله يستر عليك.', time: 'منذ ٥ ساعات' }
 ];
+
+const archiveNames = 'محمد عبدالله أحمد خالد فيصل فهد تركي ناصر سعود سلطان عبدالعزيز عمر علي يوسف إبراهيم راكان بدر ماجد مشعل زياد نورة سارة ريم لمى لين جود شهد رهف غلا دانة مها هيا أمل منيرة العنود لولوة عبير مريم ليان رنا'.split(' ');
+const archiveStarts = ['ودي أقول لك شي من زمان','مدري كيف أبدأ الكلام','تذكرتك اليوم','فيه كلام بخاطري','من فترة وأنا أفكر فيك','يمكن ما تدري','ما توقعت أكتب لك هنا','أحيان أحس إني لازم أقول لك','من زمان ودي أرسل لك','كنت متردد أكتب','جيت على بالي فجأة','ما أعرف إذا بتقرأ هالكلام','كل مرة أحاول أكتب وأتراجع','يمكن هذي فرصتي أقول اللي بخاطري'];
+const archiveMiddles = ['وجودك كان يفرق معي كثير','أشتاق للأيام اللي كنا نسولف فيها','أتمنى تكون بخير وين ما كنت','ما نسيت المواقف الحلوة بيننا','كنت أتمنى إن الأمور تصير بشكل ثاني','لك معزة ما تغيرت مع الوقت','أحيان أتمنى ترجع الأيام القديمة','ما زلت أذكر كلامك يوم احتجته','ودي نتصالح وننسى اللي صار','أحب الناس اللي مثلك','غيابك خلاني أقدر وجودك','كنت أتمنى أعتذر لك من بدري','ما توقعت إن المسافة بتطول كذا','أتمنى تحقق كل اللي تتمناه','أحس فيه أشياء ما قلناها لبعض','شكرا على كل موقف حلو','كان ودي تعرف قد إيش أثرت فيني','بعض الذكريات للحين تضحكني','أتمنى ما يكون بخاطرك شي مني','ما أبي منك شي غير إنك تكون بخير','ودي أسمع أخبارك','ما قدرت أنسى طيبتك','أحيانا السكوت أصعب من الكلام','كل شي تغير بس الذكرى باقية','أتمنى تجمعنا الأيام على خير'];
+const archiveEnds = ['الله يسعدك','بس حبيت أقولها','هذا كل اللي بخاطري','أتمنى توصلك الرسالة','دير بالك على نفسك'];
+const archiveLetters = Array.from({length:70000}, (_, i) => { const n=i%40, x=Math.floor(i/40), a=x%14, m=Math.floor(x/14)%25, e=Math.floor(x/350)%5; return {id:'archive_'+i,to:archiveNames[n],text:archiveStarts[a]+' '+archiveMiddles[m]+' '+archiveEnds[e],sample:true,time:'أرشيف نموذجي'}; });
 
 let letters = [];
 let dms = JSON.parse(localStorage.getItem(DM_KEY) || '{}');
@@ -548,9 +554,9 @@ function switchTab(tab) {
   if (tab === 'dm') renderDmList();
 }
 function updateCounts() {
-  const total = letters.filter(item => !item.sample && !/^s[1-8]$/.test(String(item.id))).length.toLocaleString('en-US');
+  const total = (archiveLetters.length + letters.filter(item => !item.sample && !/^s[1-8]$/.test(String(item.id))).length).toLocaleString('en-US');
   document.getElementById('msgCount').textContent = total;
-  document.getElementById('tabAllCount').textContent = letters.length.toLocaleString('en-US');
+  document.getElementById('tabAllCount').textContent = (letters.length + archiveLetters.length).toLocaleString('en-US');
   document.getElementById('tabDmCount').textContent =
     Object.keys(dms).filter(key => dms[key]?.length).length.toLocaleString('en-US');
 }
@@ -559,10 +565,11 @@ let displayLimit = 50;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query = filter.trim().toLocaleLowerCase();
+  const allLetters = letters.concat(archiveLetters);
   const visible = query
-    ? letters.filter(item => (item.to || '').toLocaleLowerCase().includes(query) ||
+    ? allLetters.filter(item => (item.to || '').toLocaleLowerCase().includes(query) ||
         (item.text || '').toLocaleLowerCase().includes(query))
-    : letters;
+    : allLetters;
   updateCounts();
   list.replaceChildren();
   if (!visible.length) {
@@ -778,7 +785,7 @@ document.getElementById('dmInput').addEventListener('keydown', event => {
 const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 if (Array.isArray(cached)) cached.forEach(mergeLetter);
 for (const key of ['pv_m','pv_m4']) { try { const old = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(old)) old.forEach(item => { if (item && item.id && item.to && item.text && !item.deleted) mergeLetter(item); }); } catch (_) {} }
-seedLetters.forEach(item => mergeLetter({...item, sample:true}));
+// The new sample archive replaces the eight initial examples.
 renderLetters();
 setTimeout(() => { fetchLiveHistory(); listenStream(); }, 0);
 // Live updates are handled by EventSource; avoid repeated history downloads.
