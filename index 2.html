@@ -800,30 +800,14 @@ window.addEventListener('pageshow', fetchLiveHistory);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchLiveHistory(); });
 // Live updates are handled by EventSource; avoid repeated history downloads.
 </script>
-script>
-(function () {
-  const box = document.getElementById("searchInput");
-  const container = document.getElementById("lettersList");
-  const info = document.getElementById("searchStatus");
-  if (!box || !container) return;
-
-  const cleanText = s => String(s || "").toLowerCase().replace(/[\u064B-\u065F\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
-
-  function runFilter() {
-    const term = cleanText(box.value);
-    if (!term || typeof letters === "undefined") return;
-    const found = letters.filter(msg => cleanText(msg.to).includes(term));
-    container.innerHTML = found.length
-      ? found.map(msg => `<article class="letter-card"><div class="letter-header"><span class="to-tag">إلى: ${msg.to || ""}</span><span>${msg.time || ""}</span></div><p class="letter-text">${msg.text || ""}</p></article>`).join("")
-      : '<div class="empty-state">لا توجد رسائل لهذا الاسم.</div>';
-    if (info) info.textContent = "عدد النتائج: " + found.length;
-  }
-
-  box.addEventListener("input", runFilter);
-  const oldDraw = window.renderLetters;
-  window.renderLetters = function () { if (oldDraw) oldDraw.apply(this, arguments); runFilter(); };
-})();
+<script>
+document.getElementById("searchInput").oninput = function() {
+  let q = this.value.trim().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه");
+  let list = document.getElementById("lettersList");
+  let source = typeof letters !== "undefined" ? letters : [];
+  let found = source.filter(m => (m.to || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").includes(q));
+  list.innerHTML = found.map(m => `<article class="letter-card"><div class="letter-header"><span class="to-tag">إلى: ${m.to}</span></div><p class="letter-text">${m.text}</p></article>`).join("");
+};
 </script>
 </body>
 </html>
-
