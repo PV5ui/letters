@@ -442,6 +442,9 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
 #lettersList details:not([open])>.public-reply-area{display:none!important}
 #lettersList details[open]>.public-reply-area{display:block!important;margin-top:9px}
 #lettersList .public-reply-text{white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid var(--border);padding:8px 0;margin:0;font-size:.9rem}
+
+#lettersList .public-reply-area form{display:flex;align-items:flex-end;gap:6px}#lettersList .public-reply-area textarea{flex:1;min-width:0;margin:0;font-size:16px}#lettersList .public-reply-area form button{width:auto;flex:none;padding:10px 12px}#lettersList .letter-card{content-visibility:auto;contain-intrinsic-size:auto 170px}
+@media(max-width:480px){#lettersList{gap:8px;padding:5px}#lettersList .letter-card{padding:10px 8px}#lettersList .public-reply-area form{flex-wrap:wrap}#lettersList .public-reply-area textarea{flex-basis:100%}#lettersList .public-reply-area form button{width:100%}}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -559,16 +562,18 @@ function makeReplyPanel(item){
  panel.className='public-reply-panel';panel.open=openReplyIds.has(id);
  const toggle=document.createElement('summary');toggle.className='public-reply-toggle';
  const replies=(publicReplies[id]||[]).filter(reply=>!rejectedText(reply.text));
+ const pending=pendingReplies.get(id);
  toggle.textContent='رد '+(replies.length?'('+replies.length+') ':'')+'⌄';
  panel.append(toggle);panel.addEventListener('toggle',()=>{if(panel.open)openReplyIds.add(id);else openReplyIds.delete(id);});
  const area=document.createElement('div');area.className='public-reply-area';
  for(const reply of replies){const p=document.createElement('p');p.className='public-reply-text';p.textContent=reply.text;area.append(p);}
+ if(pending){const p=document.createElement('p');p.className='public-reply-text';p.textContent=pending.text+' — جاري الإرسال…';area.append(p);}
  const form=document.createElement('form'),input=document.createElement('textarea'),send=document.createElement('button');
  input.className='textarea-field';input.placeholder='اكتب ردك هنا...';input.rows=2;input.maxLength=1000;input.required=true;input.value=replyDrafts.get(id)||'';
  input.addEventListener('input',()=>replyDrafts.set(id,input.value));
- send.className='dm-trigger';send.type='submit';send.textContent='إرسال الرد';
+ send.className='dm-trigger';send.type='submit';send.textContent=pending?'جاري الإرسال…':'إرسال';send.disabled=!!pending;input.disabled=!!pending;
  form.append(input,send);
- form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;if(rejectedText(text)){showToast('هذه الكلمة ممنوعة في الموقع');return;}send.disabled=true;const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};try{if(await publishEvent({type:'reply',chatId:id,msg})){mergeReply(id,msg);replyDrafts.delete(id);openReplyIds.add(id);saveLocal();renderLetters();showToast('تم نشر الرد للجميع');}}finally{send.disabled=false;}};
+ form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedText(text)){showToast('هذه الكلمة ممنوعة في الموقع');return;}const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};pendingReplies.set(id,msg);replyDrafts.set(id,text);openReplyIds.add(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);saveLocal();showToast('تم نشر الرد للجميع');}}finally{pendingReplies.delete(id);renderLetters();}};
  area.append(form);panel.append(area);return panel;
 }
 
@@ -625,13 +630,13 @@ function updateCounts() {
   
 }
 
-let displayLimit = 50;
+let displayLimit = 30;
 let searchVersion=0, indexedVersion=-1;
 let indexedLetters=[];
 function getSearchIndex(){
  if(indexedVersion===searchVersion)return indexedLetters;
  const used=new Set();
- indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=contentKey(item);if(used.has(key))return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
+ indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=contentKey(item);if(used.has(key))return false;used.add(key);return true;}).filter(item=>!rejectedName(item.to)&&!rejectedText(item.text)).map(item=>({item,name:normalizeRecipient(item.to)}));
  indexedVersion=searchVersion;return indexedLetters;
 }
 let refreshTimer=null;
@@ -675,6 +680,8 @@ async function syncLifetime(){
 
 function contentKey(item){return JSON.stringify([String(item.to||"").normalize("NFC").trim().replace(/\s+/g," "),String(item.text||"").normalize("NFC").trim().replace(/\s+/g," ")]);}
 let pendingSubmission=null;
+const pendingCards=new Map();
+const pendingReplies=new Map();
 let historyReady = false;
 let historyFailed = false;
 const expandedLetters = new Set();
@@ -694,7 +701,8 @@ function renderLetters(filter = '') {
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
   const compact=query.replace(/\s/g,'');
-  const unique=getSearchIndex().filter(row=>!rejectedName(row.item.to)&&!rejectedText(row.item.text)).filter(row=>!query||row.name.includes(query)||row.name.replace(/\s/g,'').includes(compact)).map(row=>row.item);
+  const rows=[...Array.from(pendingCards.values(),item=>({item,name:normalizeRecipient(item.to)})),...getSearchIndex().filter(row=>!pendingCards.has(String(row.item.id)))];
+  const unique=rows.filter(row=>!query||row.name.includes(query)||row.name.replace(/\s/g,'').includes(compact)).map(row=>row.item);
   const limit=displayLimit;
   document.getElementById('searchStatus').textContent=query?('النتائج: '+unique.length+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
   const visible = unique.slice(0,limit+1);
@@ -719,7 +727,7 @@ function renderLetters(filter = '') {
     to.className = 'to-tag';
     to.textContent = 'إلى: ' + (item.to || 'مجهول');
     const time = document.createElement('span');
-    time.textContent = messageDate(item); time.title='بتوقيت السعودية';
+    time.textContent = pendingCards.has(String(item.id)) ? 'جاري النشر…' : messageDate(item); time.title='بتوقيت السعودية';
     head.appendChild(to); time.className="letter-time";
     const body = document.createElement('p');
     body.className = 'letter-text';
@@ -738,10 +746,10 @@ function renderLetters(filter = '') {
       sync();card.appendChild(more);
     }
     card.appendChild(time);
-    card.append(makeReplyPanel(item));
+    if(!pendingCards.has(String(item.id)))card.append(makeReplyPanel(item));
     columns[index%2].appendChild(card);
   });
-  if (visible.length > limit) { const more = document.createElement('button'); more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 50; renderLetters(filter); }; list.appendChild(more); }
+  if (visible.length > limit) { const more = document.createElement('button'); more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 30; renderLetters(filter); }; list.appendChild(more); }
 }
 
 function containsBlockedWord(value){
@@ -944,6 +952,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   const to = document.getElementById('toInput').value.trim();
   const text = document.getElementById('textInput').value.trim();
   if (!to || !text) {showToast('اكتب الاسم والرسالة أولًا');return;}
+  if(rejectedName(to)||rejectedText(text)){showToast('الرسالة غير مسموحة');return;}
   const key=contentKey({to,text});
   // Separate intentional submissions from retransmission of the same ID.
   if(!pendingSubmission||pendingSubmission.key!==key){pendingSubmission={key,item:{id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),to,text,time:'الآن',ts:Date.now()}};}
@@ -952,9 +961,14 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   if(submit.disabled)return;
   submit.disabled=true;
   const originalLabel=submit.textContent;submit.textContent='جاري الإرسال…';
+  const search=document.getElementById('searchInput');
+  search.value='';lastSearchValue='';displayLimit=30;
+  pendingCards.set(String(item.id),item);renderLetters();
+  closeCompose();
   let published=false;
-  try { published=await publishEvent({ type:'letter',item }); } finally {submit.disabled=false;submit.textContent=originalLabel;}
-  if (!published) return;
+  try { published=await publishEvent({ type:'letter',item }); }
+  finally {submit.disabled=false;submit.textContent=originalLabel;pendingCards.delete(String(item.id));}
+  if (!published && !knownLetterIds.has(String(item.id))) {renderLetters();openCompose();return;}
   pendingSubmission=null;
   mergeLetter(item);
   saveLocal();
@@ -969,14 +983,14 @@ let lastSearchValue=searchField.value;
 function refreshNameSearch(){
  if(lastSearchValue===searchField.value)return;
  lastSearchValue=searchField.value;
- displayLimit=50;
+ displayLimit=30;
  renderLetters();
 }
 searchField.addEventListener('keyup',refreshNameSearch);
 searchField.addEventListener('paste',()=>setTimeout(refreshNameSearch,0));
 searchField.addEventListener('focus',()=>{if(!historyReady&&!historyBusy)fetchLiveHistory();});
 window.addEventListener('pageshow',()=>{refreshNameSearch();});
-setInterval(()=>{if(searchField.value!==lastSearchValue)refreshNameSearch();},300);
+
 searchField.addEventListener('input',refreshNameSearch);
 document.getElementById('clearNameSearch').addEventListener('click',()=>{searchField.value='';refreshNameSearch();searchField.focus();});
 searchField.addEventListener('compositionend',refreshNameSearch);
