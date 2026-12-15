@@ -123,7 +123,28 @@ function latestShuffledSpam(value){
  }
  return false;
 }
-function rejectedText(value){return latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function wordBag(value){
+ return (String(value??'').normalize('NFKC').match(/[\p{L}\p{M}\p{Cf}\p{N}]+/gu)||[]).map(spamSignature).filter(Boolean);
+}
+function shuffledKey(value){const words=wordBag(value);return words.length>=5?words.sort().join('|'):'';}
+function currentSpamBatch(value){
+ const w=wordBag(value),u=new Set(w);
+ const samples=[
+ 'يا تقتنع واااضح كل بطل شي خبثك مراهقة وع تبيه الشايب ان بتاخذه مو الاربعينيين انضج واتمنى',
+ 'لسعاده كل يانجووود أتمنى انتي لك يارب واشتقت سعاده اشوفك يوميا نجوووود خير ومسره وصديقاتك وياعساني اشوفك من',
+ 'كافي سويتيه بنفسك بطلي اللي',
+ 'cute u i You’re like',
+ 'ايلايبو شيداااا ديدا',
+ 'طيب عليك شخص اقدر ليت الله كنت لكن مع اسفة ي تحسين معقد اشوفك اني وجميل يفرج اساعدك باكتئاب انا كل شيء يا انك ب',
+ 'يحرمني منك ولا يخليك الله لي'];
+ for(const sample of samples){
+ const p=wordBag(sample),s=new Set(p),hits=[...u].filter(x=>s.has(x)).length;
+ if(p.length<=7){if(shuffledKey(value)&&shuffledKey(value)===shuffledKey(sample))return true;if(w.length===p.length&&[...w].sort().join('|')===[...p].sort().join('|'))return true;}
+ else if(hits>=Math.ceil(s.size*.72)&&hits/Math.max(1,u.size)>=.7)return true;
+ }
+ return false;
+}
+function rejectedText(value){return currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 
 const dir=process.env.DATA_DIR||'./data';fs.mkdirSync(dir,{recursive:true});
