@@ -541,7 +541,7 @@ function switchTab(tab) {
 }
 function updateCounts() {
   const total = (archiveCount + letters.filter(item => !item.sample && !/^s[1-8]$/.test(String(item.id))).length).toLocaleString('en-US');
-  document.getElementById('msgCount').textContent = total;
+  const counter = document.getElementById('msgCount'); if(counter) counter.textContent = total;
   
   
 }
@@ -551,7 +551,7 @@ function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query = filter.trim().toLocaleLowerCase();
   const normalizeName = value => String(value || '').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLocaleLowerCase();
-  const matches = item => !query || normalizeName(item.to).split(/\s+/)[0] === normalizeName(query).split(/\s+/)[0];
+  const matches = item => !query || normalizeName(item.to).split(/\s+/)[0].startsWith(normalizeName(query).split(/\s+/)[0]);
   const visible = letters.filter(matches).slice(0,displayLimit+1);
   updateCounts();
   list.replaceChildren();
@@ -674,16 +674,16 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   if (!published) return;
   mergeLetter(item);
   saveLocal();
-  renderLetters();
+  renderLetters(document.getElementById('searchInput').value);
   this.reset();
   closeCompose();
   showToast('تم نشر رسالتك للجميع');
 });
 
-const runNameSearch = () => { displayLimit = 50; renderLetters(document.getElementById('searchInput').value); fetchLiveHistory(); };
+const runNameSearch = () => { displayLimit = 50; renderLetters(document.getElementById('searchInput').value); };
 document.getElementById('nameSearchBtn').addEventListener('click', runNameSearch);
 document.getElementById('searchInput').addEventListener('keydown', event => { if(event.key === 'Enter'){event.preventDefault();runNameSearch();} });
-document.getElementById('searchInput').addEventListener('input', event => { if(!event.target.value.trim()){displayLimit=50;renderLetters();} });
+document.getElementById('searchInput').addEventListener('input', event => { displayLimit=50;renderLetters(event.target.value); });
 
 function openChat(id, name) {
   activeChatId = id;
