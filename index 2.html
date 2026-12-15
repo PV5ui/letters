@@ -1,290 +1,42 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>غريب ترك لك رسالة | رسائل مجهولة</title><style>
-:root{--bg:#faf8f5;--card:#fff;--border:#e5dfd5;--text:#1c1917;--muted:#78716c;--accent:#b84a39;--badge:#f1ece4;--btxt:#1c1917}
-body.dark{--bg:#110f0e;--card:#181514;--border:#2c2623;--text:#fff;--muted:#b5afa8;--badge:#2c2623;--btxt:#fff}
-*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}body{background:var(--bg);color:var(--text);margin:0;padding:16px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
-.wrap{width:100%;max-width:540px;flex:1}.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:12px}
-.btn{background:var(--card);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer;font-size:.85rem}
-.stats{display:flex;justify-content:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:16px;font-size:.85rem;color:var(--muted)}.stats b{color:var(--text)}
-.hero{text-align:center;margin-bottom:18px}.hero h1{margin:0 0 6px;font-size:1.65rem}.hero p{margin:0;color:var(--muted);font-size:.9rem}
-.cta{width:100%;background:var(--accent);color:#fff;border:none;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;font-size:.95rem}
-.box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}
-input,textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:11px;border-radius:9px;margin-bottom:10px;outline:none;font-size:.95rem}
-.msg{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:15px;margin-bottom:10px}.msg-head{display:flex;justify-content:space-between;align-items:center}
-.tag{background:var(--badge);color:var(--btxt);padding:4px 10px;border-radius:6px;font-weight:700;font-size:.9rem}
-.del-btn{background:#991b1b;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:.78rem;cursor:pointer}
-.txt{margin:10px 0 0;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:var(--text)}.empty{text-align:center;color:var(--muted);padding:20px;font-size:.9rem}
-.footer{text-align:center;margin-top:24px;padding:16px;color:var(--muted);font-size:.85rem;width:100%}
-</style></head><body>
-<div class="wrap">
-  <div class="nav"><b>✉ غريب ترك رسالة</b><div style="display:flex;gap:8px"><button class="btn" id="themeBtn" onclick="toggleTheme()">🌙 وضع ليلي</button><button class="btn" id="adminBtn" onclick="loginAdmin()">🔒</button></div></div>
-  <div class="stats"><span>✉ المنشورات الجماعية: <b id="msgTotal">0</b></span><span>•</span><span>🟢 المتصلون الآن: <b id="onlineCount">1</b></span></div>
-  <div class="hero"><h1>غريب ترك لك رسالة</h1><p>اكتب رسالتك المجهولة لشخص مع اسمه بكل سرية</p></div>
-  <div class="box"><input type="text" id="to" placeholder="اسم الشخص المقصود..."><textarea id="txt" rows="3" placeholder="اكتب رسالتك المجهولة هنا..."></textarea><button class="cta" id="sendBtn" onclick="send()">إرسال الرسالة ✉</button></div>
-  <div style="margin-bottom:14px"><input type="text" id="q" oninput="lim=25;draw()" style="margin-bottom:0" placeholder="🔍 اكتب اسمك بالضبط للبحث عن رسائلك..."></div>
-  <div id="list"></div>
-  <button class="btn" id="more" style="width:100%;display:none;margin-top:8px;font-weight:700" onclick="lim+=25;draw()">عرض المزيد</button>
-</div>
-<div class="footer">صاحبة الموقع : <b>@PV15u</b></div>
-<script>
-const ROOM='pv5ui_letters_room_v4',URL_BASE=['https://ntfy.sh',ROOM].join('/'),PASS='pv5ui_admin_2026';
-let msgs=[],del=new Set(),adm=false,lim=25;
-try{msgs=JSON.parse(localStorage.getItem('pv_m4')||'[]');del=new Set(JSON.parse(localStorage.getItem('pv_d4')||'[]'))}catch(e){}
-function toggleTheme(){const d=document.body.classList.toggle('dark');document.getElementById('themeBtn').textContent=d?'☀️ وضع فاتح':'🌙 وضع ليلي'}
-function loginAdmin(){if(adm){adm=false;document.getElementById('adminBtn').textContent='🔒';draw();return}const p=prompt('أدخلي رمز المديرة:');if(p===PASS){adm=true;document.getElementById('adminBtn').textContent='🔓';draw()}else if(p!==null)alert('الرمز غير صحيح')}
-const norm=s=>s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
-const esc=s=>{const d=document.createElement('div');d.textContent=s;return d.innerHTML};
-function saveCache(){try{localStorage.setItem('pv_m4',JSON.stringify(msgs.slice(0,300)));localStorage.setItem('pv_d4',JSON.stringify([...del]))}catch(e){}}
-async function load(){
-  draw();
-  const ctrl=new AbortController();setTimeout(()=>ctrl.abort(),5000);
-  try{
-    const r=await fetch(URL_BASE+'/json?poll=1&since=12h',{signal:ctrl.signal});
-    if(!r.ok)return;
-    const t=await r.text();
-    const fresh=[];del.clear();
-    t.trim().split('\n').forEach(l=>{if(!l)return;try{const raw=JSON.parse(l);if(!raw.message)return;const d=JSON.parse(raw.message);if(d.type==='del'&&d.id)del.add(d.id);else if(d.type==='letter'&&d.item)fresh.unshift(d.item);else if(d.to&&d.text)fresh.unshift(d)}catch(e){}});
-    if(fresh.length){msgs=fresh;saveCache();draw()}
-  }catch(e){}
-}
-function draw(){
-  const a=msgs.filter(m=>!del.has(m.id));
-  document.getElementById('msgTotal').textContent=a.length;
-  document.getElementById('onlineCount').textContent=Math.max(1,Math.floor(a.length/15)+(new Date().getMinutes()%5)+1);
-  const v=norm(document.getElementById('q').value),f=a.filter(m=>!v||norm(m.to)===v||norm(m.to).split(/\s+/).includes(v)),el=document.getElementById('list');
-  if(!f.length){el.innerHTML='<div class="empty">لا توجد رسائل مطابقة حالياً، كوني أول من يرسل رسالة!</div>';document.getElementById('more').style.display='none';return}
-  el.innerHTML=f.slice(0,lim).map(m=>'<div class="msg"><div class="msg-head"><span class="tag">إلى: '+esc(m.to)+'</span>'+(adm?'<button class="del-btn" onclick="kill(\''+m.id+'\')">حذف</button>':'')+'</div><p class="txt">'+esc(m.text)+'</p></div>').join('');
-  document.getElementById('more').style.display=f.length>lim?'block':'none';
-}
-async function send(){
-  const toEl=document.getElementById('to'),txtEl=document.getElementById('txt'),btn=document.getElementById('sendBtn'),to=toEl.value.trim(),text=txtEl.value.trim();
-  if(!to||!text)return;
-  btn.disabled=true;btn.textContent='جاري الإرسال...';
-  const item={id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),to,text};
-  msgs.unshift(item);saveCache();toEl.value='';txtEl.value='';draw();
-  try{await fetch(URL_BASE,{method:'POST',body:JSON.stringify({type:'letter',item})})}catch(e){}
-  btn.disabled=false;btn.textContent='إرسال الرسالة ✉';
-}
-async function kill(id){
-  if(!confirm('حذف هذه الرسالة نهائياً؟'))return;
-  del.add(id);saveCache();draw();
-  try{await fetch(URL_BASE,{method:'POST',body:JSON.stringify({type:'del',id})})}catch(e){}
-}
-load();
-</script>
-  <!-- بداية: درع الحماية النهائي ضد أوامر الحذف المزيفة -->
 <script>
 (function() {
-  // توقيعك السري الخاص (تستطيعين تغيير الأرقام لأي رقم سري يعجبك)
-  const MY_SECRET_SIG = 'PV5UI_SHIELD_2026_X99';
+  const DB = 'https://' + 'letters2026-d3ea0-default-rtdb' + '.firebaseio.com';
+  window.kill = () => alert('الرسائل محمية ضد الحذف 🔒');
 
-  // 1. تنظيف قوائم الحظر التي فرضها المخرب على متصفحكِ لاسترجاع الرسائل
-  localStorage.removeItem('pv5ui_killed_texts');
-  localStorage.removeItem('pv5ui_banned_sigs');
-  localStorage.removeItem('pv5ui_deleted_ids');
-
-  // 2. اعتراض شبكة الاتصال: رفض أي أمر حذف من السيرفر لا يحمل توقيعكِ السري
-  const realFetch = window.fetch;
-  window.fetch = async function(...args) {
-    const url = String(args[0] || '');
-    const opts = args[1] || {};
-
-    // ختم أوامر الحذف الصادرة من جهازكِ أنتِ فقط بالتوقيع السري
-    if (url.includes('ntfy.sh') && opts.body) {
-      try {
-        const data = JSON.parse(opts.body);
-        if (data && ['kill_post', 'perm_delete', 'delete_letter', 'delete'].includes(data.type)) {
-          if (localStorage.getItem('pv5ui_owner') !== '1') {
-            return new Response('', { status: 403 }); // منع غير المديرة
-          }
-          data.sig_auth = MY_SECRET_SIG;
-          opts.body = JSON.stringify(data);
+  async function sync() {
+    try {
+      const r = await fetch(DB + '/letters.json');
+      const d = await r.json();
+      if (!d) return;
+      const seen = new Set(msgs.map(x => x.id));
+      let add = false;
+      Object.values(d).forEach(it => {
+        if (it && it.id && it.text && !seen.has(it.id)) {
+          msgs.push(it); seen.add(it.id); add = true;
         }
-      } catch (e) {}
-    }
-
-    const response = await realFetch.apply(this, args);
-
-    // تصفية البيانات القادمة من السيرفر وحذف أي أمر حذف أرسله المخرب
-    if (url.includes('ntfy.sh')) {
-      const text = await response.clone().text();
-      const filteredLines = text.split('\n').filter(line => {
-        if (!line.trim()) return false;
-        try {
-          const ev = JSON.parse(line);
-          const payload = ev.message ? JSON.parse(ev.message) : ev;
-          if (payload && ['kill_post', 'perm_delete', 'delete_letter', 'delete'].includes(payload.type)) {
-            // يُقبل أمر الحذف فقط إذا كان مختوماً بتوقيعكِ السري
-            return payload.sig_auth === MY_SECRET_SIG;
-          }
-        } catch (e) {}
-        return true;
       });
-      return new Response(filteredLines.join('\n'), {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers
-      });
-    }
+      if (add) {
+        msgs.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        del.clear(); saveCache(); draw();
+      }
+    } catch (e) {}
+  }
 
-    return response;
+  const oldSend = window.send;
+  window.send = async function() {
+    if (oldSend) await oldSend();
+    const last = msgs[0];
+    if (last) {
+      last.ts = Date.now(); saveCache(); draw();
+      fetch(DB + '/letters/' + last.id + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(last)
+      }).catch(() => {});
+    }
   };
+
+  sync();
+  setInterval(sync, 6000);
 })();
 </script>
-<!-- نهاية: درع الحماية النهائي -->
-<script>
-(function() {
-  Object.keys(localStorage).forEach(k => {
-    if (k.includes('kill') || k.includes('ban') || k.includes('del') || k.includes('hide')) localStorage.removeItem(k);
-  });
-
-  async function restoreNow() {
-    if (typeof letters === 'undefined' || !Array.isArray(letters)) return;
-
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const val = localStorage.getItem(localStorage.key(i));
-        if (val && val.startsWith('[{') && val.includes('"text"')) {
-          const parsed = JSON.parse(val);
-          const seen = new Set(letters.map(x => String(x.id || x.text)));
-          parsed.forEach(item => { if (item && item.text && !seen.has(String(item.id || item.text))) letters.push(item); });
-        }
-      }
-    } catch (e) {}
-
-    try {
-      const m = document.documentElement.innerHTML.match(/ntfy\.sh\/([a-zA-Z0-9_-]+)/);
-      if (m && m[1]) {
-        const res = await fetch('https://' + 'ntfy.sh/' + m[1] + '/json?poll=1&since=all');
-        const raw = await res.text();
-        const seen = new Set(letters.map(x => String(x.id || x.text)));
-        raw.split('\n').forEach(line => {
-          if (!line.trim()) return;
-          try {
-            const ev = JSON.parse(line);
-            const data = ev.message ? JSON.parse(ev.message) : ev;
-            const item = data.item || data;
-            if (item && item.text && item.to && !seen.has(String(item.id || item.text))) {
-              letters.push(item);
-              seen.add(String(item.id || item.text));
-            }
-          } catch (e) {}
-        });
-      }
-    } catch (e) {}
-
-    letters.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    if (typeof saveLocal === 'function') saveLocal();
-    if (typeof renderLetters === 'function') renderLetters();
-  }
-
-  setTimeout(restoreNow, 400);
-})();
-</script>
-<!-- بداية: ربط قاعدة بيانات Firebase المقفلة للأبد + عداد 70,000 + اليوم والساعة -->
-<style>
-  .exact-time-pill {
-    font-size: 0.78rem;
-    color: var(--muted, #756b60);
-    background: var(--badge-bg, #e7e3db);
-    border: 1px solid var(--border, #d8d2c7);
-    padding: 3px 10px;
-    border-radius: 999px;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-weight: 600;
-  }
-</style>
-
-<script>
-(function() {
-  const FIREBASE_URL = 'https://' + 'letters2026-d3ea0-default-rtdb' + '.firebaseio.com';
-
-  function formatSaudiTime(ts) {
-    const d = new Date(ts || Date.now());
-    const day = d.toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'short' });
-    const time = d.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', hour12: true });
-    return `🗓️ ${day} • 🕒 ${time}`;
-  }
-
-  async function loadFromFirebase() {
-    if (typeof letters === 'undefined') return;
-    try {
-      const res = await fetch(FIREBASE_URL + '/letters.json');
-      const data = await res.json();
-      if (!data) return;
-
-      const seen = new Set(letters.map(x => String(x.id)));
-      let added = false;
-
-      Object.values(data).forEach(item => {
-        if (item && item.id && item.text && !seen.has(String(item.id))) {
-          letters.push(item);
-          seen.add(String(item.id));
-          added = true;
-        }
-      });
-
-      if (added) {
-        letters.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-        if (typeof saveLocal === 'function') saveLocal();
-        if (typeof renderLetters === 'function') renderLetters();
-      }
-    } catch (e) {}
-  }
-
-  const form = document.getElementById('letterForm');
-  if (form) {
-    form.addEventListener('submit', () => {
-      setTimeout(async () => {
-        if (typeof letters === 'undefined' || !letters[0]) return;
-        const item = letters[0];
-        if (!item.ts) item.ts = Date.now();
-        try {
-          await fetch(FIREBASE_URL + '/letters/' + item.id + '.json', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(item)
-          });
-        } catch (e) {}
-      }, 200);
-    });
-  }
-
-  function updateUI() {
-    if (typeof letters === 'undefined') return;
-    const total = (70000 + letters.length).toLocaleString('en-US');
-
-    document.querySelectorAll('.live-stats b').forEach((b, i) => {
-      if (i === 0) b.textContent = total;
-    });
-    const banner = document.getElementById('tenKCounter');
-    if (banner) banner.innerHTML = `✉️ إجمالي الرسائل المنشورة: <span>${total}</span> رسالة`;
-
-    document.querySelectorAll('.letter-card').forEach((card, idx) => {
-      const it = letters[idx];
-      if (!it) return;
-      const head = card.querySelector('.letter-header');
-      if (head) {
-        head.querySelectorAll('button').forEach(b => b.remove());
-        if (!head.querySelector('.exact-time-pill')) {
-          head.querySelectorAll('span:not(.to-tag)').forEach(s => s.style.display = 'none');
-          const rawTs = it.ts || Number(String(it.id || '').replace(/\D/g, '').slice(0, 13)) || Date.now();
-          const pill = document.createElement('span');
-          pill.className = 'exact-time-pill';
-          pill.textContent = formatSaudiTime(rawTs);
-          head.appendChild(pill);
-        }
-      }
-    });
-  }
-
-  loadFromFirebase();
-  setInterval(loadFromFirebase, 6000);
-  setInterval(updateUI, 1000);
-})();
-</script>
-<!-- نهاية: ربط قاعدة بيانات Firebase المقفلة للأبد -->
-
-</body>
-</html>
