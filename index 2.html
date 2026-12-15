@@ -746,7 +746,7 @@ function renderLetters(filter = '') {
 
 function containsBlockedWord(value){
  const normalized=String(value??'').normalize('NFKC').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\u202A-\u202E\u2060-\u206F]/g,'').replace(/[\u115F\u1160\u2800\u3164\uFFA0\p{Cf}\s\p{P}\p{S}]/gu,'').replace(/ة/g,'ه');
- return ['عنكبوت','منحوسه','سمبوسه','برمباع','قرمبع','قرباع','بلمبلم','تيتي'].some(word=>normalized.includes(word));
+ return ['عنكبوت','منحوسه','سمبوسه','برمباع','قرمبع','قرباع','بلمبلم','تيتي','يشخجهفدسجط','رمخفحسلمكضفضطبقس'].some(word=>normalized.includes(word));
 }
 function isSpamText(value){
  const original=String(value??'');
@@ -766,12 +766,12 @@ function isSpamText(value){
 }
 function looksRandomArabic(value){
  const words=String(value??'').normalize('NFKC').replace(/\p{M}/gu,'').match(/[\u0621-\u063A\u0641-\u064A]{2,}/g)||[];
- if(words.length<6)return false;
+ if(words.length<3)return false;
  const letters=words.join('');
  const rare=(letters.match(/[ظذضثخ]/g)||[]).length/letters.length;
  const long=words.filter(w=>w.length>=8).length/words.length;
  const vowels=(letters.match(/[اويى]/g)||[]).length/letters.length;
- return (letters.length>=35 && rare>=0.19 && (long>=0.3 || vowels<0.13)) || (letters.length>=60 && long>=0.5 && rare>=0.12 && vowels<0.2);
+ return (letters.length>=25 && long>=0.5 && rare>=0.13 && vowels<0.23) || (letters.length>=35 && rare>=0.19 && (long>=0.3 || vowels<0.13)) || (letters.length>=60 && long>=0.5 && rare>=0.12 && vowels<0.2);
 }
 function rejectedText(value){return containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
