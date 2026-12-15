@@ -685,17 +685,22 @@ async function confirmPublished(id){
   }catch(e){return false;}finally{clearTimeout(timer);}
 }
 // Read-only recovery from the site's earlier public message stores.
+let archiveBusy=false;
+let archiveRetryNeeded=true;
 async function recoverOldLetters(){
+  if(archiveBusy)return;
+  archiveBusy=true;
+  let failures=0;
   const sources=[
     {url:'https://letters2026-d3ea0-default-rtdb.firebaseio.com/letters.json',firebase:true},
     {url:'https://ntfy.sh/pv5ui_letters_room_v4/json?poll=1&since=all',firebase:false}
   ];
   await Promise.all(sources.map(async source=>{
     const controller=typeof AbortController==='function'?new AbortController():null;
-    const timer=setTimeout(()=>{if(controller)controller.abort();},20000);
+    const timer=setTimeout(()=>{if(controller)controller.abort();},60000);
     try{
-      const response=await fetch(source.url,{signal:controller?controller.signal:undefined});
-      if(!response.ok)return;
+      const response=await fetch(source.url,{cache:'no-store',signal:controller?controller.signal:undefined});
+      if(!response.ok){failures++;return;}
       let items=[];
       const removed=new Set();
       if(source.firebase){
@@ -713,8 +718,11 @@ async function recoverOldLetters(){
       let changed=false;
       items.forEach(item=>{if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;});
       if(changed){saveLocal();renderLetters();}
-    }catch(e){}finally{clearTimeout(timer);}
+    }catch(e){failures++;}finally{clearTimeout(timer);}
   }));
+  archiveRetryNeeded=failures>0;
+  archiveBusy=false;
+  renderLetters();
 }
 function mergeLetter(item) {
   if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
@@ -738,9 +746,9 @@ async function fetchLiveHistory() {
   if(historyBusy) return;
   historyBusy = true;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeout = setTimeout(() => { if(controller) controller.abort(); }, 20000);
+  const timeout = setTimeout(() => { if(controller) controller.abort(); }, 60000);
   try {
-    const response = await fetch(API + '/json?poll=1&since=all', {signal: controller ? controller.signal : undefined});
+    const response = await fetch(API + '/json?poll=1&since=all', {cache:'no-store',signal: controller ? controller.signal : undefined});
     if (!response.ok) throw new Error('History unavailable');
     const raw = await response.text();
     let changed = false;
@@ -911,10 +919,11 @@ renderLetters();
 fetchLiveHistory();
 recoverOldLetters();
 listenStream();
-window.addEventListener('online', fetchLiveHistory);
+window.addEventListener('online', ()=>{fetchLiveHistory();recoverOldLetters();});
 setInterval(fetchLiveHistory, 120000);
-window.addEventListener('pageshow', event=>{if(event.persisted)fetchLiveHistory();});
-document.addEventListener('visibilitychange', () => { if (!document.hidden && historyFailed) fetchLiveHistory(); });
+window.addEventListener('pageshow', event=>{if(event.persisted){fetchLiveHistory();recoverOldLetters();}});
+document.addEventListener('visibilitychange', () => { if(!document.hidden){if(historyFailed)fetchLiveHistory();if(archiveRetryNeeded)recoverOldLetters();} });
+setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},120000);
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
 </script>
