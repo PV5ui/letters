@@ -452,7 +452,7 @@ body {
 
   <div id="allSection">
     <div class="search-bar" id="searchBar">
-      <div style="display:flex;gap:8px;align-items:center"><input type="text" id="searchInput" class="input-field" style="margin-bottom:0;min-width:0;flex:1" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."><button type="button" id="findLettersButton" style="flex-shrink:0;background:#b84a39;color:white;border:0;border-radius:12px;padding:13px 20px;font:inherit;cursor:pointer">عرض الرسائل</button></div>
+      <form id="nameSearchForm" role="search" style="margin:0"><input type="search" id="searchInput" name="q" enterkeyhint="search" inputmode="search" class="input-field" style="margin-bottom:0;width:100%" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."></form>
     </div>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
@@ -693,8 +693,10 @@ document.getElementById('letterForm').addEventListener('submit', async function(
 });
 
 const runNameSearch = () => { displayLimit = 50; renderLetters(document.getElementById('searchInput').value); };
-document.getElementById('findLettersButton').addEventListener('click', runNameSearch);
-document.getElementById('searchInput').addEventListener('keydown', event => { if(event.key === 'Enter'){event.preventDefault();runNameSearch();} });
+document.getElementById('nameSearchForm').addEventListener('submit', event => { event.preventDefault(); runNameSearch(); fetchLiveHistory(); });
+document.getElementById('searchInput').addEventListener('search', runNameSearch);
+document.getElementById('searchInput').addEventListener('compositionend', runNameSearch);
+document.getElementById('searchInput').addEventListener('change', runNameSearch);
 document.getElementById('searchInput').addEventListener('input', event => { displayLimit=50;renderLetters(event.target.value); });
 
 function openChat(id, name) {
