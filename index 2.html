@@ -419,7 +419,7 @@ body {
   </div>
 </header>
 
-<div class="tabs-bar" style="max-width:820px;padding:14px 12px 0"><div style="width:100%;position:relative;overflow:hidden;border-radius:18px;aspect-ratio:2.15/1;background:#e9d1b8 url('IMG_2665.jpeg') center center/cover no-repeat" role="img" aria-label="قيس على حصان في يسار الصورة وليلى متلثمة في اليمين وبينهما أبيات شعرية"></div></div>
+<div class="tabs-bar" style="max-width:820px;padding:14px 12px 0"><div style="width:100%;position:relative;overflow:hidden;border-radius:18px;aspect-ratio:2.15/1;background:#e9d1b8 url('IMG_2665.jpeg?v=2') center center/cover no-repeat" role="img" aria-label="قيس على حصان في يسار الصورة وليلى متلثمة في اليمين وبينهما أبيات شعرية"></div></div>
 
 <main class="container">
   <section class="hero-section" id="heroSec">
@@ -550,15 +550,15 @@ let displayLimit = 50;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query = filter.trim().toLocaleLowerCase();
-  const normalizeName = value => String(value || '').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').trim().toLocaleLowerCase();
-  const matches = item => !query || normalizeName(item.to).split(/\s+/)[0] === normalizeName(query);
+  const normalizeName = value => String(value || '').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLocaleLowerCase();
+  const matches = item => !query || normalizeName(item.to).split(/\s+/)[0] === normalizeName(query).split(/\s+/)[0];
   const visible = letters.filter(matches).slice(0,displayLimit+1);
   updateCounts();
   list.replaceChildren();
   if (!visible.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = 'لا توجد رسائل مطابقة حالياً.';
+    empty.textContent = 'ما وصلت رسالة بهذا الاسم حتى الآن. جرّب اسمًا آخر أو اترك رسالة لشخص في بالك.';
     list.appendChild(empty);
     return;
   }
