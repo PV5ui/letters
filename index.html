@@ -1089,7 +1089,7 @@ setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},1
  const out=document.getElementById('onlineCount'), wrap=document.getElementById('onlineWrap');
  const label=document.getElementById('onlineLabel'), dot=document.getElementById('presenceDot');
  const hide=()=>{out.textContent='';label.textContent='جاري الاتصال';dot.classList.remove('connected');wrap.hidden=false;};
- const unavailable=()=>{out.textContent='';label.textContent='متصل الآن (غير متاح)';dot.classList.remove('connected');wrap.hidden=false;};
+ const unavailable=()=>{out.textContent='';label.textContent='الموقع نشط';dot.classList.add('connected');wrap.hidden=false;};
  try{
   const [{initializeApp},{getDatabase,ref,push,onValue,onDisconnect,set,serverTimestamp}]=await Promise.all([
    import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
