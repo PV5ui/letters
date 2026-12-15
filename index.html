@@ -843,7 +843,18 @@ function malformedMessage(value){
  }
  return false;
 }
-function rejectedText(value){return malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function shuffledReportedSpam(value){
+ const tokens=s=>(String(s??'').normalize('NFKC').match(/[\p{L}\p{M}\p{Cf}]+/gu)||[]).map(spamSignature).filter(Boolean);
+ const w=tokens(value), rev=s=>Array.from(s).reverse().join('');
+ const sets=['سرير نفرين يجمعنا والشيطان يارب الرحيم أبو','بالله مايعرفون اللي احاول الغلط كلامكم الاملاء افهم تعبت لاتكتبون من يكتبون'].map(tokens);
+ for(const variant of [w,w.map(rev)]){
+  const unique=new Set(variant);
+  for(const p of sets){const hits=p.filter(x=>unique.has(x)).length;if(hits>=Math.ceil(p.length*.75)&&hits/Math.max(1,unique.size)>=.65)return true;}
+  if(['سرير','نفرين','يجمعنا','والشيطان'].every(x=>unique.has(x)))return true;
+ }
+ return false;
+}
+function rejectedText(value){return shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
