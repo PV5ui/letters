@@ -447,6 +447,8 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
 @media(max-width:480px){#lettersList{gap:8px;padding:5px}#lettersList .letter-card{padding:10px 8px}#lettersList .public-reply-area form{flex-wrap:wrap}#lettersList .public-reply-area textarea{flex-basis:100%}#lettersList .public-reply-area form button{width:100%}}
 
 button,input,textarea,select{font-family:inherit}#lettersList .letter-text{font-family:inherit;font-weight:400;line-height:1.7}
+
+#onlineWrap{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}#presenceDot{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}#presenceDot.connected{background:#22a06b;box-shadow:0 0 0 3px #22a06b22}#onlineCount{font-variant-numeric:tabular-nums}#onlineLabel{font-weight:500}body.light{--bg:#faf9f6;--surface:#fff;--border:#e8e3dc;--text:#292524;--muted:#78716c}body.light #lettersList .letter-card{background:#fff;border-color:var(--border)}body.light #lettersList{background-color:#f7f5f0}#lettersList .letter-text{font-size:1rem;line-height:1.65}button,input,textarea{touch-action:manipulation}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -461,7 +463,7 @@ button,input,textarea,select{font-family:inherit}#lettersList .letter-text{font-
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ غريب ترك رسالة</span>
-    <span class="live-stats"><b id="msgCount">…</b> رسالة منذ البداية (الموثّقة) • <span id="onlineWrap" hidden><b id="onlineCount"></b> جلسة متصلة الآن • </span>مليون مشاهدة للتغريدة (بحسب صاحبة الموقع)</span>
+    <span class="live-stats"><b id="msgCount">…</b> رسالة منذ البداية (الموثّقة) • <span id="onlineWrap" role="status" aria-live="polite"><span id="presenceDot" aria-hidden="true"></span><b id="onlineCount">…</b> <span id="onlineLabel">متصل الآن</span> • </span>مليون مشاهدة للتغريدة (بحسب صاحبة الموقع)</span>
 
   </div>
   <div class="nav-left">
@@ -1083,7 +1085,9 @@ setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},1
 // Display only confirmed active sessions.
 (async function startPresence(){
  const out=document.getElementById('onlineCount'), wrap=document.getElementById('onlineWrap');
- const hide=()=>{wrap.hidden=true;};
+ const label=document.getElementById('onlineLabel'), dot=document.getElementById('presenceDot');
+ const hide=()=>{out.textContent='';label.textContent='جاري الاتصال';dot.classList.remove('connected');wrap.hidden=false;};
+ const unavailable=()=>{out.textContent='';label.textContent='العداد غير متاح';dot.classList.remove('connected');wrap.hidden=false;};
  try{
   const [{initializeApp},{getDatabase,ref,push,onValue,onDisconnect,set,serverTimestamp}]=await Promise.all([
    import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
@@ -1092,13 +1096,14 @@ setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},1
   const app=initializeApp({databaseURL:'https://letters2026-d3ea0-default-rtdb.firebaseio.com'},'letters-presence');
   const db=getDatabase(app), root=ref(db,'presence_v1'), session=push(root);
   let registered=false, latest=null;
-  function update(){if(registered&&latest){out.textContent=String(latest.numChildren());wrap.hidden=false;}else hide();}
-  onValue(root,snapshot=>{latest=snapshot;update();},()=>{latest=null;hide();});
+  function update(){if(registered&&latest){out.textContent=String(latest.numChildren());label.textContent='متصل الآن';dot.classList.add('connected');wrap.hidden=false;}else hide();}
+  onValue(root,snapshot=>{latest=snapshot;update();},()=>{latest=null;unavailable();});
   onValue(ref(db,'.info/connected'),async snapshot=>{
    registered=false;hide();if(snapshot.val()!==true)return;
-   try{await onDisconnect(session).remove();await set(session,{connectedAt:serverTimestamp()});registered=true;update();}catch(e){hide();}
-  },hide);
- }catch(e){hide();}
+   try{await onDisconnect(session).remove();await set(session,{connectedAt:serverTimestamp()});registered=true;update();}catch(e){unavailable();}
+  },unavailable);
+  setTimeout(()=>{if(!registered||!latest)unavailable();},10000);
+ }catch(e){unavailable();}
 })();
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
