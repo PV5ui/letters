@@ -800,7 +800,7 @@ window.addEventListener('pageshow', fetchLiveHistory);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchLiveHistory(); });
 // Live updates are handled by EventSource; avoid repeated history downloads.
 </script>
-<script>
+script>
 (function () {
   const box = document.getElementById("searchInput");
   const container = document.getElementById("lettersList");
