@@ -483,9 +483,9 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
   <section class="compose-box" id="composeBox">
     <form id="letterForm">
       <label class="field-label">اسم الشخص المقصود</label>
-      <input type="text" id="toInput" class="input-field" required placeholder="اكتب اسم الشخص...">
+      <input type="text" id="toInput" maxlength="60" class="input-field" required placeholder="اكتب اسم الشخص...">
       <label class="field-label">رسالتك المجهولة</label>
-      <textarea id="textInput" class="textarea-field" rows="3" required placeholder="اكتب ما في خاطرك بكل صراحة..."></textarea>
+      <textarea id="textInput" maxlength="1500" class="textarea-field" rows="3" required placeholder="اكتب ما في خاطرك بكل صراحة..."></textarea>
       <div class="compose-actions">
         <button type="button" class="cancel-btn" data-action="close-compose">إلغاء</button>
         <button type="submit" class="primary-cta" style="padding:9px 20px;font-size:0.88rem">إرسال للجميع ✉</button>
@@ -694,7 +694,7 @@ function renderLetters(filter = '') {
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
   const compact=query.replace(/\s/g,'');
-  const unique=getSearchIndex().filter(row=>!rejectedText(row.item.to)&&!rejectedText(row.item.text)).filter(row=>!query||row.name.includes(query)||row.name.replace(/\s/g,'').includes(compact)).map(row=>row.item);
+  const unique=getSearchIndex().filter(row=>!rejectedName(row.item.to)&&!rejectedText(row.item.text)).filter(row=>!query||row.name.includes(query)||row.name.replace(/\s/g,'').includes(compact)).map(row=>row.item);
   const limit=displayLimit;
   document.getElementById('searchStatus').textContent=query?('النتائج: '+unique.length+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
   const visible = unique.slice(0,limit+1);
@@ -764,16 +764,26 @@ function isSpamText(value){
  if(/\s{12,}/u.test(text))return true;
  return false;
 }
-function rejectedText(value){return containsBlockedWord(value)||isSpamText(value);}
+function looksRandomArabic(value){
+ const words=String(value??'').normalize('NFKC').replace(/\p{M}/gu,'').match(/[\u0621-\u063A\u0641-\u064A]{2,}/g)||[];
+ if(words.length<6)return false;
+ const letters=words.join('');
+ const rare=(letters.match(/[ظذضثخ]/g)||[]).length/letters.length;
+ const long=words.filter(w=>w.length>=8).length/words.length;
+ const vowels=(letters.match(/[اويى]/g)||[]).length/letters.length;
+ return (letters.length>=35 && rare>=0.19 && (long>=0.3 || vowels<0.13)) || (letters.length>=60 && long>=0.5 && rare>=0.12 && vowels<0.2);
+}
+function rejectedText(value){return containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
  if(!el.matches('textarea, #toInput, #dmInput'))return;
- const blocked=rejectedText(el.value);
+ const blocked=el.id==='toInput'?rejectedName(el.value):rejectedText(el.value);
  el.setCustomValidity(blocked?'هذه الكلمة ممنوعة في الموقع':'');
  if(blocked)showToast('هذه الكلمة ممنوعة في الموقع');
 });
 async function publishEvent(payload) {
- if([payload.item?.to,payload.msg?.alias].some(rejectedText)||[payload.item?.text,payload.msg?.text].some(rejectedText)){showToast('هذه الكلمة ممنوعة في الموقع');return false;}
+ if([payload.item?.to,payload.msg?.alias].some(rejectedName)||[payload.item?.text,payload.msg?.text].some(rejectedText)){showToast('هذه الكلمة ممنوعة في الموقع');return false;}
 
   const message=JSON.stringify(payload);
   if(new Blob([message]).size>3900){showToast('الرسالة طويلة جدًا؛ اختصرها');return false;}
