@@ -552,13 +552,13 @@ let dms = {};
 let activeChatId = null;
 let publicReplies = safeJSON('pv5ui_public_replies_v1',{});
 const openReplyIds = new Set();
-function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string' || containsBlockedWord(msg.text))return false;const arr=publicReplies[id] ||= [];if(arr.some(x=>x.id===msg.id))return false;arr.push(msg);return true;}
+function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string' || rejectedText(msg.text))return false;const arr=publicReplies[id] ||= [];if(arr.some(x=>x.id===msg.id))return false;arr.push(msg);return true;}
 const replyDrafts=new Map();
 function makeReplyPanel(item){
  const id=String(item.id), panel=document.createElement('details');
  panel.className='public-reply-panel';panel.open=openReplyIds.has(id);
  const toggle=document.createElement('summary');toggle.className='public-reply-toggle';
- const replies=(publicReplies[id]||[]).filter(reply=>!containsBlockedWord(reply.text));
+ const replies=(publicReplies[id]||[]).filter(reply=>!rejectedText(reply.text));
  toggle.textContent='رد '+(replies.length?'('+replies.length+') ':'')+'⌄';
  panel.append(toggle);panel.addEventListener('toggle',()=>{if(panel.open)openReplyIds.add(id);else openReplyIds.delete(id);});
  const area=document.createElement('div');area.className='public-reply-area';
@@ -568,7 +568,7 @@ function makeReplyPanel(item){
  input.addEventListener('input',()=>replyDrafts.set(id,input.value));
  send.className='dm-trigger';send.type='submit';send.textContent='إرسال الرد';
  form.append(input,send);
- form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;if(containsBlockedWord(text)){showToast('هذه الكلمة ممنوعة في الموقع');return;}send.disabled=true;const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};try{if(await publishEvent({type:'reply',chatId:id,msg})){mergeReply(id,msg);replyDrafts.delete(id);openReplyIds.add(id);saveLocal();renderLetters();showToast('تم نشر الرد للجميع');}}finally{send.disabled=false;}};
+ form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;if(rejectedText(text)){showToast('هذه الكلمة ممنوعة في الموقع');return;}send.disabled=true;const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};try{if(await publishEvent({type:'reply',chatId:id,msg})){mergeReply(id,msg);replyDrafts.delete(id);openReplyIds.add(id);saveLocal();renderLetters();showToast('تم نشر الرد للجميع');}}finally{send.disabled=false;}};
  area.append(form);panel.append(area);return panel;
 }
 
@@ -694,7 +694,7 @@ function renderLetters(filter = '') {
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
   const compact=query.replace(/\s/g,'');
-  const unique=getSearchIndex().filter(row=>!containsBlockedWord(row.item.to)&&!containsBlockedWord(row.item.text)).filter(row=>!query||row.name.includes(query)||row.name.replace(/\s/g,'').includes(compact)).map(row=>row.item);
+  const unique=getSearchIndex().filter(row=>!containsBlockedWord(row.item.to)&&!rejectedText(row.item.text)).filter(row=>!query||row.name.includes(query)||row.name.replace(/\s/g,'').includes(compact)).map(row=>row.item);
   const limit=displayLimit;
   document.getElementById('searchStatus').textContent=query?('النتائج: '+unique.length+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
   const visible = unique.slice(0,limit+1);
@@ -746,17 +746,26 @@ function renderLetters(filter = '') {
 
 function containsBlockedWord(value){
  const normalized=String(value??'').normalize('NFKC').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\u202A-\u202E\u2060-\u206F]/g,'').replace(/[\s\p{P}\p{S}]/gu,'').replace(/ة/g,'ه');
- return ['عنكبوت','منحوسه','سمبوسه'].some(word=>normalized.includes(word));
+ return ['عنكبوت','منحوسه','سمبوسه','برمباع','قرمبع'].some(word=>normalized.includes(word));
 }
+function isSpamText(value){
+ const text=String(value??'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640\p{Cf}]/gu,'').toLowerCase();
+ const words=text.match(/\p{L}+/gu)||[];
+ const normalized=words.map(w=>w.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه'));
+ if(words.length===1 && /\p{N}/u.test(text))return true;
+ if(words.length>=3 && new Set(normalized).size===1)return true;
+ return false;
+}
+function rejectedText(value){return containsBlockedWord(value)||isSpamText(value);}
 document.addEventListener('input',event=>{
  const el=event.target;
  if(!el.matches('textarea, #toInput, #dmInput'))return;
- const blocked=containsBlockedWord(el.value);
+ const blocked=el.id==='toInput'?containsBlockedWord(el.value):rejectedText(el.value);
  el.setCustomValidity(blocked?'هذه الكلمة ممنوعة في الموقع':'');
  if(blocked)showToast('هذه الكلمة ممنوعة في الموقع');
 });
 async function publishEvent(payload) {
- if([payload.item?.to,payload.item?.text,payload.msg?.text,payload.msg?.alias].some(containsBlockedWord)){showToast('هذه الكلمة ممنوعة في الموقع');return false;}
+ if([payload.item?.to,payload.msg?.alias].some(containsBlockedWord)||[payload.item?.text,payload.msg?.text].some(rejectedText)){showToast('هذه الكلمة ممنوعة في الموقع');return false;}
 
   const message=JSON.stringify(payload);
   if(new Blob([message]).size>3900){showToast('الرسالة طويلة جدًا؛ اختصرها');return false;}
