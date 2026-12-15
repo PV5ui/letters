@@ -469,6 +469,11 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
   </section>
 
   <div id="allSection">
+    <form id="nameSearchForm" role="search" class="search-bar">
+      <label for="searchInput" class="field-label">ابحث عن اسمك</label>
+      <div style="display:flex;gap:8px"><input id="searchInput" type="search" class="input-field" style="flex:1;min-width:0;margin:0;font-size:16px" placeholder="اكتب اسمك الأول..." autocomplete="off" enterkeyhint="search"><button class="primary-cta" type="submit" style="padding:10px 14px">بحث</button></div>
+      <small id="searchStatus" role="status" style="display:block;color:var(--muted);margin-top:6px"></small>
+    </form>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
 
@@ -574,15 +579,18 @@ let historyFailed = false;
 const expandedLetters = new Set();
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
-  const matched = letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
-  const limit = displayLimit;
+  const normalize = value => String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
+  const query=normalize(document.getElementById('searchInput').value);
+  const matched = letters.filter(item=>!query||normalize(item.to).includes(query)).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
+  const limit = query?matched.length:displayLimit;
+  document.getElementById('searchStatus').textContent=query?('النتائج: '+matched.length+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
   const visible = matched.slice(0,limit+1);
   updateCounts();
   list.textContent = '';
   if (!visible.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = !historyReady ? (historyFailed ? 'تعذر تحديث الرسائل الآن، ستتم إعادة المحاولة تلقائياً.' : 'جاري جلب الرسائل الجديدة…') : 'لا توجد رسائل عامة حتى الآن. اترك رسالة لشخص في بالك.';
+    empty.textContent = !historyReady ? (historyFailed ? 'تعذر تحديث الرسائل الآن، ستتم إعادة المحاولة تلقائياً.' : 'جاري جلب الرسائل الجديدة…') : 'لا توجد رسائل مطابقة حتى الآن.';
     list.appendChild(empty);
     return;
   }
@@ -623,23 +631,22 @@ function renderLetters(filter = '') {
 }
 
 async function publishEvent(payload) {
-  const body=JSON.stringify(payload);
-  if(new Blob([body]).size>4096){showToast('الرسالة طويلة جدًا؛ اختصرها ثم حاول مجددًا');return false;}
-  const controller=typeof AbortController!=='undefined'?new AbortController():null;
-  const timer=setTimeout(()=>{if(controller)controller.abort();},20000);
+  const message=JSON.stringify(payload);
+  if(new Blob([message]).size>3900){showToast('الرسالة طويلة جدًا؛ اختصرها');return false;}
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  const timer=setTimeout(()=>{if(controller)controller.abort();},15000);
   try {
     const response=await fetch('https://ntfy.sh/'+TOPIC,{
-      method:'POST',body,headers:{'Content-Type':'text/plain'},signal:controller?controller.signal:undefined
+      method:'POST',body:message,signal:controller?controller.signal:undefined
     });
     if(response.ok)return true;
-    if(response.status===429)showToast('خدمة النشر بلغت حد الطلبات؛ حاول لاحقًا (429)');
-    else if(response.status===413||response.status===400)showToast('رفضت الخدمة الرسالة؛ جرّب اختصارها ('+response.status+')');
-    else showToast('خدمة النشر غير متاحة الآن ('+response.status+')');
+    if(response.status===429){showToast('خدمة الرسائل مزدحمة (429)؛ حاول لاحقًا');return false;}
+    showToast('رفضت خدمة النشر الطلب ('+response.status+')');
     return false;
-  } catch(error){
-    showToast('تعذر الوصول إلى خدمة النشر؛ تحقق من اتصال الإنترنت وحاول مجددًا');
+  }catch(error){
+    showToast('تعذر تأكيد النشر من الخدمة؛ رسالتك لم تُمسح');
     return false;
-  } finally {clearTimeout(timer);}
+  }finally{clearTimeout(timer);}
 }
 
 function mergeLetter(item) {
@@ -740,6 +747,10 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   showToast('تم نشر رسالتك للجميع');
 });
 
+const searchField=document.getElementById('searchInput');
+searchField.addEventListener('input',()=>{displayLimit=50;renderLetters();});
+searchField.addEventListener('compositionend',()=>renderLetters());
+document.getElementById('nameSearchForm').addEventListener('submit',event=>{event.preventDefault();renderLetters();if(!historyReady)fetchLiveHistory();});
 function openChat(id, name) {
   activeChatId = id;
   document.getElementById('chatTitle').textContent = 'محادثة بخصوص: ' + name;
@@ -812,9 +823,9 @@ renderLetters();
 fetchLiveHistory();
 listenStream();
 window.addEventListener('online', fetchLiveHistory);
-setInterval(fetchLiveHistory, 60000);
-window.addEventListener('pageshow', fetchLiveHistory);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchLiveHistory(); });
+setInterval(fetchLiveHistory, 120000);
+window.addEventListener('pageshow', event=>{if(event.persisted)fetchLiveHistory();});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && historyFailed) fetchLiveHistory(); });
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
 </script>
