@@ -470,6 +470,8 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 .tv-knob.small{width:17px;height:17px}.tv-knob.small:after{left:6px;height:5px}
 .retro-tv-feet{display:flex;justify-content:space-between;padding:0 40px;margin-bottom:10px}.retro-tv-feet i{display:block;width:20px;height:9px;border-radius:0 0 5px 5px;background:#604a38;transform:skew(-12deg)}.retro-tv-feet i:last-child{transform:skew(12deg)}
 #musicHint{display:block;font-size:.78rem;line-height:1.6}
+
+#musicPanel{width:min(100%,340px);margin:10px auto 15px}.retro-tv{padding:7px 8px 6px;border-radius:17px}.retro-tv-top{padding:0 4px 5px}.retro-tv-screen{border-width:4px;border-radius:10px}.retro-tv-bottom{padding:5px 4px 0;gap:7px}.tv-speaker{height:13px}.tv-knob{width:19px;height:19px}.tv-knob.small{width:14px;height:14px}.retro-tv-feet{margin-bottom:4px}.retro-tv-feet i{height:5px}#musicHint{font-size:.72rem}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -680,7 +682,7 @@ function getSearchIndex(){
 let refreshTimer=null;
 function queueArchiveRefresh(){
  if(refreshTimer!==null)return;
- refreshTimer=setTimeout(()=>{refreshTimer=null;saveLocal();renderLetters();},250);
+ refreshTimer=setTimeout(()=>{refreshTimer=null;renderLetters();saveLocal();},80);
 }
 let historyBusy = false;
 const knownLetterIds = new Set();
@@ -931,13 +933,13 @@ function mergeDm(chatId, msg) {
   return true;
 }
 
-async function fetchLiveHistory() {
+async function fetchLiveHistory(recentOnly=false) {
   if(historyBusy) return;
   historyBusy = true;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timeout = setTimeout(() => { if(controller) controller.abort(); }, 60000);
   try {
-    const response = await fetch(API + '/json?poll=1&since=all', {cache:'no-store',signal: controller ? controller.signal : undefined});
+    const response = await fetch(API + '/json?poll=1&since='+(recentOnly?'5m':'all'), {cache:'no-store',signal: controller ? controller.signal : undefined});
     if (!response.ok) throw new Error('History unavailable');
     const raw = await response.text();
     let changed = false;
@@ -963,9 +965,12 @@ async function fetchLiveHistory() {
   } finally { clearTimeout(timeout); historyBusy = false; }
 }
 
+let liveStream=null,streamConnected=false;
 function listenStream() {
+  if(liveStream)liveStream.close();
   try {
-    const stream = new EventSource(API + '/sse?since=all');
+    const stream = new EventSource(API + '/sse?since=5m');
+    liveStream=stream;
     stream.onmessage = event => {
       try {
         const envelope = JSON.parse(event.data);
@@ -982,8 +987,8 @@ function listenStream() {
         }
       } catch (_) {}
     };
-    stream.onopen=()=>{historyFailed=false;};
-    stream.onerror = () => { historyFailed=true; };
+    stream.onopen=()=>{streamConnected=true;historyFailed=false;};
+    stream.onerror = () => {streamConnected=false;historyFailed=true;fetchLiveHistory(true);};
   } catch (_) {}
 }
 
@@ -1121,10 +1126,11 @@ fetchLiveHistory();
 recoverOldLetters();
 listenStream();
 syncLifetime();setInterval(syncLifetime,30000);
-window.addEventListener('online', ()=>{fetchLiveHistory();recoverOldLetters();});
-setInterval(()=>{if(!document.hidden)fetchLiveHistory();},120000);
+window.addEventListener('online', ()=>{listenStream();fetchLiveHistory(true);recoverOldLetters();});
+setInterval(()=>{if(!document.hidden&&!streamConnected)fetchLiveHistory(true);},10000);
+setInterval(()=>{if(!document.hidden)fetchLiveHistory(true);},45000);
 window.addEventListener('pageshow', event=>{if(event.persisted){fetchLiveHistory();recoverOldLetters();}});
-document.addEventListener('visibilitychange', () => { if(!document.hidden){if(historyFailed)fetchLiveHistory();if(archiveRetryNeeded)recoverOldLetters();} });
+document.addEventListener('visibilitychange', () => { if(!document.hidden){if(!streamConnected){listenStream();fetchLiveHistory(true);}if(archiveRetryNeeded)recoverOldLetters();} });
 setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},120000);
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
