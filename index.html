@@ -420,7 +420,7 @@ body {
 
 <div class="tabs-bar">
   <button class="tab-pill active" id="tabAll" onclick="switchTab('all')">الرسائل (<span id="tabAllCount">0</span>)</button>
-  <button class="tab-pill" id="tabDm" onclick="switchTab('dm')">الخاص (<span id="tabDmCount">0</span>)</button>
+  
 </div>
 
 <main class="container">
@@ -451,7 +451,7 @@ body {
 
   <div id="allSection">
     <div class="search-bar" id="searchBar">
-      <input type="text" id="searchInput" class="input-field" style="margin-bottom:0" placeholder="🔍 ابحث بالاسم أو محتوى الرسالة...">
+      <input type="text" id="searchInput" class="input-field" style="margin-bottom:0" placeholder="🔍 ابحث باسمك الأول...">
     </div>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
@@ -495,7 +495,7 @@ const COUNTER_BASE = 0;
 const archiveCount = 0;
 
 let letters = [];
-let dms = safeJSON(DM_KEY,{});
+let dms = {};
 let activeChatId = null;
 let myUid = safeGet('pv5ui_uid');
 if (!myUid) {
@@ -536,7 +536,7 @@ function closeCompose() {
 }
 function switchTab(tab) {
   document.getElementById('tabAll').classList.toggle('active', tab === 'all');
-  document.getElementById('tabDm').classList.toggle('active', tab === 'dm');
+  
   document.getElementById('allSection').style.display = tab === 'all' ? 'block' : 'none';
   document.getElementById('dmSection').style.display = tab === 'dm' ? 'block' : 'none';
   if (tab === 'dm') renderDmList();
@@ -545,15 +545,15 @@ function updateCounts() {
   const total = (archiveCount + letters.filter(item => !item.sample && !/^s[1-8]$/.test(String(item.id))).length).toLocaleString('en-US');
   document.getElementById('msgCount').textContent = total;
   document.getElementById('tabAllCount').textContent = (letters.length + archiveCount).toLocaleString('en-US');
-  document.getElementById('tabDmCount').textContent =
-    Object.keys(dms).filter(key => dms[key]?.length).length.toLocaleString('en-US');
+  
 }
 
 let displayLimit = 50;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query = filter.trim().toLocaleLowerCase();
-  const matches = item => !query || (item.to || '').toLocaleLowerCase().includes(query) || (item.text || '').toLocaleLowerCase().includes(query);
+  const normalizeName = value => String(value || '').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').trim().toLocaleLowerCase();
+  const matches = item => !query || normalizeName(item.to).split(/\s+/)[0] === normalizeName(query);
   const visible = letters.filter(matches).slice(0,displayLimit+1);
   updateCounts();
   list.replaceChildren();
@@ -583,7 +583,7 @@ function renderLetters(filter = '') {
     chat.type = 'button';
     chat.textContent = '💬 تواصل خاص مع صاحب الرسالة';
     chat.addEventListener('click', () => openChat(String(item.id), item.to || 'مجهول'));
-    card.append(head, body); if (!item.sample && !/^s[1-8]$/.test(String(item.id))) card.append(chat);
+    card.append(head, body); 
     list.appendChild(card);
   });
   if (visible.length > displayLimit) { const more = document.createElement('button'); more.className = 'dm-trigger'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 50; renderLetters(filter); }; list.appendChild(more); }
@@ -630,7 +630,7 @@ async function fetchLiveHistory() {
         if (!event.message) return;
         const data = JSON.parse(event.message);
         if (data.type === 'letter') changed = mergeLetter(data.item) || changed;
-        if (data.type === 'dm') changed = mergeDm(data.chatId, data.msg) || changed;
+        
       } catch (_) {}
     });
     if (changed) saveLocal();
@@ -651,7 +651,7 @@ function listenStream() {
         const data = JSON.parse(envelope.message);
         let changed = false;
         if (data.type === 'letter') changed = mergeLetter(data.item);
-        if (data.type === 'dm') changed = mergeDm(data.chatId, data.msg);
+        
         if (changed) {
           saveLocal();
           renderLetters(document.getElementById('searchInput').value);
@@ -715,24 +715,7 @@ function renderChatMessages() {
   });
   box.scrollTop = box.scrollHeight;
 }
-async function sendDm() {
-  const input = document.getElementById('dmInput');
-  const text = input.value.trim();
-  if (!text || !activeChatId) return;
-  const msg = {
-    id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-    uid: myUid,
-    alias: safeGet('pv5ui_alias') || 'مجهول',
-    text,
-    toUid: activeChatId
-  };
-  const published = await publishEvent({ type: 'dm', chatId: activeChatId, msg });
-  if (!published) return;
-  mergeDm(activeChatId, msg);
-  input.value = '';
-  saveLocal();
-  renderChatMessages();
-}
+async function sendDm() { return; }
 function renderDmList() {
   const list = document.getElementById('dmList');
   list.replaceChildren();
