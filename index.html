@@ -746,21 +746,22 @@ function renderLetters(filter = '') {
 
 function containsBlockedWord(value){
  const normalized=String(value??'').normalize('NFKC').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\u202A-\u202E\u2060-\u206F]/g,'').replace(/[\u115F\u1160\u2800\u3164\uFFA0\p{Cf}\s\p{P}\p{S}]/gu,'').replace(/ة/g,'ه');
- return ['عنكبوت','منحوسه','سمبوسه','برمباع','قرمبع','قرباع','بلمبلم'].some(word=>normalized.includes(word));
+ return ['عنكبوت','منحوسه','سمبوسه','برمباع','قرمبع','قرباع','بلمبلم','تيتي'].some(word=>normalized.includes(word));
 }
 function isSpamText(value){
- const raw=String(value??'').normalize('NFKC').toLowerCase();
+ const original=String(value??'');
  const invisible=/[\u115F\u1160\u2800\u3164\uFFA0\p{Cf}]/gu;
- const fillers=raw.match(invisible)||[];
- if(fillers.length>=3)return true;
- const text=raw.replace(invisible,' ').replace(/[\u064B-\u065F\u0670\u0640]/g,'');
+ const raw=original.replace(/[\u115F\u1160\u2800\u3164\uFFA0]/g,' ');
+ if(/[\u115F\u1160\u2800\u3164\uFFA0]/u.test(original))return true;
+ if((original.match(invisible)||[]).length>=3)return true;
+ const text=raw.normalize('NFKC').replace(/[\u115F\u1160\u2800\u3164\uFFA0\p{Cf}]/gu,' ').replace(/[\u064B-\u065F\u0670\u0640]/g,'').toLowerCase();
  const words=text.match(/\p{L}+/gu)||[];
  const normalized=words.map(w=>w.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه'));
- if(words.length===1 && /\p{N}/u.test(text))return true;
- if(words.length>=3 && new Set(normalized).size===1)return true;
- if(words.length>=2 && new Set(normalized).size===1 && /\p{N}/u.test(text))return true;
- if(words.length===1 && /^(.*)\1{2,}$/u.test(words[0]))return true;
- if(words.length===1 && fillers.length && /\p{N}/u.test(raw))return true;
+ const numeric=/\p{N}/u.test(text);
+ if(words.length>0&&words.length<=2&&numeric)return true;
+ if(words.length>=2&&new Set(normalized).size===1)return true;
+ if(words.length===1&&/^(.+)\1{2,}$/u.test(words[0]))return true;
+ if(/\s{12,}/u.test(text))return true;
  return false;
 }
 function rejectedText(value){return containsBlockedWord(value)||isSpamText(value);}
