@@ -536,7 +536,7 @@ function closeCompose() {
 }
 function switchTab(tab) {
   document.getElementById('tabAll').classList.toggle('active', tab === 'all');
-  document.getElementById('tabDm').classList.toggle('active', tab === 'dm');
+  
   document.getElementById('allSection').style.display = tab === 'all' ? 'block' : 'none';
   document.getElementById('dmSection').style.display = tab === 'dm' ? 'block' : 'none';
   if (tab === 'dm') renderDmList();
@@ -545,8 +545,7 @@ function updateCounts() {
   const total = (archiveCount + letters.filter(item => !item.sample && !/^s[1-8]$/.test(String(item.id))).length).toLocaleString('en-US');
   document.getElementById('msgCount').textContent = total;
   document.getElementById('tabAllCount').textContent = (letters.length + archiveCount).toLocaleString('en-US');
-  document.getElementById('tabDmCount').textContent =
-    Object.keys(dms).filter(key => dms[key]?.length).length.toLocaleString('en-US');
+  
 }
 
 let displayLimit = 50;
