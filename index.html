@@ -447,7 +447,7 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ غريب ترك رسالة</span>
-    <span class="live-stats"><b id="msgCount">…</b> رسالة متاحة • <b id="onlineCount">…</b> جلسة متصلة مؤخرًا</span>
+    <span class="live-stats"><b id="msgCount">…</b> رسالة منذ البداية (الموثّقة) • <b id="onlineCount">…</b> جلسة متصلة مؤخرًا</span>
 
   </div>
   <div class="nav-left">
@@ -596,7 +596,7 @@ function switchTab(tab) {
   if (tab === 'dm') renderDmList();
 }
 function updateCounts() {
-  const counter = document.getElementById('msgCount'); if(counter) counter.textContent = seenContent.size.toLocaleString('en-US');
+  const counter = document.getElementById('msgCount'); if(counter) counter.textContent = lifetimeIds.size.toLocaleString('en-US');
   
   
 }
@@ -619,6 +619,36 @@ let historyBusy = false;
 const knownLetterIds = new Set();
 const letterById=new Map();
 const seenContent = new Set();
+const lifetimeIds = new Set((()=>{const x=safeJSON('pv5ui_lifetime_ids_v1',[]);return Array.isArray(x)?x.filter(v=>typeof v==='string'):[];})());
+const pendingLifetime=new Set(lifetimeIds);
+const lifetimeURL='https://letters2026-d3ea0-default-rtdb.firebaseio.com/lifetime_letter_ids_v1.json';
+let lifetimeBusy=false, lifetimeTimer=null;
+function rememberLifetime(id){
+ if(id===null||id===undefined)return;
+ id=String(id);if(!id||/^(archive_|s[1-8]$)/.test(id))return;
+ if(!lifetimeIds.has(id)){lifetimeIds.add(id);pendingLifetime.add(id);scheduleLifetime();}
+}
+function scheduleLifetime(){if(lifetimeTimer===null)lifetimeTimer=setTimeout(()=>{lifetimeTimer=null;syncLifetime();},1500);}
+async function syncLifetime(){
+ if(lifetimeBusy)return;lifetimeBusy=true;
+ try{
+  safeSet('pv5ui_lifetime_ids_v1',JSON.stringify([...lifetimeIds]));
+  const resp=await fetch(lifetimeURL,{cache:'no-store'});
+  if(!resp.ok)throw Error('ledger unavailable');
+  const remote=await resp.json();
+  if(remote&&typeof remote==='object')for(const [key,value] of Object.entries(remote)){if(value===true){try{const id=decodeURIComponent(key);lifetimeIds.add(id);pendingLifetime.delete(id);}catch(e){}}}
+  const batch=[...pendingLifetime].slice(0,500);
+  if(batch.length){
+   const patch=Object.fromEntries(batch.map(id=>[encodeURIComponent(id).replace(/\./g,'%2E'),true]));
+   const write=await fetch(lifetimeURL,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
+   if(write.ok)batch.forEach(id=>pendingLifetime.delete(id));
+  }
+ }catch(e){}finally{
+  safeSet('pv5ui_lifetime_ids_v1',JSON.stringify([...lifetimeIds]));
+  lifetimeBusy=false;updateCounts();
+ }
+}
+
 function contentKey(item){return JSON.stringify([String(item.to||"").normalize("NFC").trim().replace(/\s+/g," "),String(item.text||"").normalize("NFC").trim().replace(/\s+/g," ")]);}
 let pendingSubmission=null;
 let historyReady = false;
@@ -746,13 +776,13 @@ async function recoverOldLetters(){
         const raw=await response.text();
         raw.split(/\r?\n/).forEach(line=>{try{
           const envelope=JSON.parse(line);const data=JSON.parse(envelope.message);
-          if(data.type==='del'&&data.id)removed.add(String(data.id));
+          if(data.type==='del'&&data.id){removed.add(String(data.id));rememberLifetime(data.id);}
           else if(data.type==='letter'&&data.item)items.push({...data.item,serverTs:envelope.time});
           else if(data.to&&data.text)items.push({...data,id:data.id||envelope.id,serverTs:envelope.time});
         }catch(e){}});
       }
       let changed=false;
-      items.forEach(item=>{if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;});
+      items.forEach(item=>{if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;});
       if(changed)queueArchiveRefresh();
     }catch(e){failures++;}finally{clearTimeout(timer);}
   }));
@@ -761,6 +791,7 @@ async function recoverOldLetters(){
   renderLetters();
 }
 function mergeLetter(item) {
+  if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);
   if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
   const id = String(item.id);
   if (knownLetterIds.has(id)){const old=letterById.get(id);if(old&&!old.serverTs&&item.serverTs){old.serverTs=item.serverTs;return true;}return false;}
@@ -795,6 +826,7 @@ async function fetchLiveHistory() {
         const event = JSON.parse(line);
         if (!event.message) return;
         const data = JSON.parse(event.message);
+        if(data.type==='del'&&data.id)rememberLifetime(data.id);
         if (data.type === 'letter') changed = mergeLetter({...data.item,serverTs:event.time}) || changed;
         if(data.type==='reply') changed=mergeReply(data.chatId,data.msg)||changed;
         else if(data.to&&data.text)changed=mergeLetter({...data,id:data.id||event.id,serverTs:event.time})||changed;
@@ -820,6 +852,7 @@ function listenStream() {
         if (!envelope.message) return;
         const data = JSON.parse(envelope.message);
         let changed = false;
+        if(data.type==='del'&&data.id)rememberLifetime(data.id);
         if (data.type === 'letter') changed = mergeLetter({...data.item,serverTs:envelope.time});
         if(data.type==='reply') changed=mergeReply(data.chatId,data.msg);
         
@@ -953,12 +986,13 @@ if (document.getElementById('dmInput')) document.getElementById('dmInput').addEv
 const cached = safeJSON(STORAGE_KEY,[]);
 // Restore available cached originals; never clear storage on a network failure.
 if (Array.isArray(cached)) cached.forEach(mergeLetter);
-for (const key of ['pv_m','pv_m4']) { try { const old = JSON.parse(safeGet(key) || '[]'); if (Array.isArray(old)) old.forEach(item => { if (item && item.id && item.to && item.text && !item.deleted) mergeLetter(item); }); } catch (_) {} }
+for (const key of ['pv_m','pv_m4']) { try { const old = JSON.parse(safeGet(key) || '[]'); if (Array.isArray(old)) old.forEach(item => { if (item && item.id) mergeLetter(item); }); } catch (_) {} }
 // The new sample archive replaces the eight initial examples.
 renderLetters();
 fetchLiveHistory();
 recoverOldLetters();
 listenStream();
+syncLifetime();setInterval(syncLifetime,30000);
 window.addEventListener('online', ()=>{fetchLiveHistory();recoverOldLetters();});
 setInterval(()=>{if(!document.hidden)fetchLiveHistory();},120000);
 window.addEventListener('pageshow', event=>{if(event.persisted){fetchLiveHistory();recoverOldLetters();}});
