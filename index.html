@@ -418,9 +418,8 @@ body.light #lettersList .letter-card{background:#fffcf5;border-color:#eae2d5}
 #lettersList>.empty-state{width:100%}
 #lettersList:has(>.load-more){flex-wrap:wrap}
 #lettersList>.load-more{flex-basis:100%}
-#searchInput{font-size:16px;touch-action:manipulation}
 #composeBox{scroll-margin-top:80px}
-button[data-action],#searchButton{touch-action:manipulation;pointer-events:auto}
+button[data-action]{touch-action:manipulation;pointer-events:auto}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -470,9 +469,6 @@ button[data-action],#searchButton{touch-action:manipulation;pointer-events:auto}
   </section>
 
   <div id="allSection">
-    <div class="search-bar" id="searchBar" role="search" style="display:block!important;position:relative;z-index:2"><label for="searchInput" class="field-label">ابحث عن اسمك</label><div style="display:flex;gap:8px;align-items:center">
-      <input type="text" id="searchInput" class="input-field" enterkeyhint="search" autocomplete="off" placeholder="اكتب اسمك الأول..." aria-label="البحث بالاسم" style="flex:1;min-width:0;margin-bottom:0"><button type="button" class="primary-cta" id="searchButton" style="padding:10px 15px;white-space:nowrap">بحث</button></div><small id="searchStatus" role="status" aria-live="polite" style="display:block;color:var(--muted);margin-top:6px"></small>
-    </div>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
 
@@ -575,25 +571,18 @@ let historyBusy = false;
 const knownLetterIds = new Set();
 let historyReady = false;
 let historyFailed = false;
-let searchActive = false;
 const expandedLetters = new Set();
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
-  const field = document.getElementById('searchInput');
-  const query = String(field ? field.value : (filter || '')).trim();
-  const normalizeName = value => String(value || '').normalize('NFKC').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u0640\u200B-\u200F\uFEFF]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
-  const needle = normalizeName(query);
-  const matches = item => !needle || normalizeName(item.to).includes(needle) || normalizeName(item.to).replace(/\s/g,'').includes(needle.replace(/\s/g,''));
-  const matched = letters.filter(matches).sort((a,b) => (Number(b.ts)||0)-(Number(a.ts)||0));
-  const limit = needle ? matched.length : displayLimit;
+  const matched = letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
+  const limit = displayLimit;
   const visible = matched.slice(0,limit+1);
   updateCounts();
-  document.getElementById('searchStatus').textContent = needle || searchActive ? 'نتائج البحث: ' + matched.length + ' من ' + letters.length + ' رسالة متاحة' + (historyBusy ? ' — جاري تحديث الرسائل' : historyFailed ? ' — تعذر الاتصال بمصدر الرسائل' : !historyReady ? ' — لم يكتمل تحميل الرسائل' : '') : '';
   list.textContent = '';
   if (!visible.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = !historyReady ? (historyFailed ? 'تعذر تحديث الرسائل الآن، ستتم إعادة المحاولة تلقائياً.' : 'جاري جلب الرسائل الجديدة…') : 'ما وصلت رسالة بهذا الاسم حتى الآن. جرّب اسمًا آخر أو اترك رسالة لشخص في بالك.';
+    empty.textContent = !historyReady ? (historyFailed ? 'تعذر تحديث الرسائل الآن، ستتم إعادة المحاولة تلقائياً.' : 'جاري جلب الرسائل الجديدة…') : 'لا توجد رسائل عامة حتى الآن. اترك رسالة لشخص في بالك.';
     list.appendChild(empty);
     return;
   }
@@ -634,18 +623,23 @@ function renderLetters(filter = '') {
 }
 
 async function publishEvent(payload) {
+  const body=JSON.stringify(payload);
+  if(new Blob([body]).size>4096){showToast('الرسالة طويلة جدًا؛ اختصرها ثم حاول مجددًا');return false;}
+  const controller=typeof AbortController!=='undefined'?new AbortController():null;
+  const timer=setTimeout(()=>{if(controller)controller.abort();},20000);
   try {
-    const response = await fetch('https://ntfy.sh/' + TOPIC, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    const response=await fetch('https://ntfy.sh/'+TOPIC,{
+      method:'POST',body,headers:{'Content-Type':'text/plain'},signal:controller?controller.signal:undefined
     });
-    if (!response.ok) throw new Error('Publish failed');
-    return true;
-  } catch (error) {
-    showToast('تعذر الاتصال بالخدمة؛ حاول مرة أخرى');
+    if(response.ok)return true;
+    if(response.status===429)showToast('خدمة النشر بلغت حد الطلبات؛ حاول لاحقًا (429)');
+    else if(response.status===413||response.status===400)showToast('رفضت الخدمة الرسالة؛ جرّب اختصارها ('+response.status+')');
+    else showToast('خدمة النشر غير متاحة الآن ('+response.status+')');
     return false;
-  }
+  } catch(error){
+    showToast('تعذر الوصول إلى خدمة النشر؛ تحقق من اتصال الإنترنت وحاول مجددًا');
+    return false;
+  } finally {clearTimeout(timer);}
 }
 
 function mergeLetter(item) {
@@ -685,11 +679,11 @@ async function fetchLiveHistory() {
     });
     historyReady = true; historyFailed = false; historyBusy = false;
     if (changed) saveLocal();
-    renderLetters(document.getElementById('searchInput').value);
+    renderLetters();
     if (activeChatId) renderChatMessages();
   } catch (_) {
     historyFailed = true; historyBusy = false;
-    renderLetters(document.getElementById('searchInput').value);
+    renderLetters();
   } finally { clearTimeout(timeout); historyBusy = false; }
 }
 
@@ -706,12 +700,12 @@ function listenStream() {
         
         if (changed) {
           saveLocal();
-          renderLetters(document.getElementById('searchInput').value);
+          renderLetters();
           if (activeChatId) renderChatMessages();
         }
       } catch (_) {}
     };
-    stream.onerror = () => { fetchLiveHistory(); };
+    stream.onerror = () => { /* EventSource reconnects automatically; periodic polling provides fallback. */ };
   } catch (_) {}
 }
 
@@ -727,7 +721,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   event.preventDefault();
   const to = document.getElementById('toInput').value.trim();
   const text = document.getElementById('textInput').value.trim();
-  if (!to || !text) return;
+  if (!to || !text) {showToast('اكتب الاسم والرسالة أولًا');return;}
   const item = {
     id: 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
     to, text, time: 'الآن', ts: Date.now()
@@ -740,34 +734,10 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   if (!published) return;
   mergeLetter(item);
   saveLocal();
-  renderLetters(document.getElementById('searchInput').value);
+  renderLetters();
   this.reset();
   closeCompose();
   showToast('تم نشر رسالتك للجميع');
-});
-
-function searchPublishedLetters() {
-  searchActive = true;
-  displayLimit = 50;
-  renderLetters(document.getElementById('searchInput').value);
-  fetchLiveHistory();
-}
-const publicSearchField = document.getElementById('searchInput');
-let searchRefreshTimer;
-publicSearchField.addEventListener('input', function(event) {
-  searchActive = true;
-  displayLimit = 50;
-  renderLetters(event.target.value);
-  clearTimeout(searchRefreshTimer);
-  searchRefreshTimer=setTimeout(fetchLiveHistory,300);
-});
-publicSearchField.addEventListener('focus',fetchLiveHistory);
-publicSearchField.addEventListener('compositionend', searchPublishedLetters);
-publicSearchField.addEventListener('change', searchPublishedLetters);
-publicSearchField.addEventListener('search', searchPublishedLetters);
-document.getElementById('searchButton').addEventListener('click', function(){searchPublishedLetters();});
-document.getElementById('searchInput').addEventListener('keydown', function(event) {
-  if(event.key === 'Enter'){event.preventDefault();searchPublishedLetters();this.blur();}
 });
 
 function openChat(id, name) {
@@ -842,7 +812,7 @@ renderLetters();
 fetchLiveHistory();
 listenStream();
 window.addEventListener('online', fetchLiveHistory);
-setInterval(fetchLiveHistory, 10000);
+setInterval(fetchLiveHistory, 60000);
 window.addEventListener('pageshow', fetchLiveHistory);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchLiveHistory(); });
 // Live updates are handled by EventSource; avoid repeated history downloads.
