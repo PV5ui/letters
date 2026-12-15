@@ -402,6 +402,7 @@ body {
   z-index: 300;
 }
 .toast.show { opacity: 1; }
+#lettersList .letter-card[hidden] { display:none !important; }
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -452,7 +453,7 @@ body {
 
   <div id="allSection">
     <div class="search-bar" id="searchBar">
-      <form id="nameSearchForm" role="search" style="margin:0"><input type="search" id="searchByName" name="q" enterkeyhint="search" inputmode="search" class="input-field" style="margin-bottom:0;width:100%" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."></form>
+      <form id="nameSearchForm" role="search" style="margin:0"><input type="search" id="searchByName" oninput="filterMessages()" name="q" enterkeyhint="search" inputmode="search" class="input-field" style="margin-bottom:0;width:100%" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."></form>
     </div>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
@@ -556,7 +557,8 @@ let historyReady = false;
 let historyFailed = false;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
-  const query = String(filter || '').trim();
+  const field = document.getElementById('searchByName');
+  const query = String(field ? field.value : (filter || '')).trim();
   const normalizeName = value => (String.prototype.normalize ? String(value || '').normalize('NFKC') : String(value || '')).replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLocaleLowerCase();
   const needle = normalizeName(query);
   const matches = item => !needle || normalizeName(item.to).split(/\s+/).some(name => name.indexOf(needle) === 0) || normalizeName(item.to).indexOf(needle) === 0;
@@ -790,6 +792,16 @@ window.addEventListener('pageshow', fetchLiveHistory);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchLiveHistory(); });
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
+// Keep visible cards consistent even when a live update redraws the list.
+(function(){
+  var field = document.getElementById('searchByName');
+  var list = document.getElementById('lettersList');
+  function norm(v){return String(v||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLowerCase();}
+  function enforce(){var q=norm(field.value);var cards=list.querySelectorAll('.letter-card');for(var i=0;i<cards.length;i++){var name=norm(cards[i].getAttribute('data-recipient'));cards[i].hidden=!!q && !name.split(/\s+/).some(function(n){return n.indexOf(q)===0;}) && name.indexOf(q)!==0;}}
+  field.addEventListener('input',enforce);
+  if(typeof MutationObserver!=='undefined')new MutationObserver(enforce).observe(list,{childList:true});
+  enforce();
+})();
 </script>
 </body>
 </html>
