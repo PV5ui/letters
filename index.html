@@ -745,7 +745,8 @@ function renderLetters(filter = '') {
 }
 
 function containsBlockedWord(value){
- return String(value??'').normalize('NFKC').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\u202A-\u202E\u2060-\u206F]/g,'').replace(/[\s\p{P}\p{S}]/gu,'').includes('عنكبوت');
+ const normalized=String(value??'').normalize('NFKC').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\u202A-\u202E\u2060-\u206F]/g,'').replace(/[\s\p{P}\p{S}]/gu,'').replace(/ة/g,'ه');
+ return ['عنكبوت','منحوسه','سمبوسه'].some(word=>normalized.includes(word));
 }
 document.addEventListener('input',event=>{
  const el=event.target;
