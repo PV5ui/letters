@@ -886,7 +886,20 @@ function hasDuplicateReply(id,text,replyId){
  const key=duplicateTextKey(text);
  return !!key&&(publicReplies[id]||[]).some(x=>String(x.id)!==String(replyId??'')&&duplicateTextKey(x.text)===key);
 }
-function rejectedText(value){return newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function scrambledEnglishSpam(value){
+ const raw=String(value??'').normalize('NFKC').toLowerCase();
+ const words=raw.match(/[a-z]+(?:['’][a-z]+)?/g)||[];
+ if(words.length<8)return false;
+ const unique=new Set(words.map(w=>w.replace(/[’']/g,'')));
+ const campaign=new Set('of somone someone i my ever favorite met and life loved because you youre that never one glad like write writer this in on'.split(' '));
+ const hits=[...unique].filter(w=>campaign.has(w)).length;
+ const anchors=['favorite','met','life','loved','glad','ever'].filter(w=>unique.has(w)).length;
+ if(hits>=9&&hits/unique.size>=.72&&anchors>=4&&(unique.has('somone')||(/\.{2,}|…/u.test(raw)&&anchors>=5)))return true;
+ const breaks=(raw.match(/\.{2,}|…+/gu)||[]).length;
+ if(hits>=10&&anchors>=5&&breaks>=2)return true;
+ return false;
+}
+function rejectedText(value){return scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
