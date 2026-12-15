@@ -556,10 +556,13 @@ let historyReady = false;
 let historyFailed = false;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
-  const query = filter.trim().toLocaleLowerCase();
+  const query = String(filter || '').trim();
   const normalizeName = value => (String.prototype.normalize ? String(value || '').normalize('NFKC') : String(value || '')).replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLocaleLowerCase();
-  const matches = item => !query || normalizeName(item.to).includes(normalizeName(query));
-  const visible = letters.filter(matches).sort((a,b) => (Number(b.ts)||0)-(Number(a.ts)||0)).slice(0,displayLimit+1);
+  const needle = normalizeName(query);
+  const matches = item => !needle || normalizeName(item.to).split(/\s+/).some(name => name.indexOf(needle) === 0) || normalizeName(item.to).indexOf(needle) === 0;
+  const matched = letters.filter(matches).sort((a,b) => (Number(b.ts)||0)-(Number(a.ts)||0));
+  const limit = needle ? matched.length : displayLimit;
+  const visible = matched.slice(0,limit+1);
   updateCounts();
   list.textContent = '';
   if (!visible.length) {
@@ -569,7 +572,7 @@ function renderLetters(filter = '') {
     list.appendChild(empty);
     return;
   }
-  visible.slice(0, displayLimit).forEach(item => {
+  visible.slice(0, limit).forEach(item => {
     const card = document.createElement('article');
     card.className = 'letter-card';
     card.setAttribute('data-recipient', item.to || '');
@@ -592,7 +595,7 @@ function renderLetters(filter = '') {
     card.appendChild(head); card.appendChild(body); 
     list.appendChild(card);
   });
-  if (visible.length > displayLimit) { const more = document.createElement('button'); more.className = 'dm-trigger'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 50; renderLetters(filter); }; list.appendChild(more); }
+  if (visible.length > limit) { const more = document.createElement('button'); more.className = 'dm-trigger'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 50; renderLetters(filter); }; list.appendChild(more); }
 }
 
 async function publishEvent(payload) {
@@ -611,7 +614,7 @@ async function publishEvent(payload) {
 }
 
 function mergeLetter(item) {
-  if (!item || !item.id || !item.text || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
+  if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
   const id = String(item.id);
   if (knownLetterIds.has(id)) return false;
   knownLetterIds.add(id);
@@ -632,7 +635,7 @@ async function fetchLiveHistory() {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timeout = setTimeout(() => { if(controller) controller.abort(); }, 8000);
   try {
-    const response = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all&_=' + Date.now(), {cache: 'no-store', signal: controller ? controller.signal : undefined});
+    const response = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all', {cache: 'no-store', signal: controller ? controller.signal : undefined});
     if (!response.ok) throw new Error('History unavailable');
     const raw = await response.text();
     let changed = false;
@@ -673,7 +676,7 @@ function listenStream() {
         }
       } catch (_) {}
     };
-    stream.onerror = () => { stream.close(); };
+    stream.onerror = () => { fetchLiveHistory(); };
   } catch (_) {}
 }
 
@@ -701,6 +704,7 @@ function filterMessages() {
   if (!input) return;
   displayLimit = 50;
   renderLetters(input.value);
+  if (!historyReady && !historyBusy) fetchLiveHistory();
 }
 const runNameSearch = filterMessages;
 document.getElementById('nameSearchForm').addEventListener('submit', event => { event.preventDefault(); runNameSearch(); fetchLiveHistory(); });
