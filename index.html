@@ -403,34 +403,6 @@ body {
 }
 .toast.show { opacity: 1; }
 #lettersList .letter-card[hidden] { display:none !important; }
-
-body.light{--bg:#f4efe5;--surface:#fffcf5;--surface-hover:#eee6d8;--border:#e2d9c9;--text:#29251f;--muted:#837b6e;--accent:#ac332e;--badge-bg:#eee8dc;--env-stroke:#cfc3b0}
-body{background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:28px 28px}
-.navbar{direction:ltr;padding:12px max(12px,calc((100vw - 1000px)/2));gap:8px;flex-wrap:wrap;position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border)}
-.brand-dot{direction:rtl;display:flex;flex-direction:column;align-items:flex-start;gap:0;color:var(--text);white-space:nowrap}
-.brand-dot strong{font-size:22px;line-height:1.1}.brand-dot small{font-size:11px;color:var(--muted)}
-.nav-left{direction:ltr;gap:7px;flex:1;justify-content:flex-end;flex-wrap:wrap}
-.live-stats{direction:rtl;background:var(--badge-bg);padding:5px 8px;border-radius:20px;font-size:10px;white-space:nowrap}
-.write-nav-btn{white-space:nowrap;background:var(--badge-bg);box-shadow:0 2px 5px #0001;padding:8px 10px;font-weight:700;font-size:12px}
-.search-nav-btn,.search-nav-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
-.tabs-bar{max-width:none;background:var(--surface);padding:12px max(12px,calc((100vw - 960px)/2));border-bottom:1px solid var(--border);gap:8px}
-.tab-pill{background:var(--badge-bg);border:1px solid transparent;border-radius:30px;white-space:nowrap;padding:8px 4px;font-size:12px}
-.tab-pill.active{background:var(--surface);border-color:var(--border);color:var(--text)}
-.container{max-width:1000px;padding:15px 12px 90px}
-#lettersList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;align-items:stretch}
-.letter-card{min-width:0;min-height:166px;padding:15px 12px 12px;border-radius:12px;box-shadow:0 4px 9px #30251416;display:flex;flex-direction:column;overflow-wrap:anywhere}
-.letter-header{justify-content:flex-start;margin-bottom:15px}
-.to-tag{border:0;border-radius:20px;padding:5px 9px;font-size:12px;font-weight:500}
-.letter-text{font-size:16px;line-height:1.65;margin:0 0 22px;white-space:pre-wrap}
-.letter-time{margin-top:auto;font-size:11px;color:var(--muted);text-align:left}
-#lettersList>.empty-state,#lettersList>.dm-trigger{grid-column:1/-1}
-.search-bar[hidden]{display:none!important}
-.search-bar{padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:15px}
-.search-fields{display:flex;gap:7px;align-items:center}.search-fields input{min-width:0;flex:1;margin:0;font-size:16px}.search-fields button{white-space:nowrap;padding:10px 12px}
-#searchStatus{display:block;color:var(--muted);margin-top:8px}
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;justify-content:space-evenly;background:var(--surface);border-top:1px solid var(--border);padding:8px 4px calc(8px + env(safe-area-inset-bottom));}
-.bottom-nav button{border:0;background:none;color:var(--muted);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}.bottom-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.bottom-nav button:first-child{color:var(--text)}
-@media(max-width:450px){.navbar{padding:10px 9px;gap:5px}.nav-left{gap:5px}.live-stats{order:4;font-size:10px;padding:3px 7px}.write-nav-btn{padding:7px 8px;font-size:11px}.icon-btn{width:27px;height:29px}.brand-dot strong{font-size:20px}}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -441,16 +413,31 @@ body{background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-
 <div class="toast" id="toast">تم نشر رسالتك للجميع</div>
 
 <header class="navbar">
-  <div class="nav-right"><span class="brand-dot"><strong>غريب</strong><small>ترك رسالة ✉</small></span></div>
-  <div class="nav-left"><span class="live-stats"><span style="color:#50a873">●</span> <b id="msgCount">0</b> رسالة · مباشر للجميع</span><button class="icon-btn" id="themeBtn" onclick="toggleTheme()" aria-label="تبديل المظهر">☾</button><button class="write-nav-btn" onclick="openCompose()">اترك رسالة ✎</button><button class="write-nav-btn search-nav-btn" id="openSearchBtn" onclick="openNameSearch()" aria-expanded="false" aria-controls="searchBar">ابحث عن اسمك</button></div>
+  <div class="nav-right">
+    <span class="brand-dot">✉ غريب ترك رسالة</span>
+    <span class="live-stats"><b id="msgCount">0</b> مرّت • <span style="color:#4ade80">●</span> مباشر للجميع</span>
+  </div>
+  <div class="nav-left">
+    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="تبديل المظهر">☾</button>
+    <button class="write-nav-btn" onclick="openCompose()">اترك رسالة</button>
+  </div>
 </header>
-<nav class="tabs-bar" aria-label="تصنيف الرسائل">
-<button class="tab-pill active" type="button" data-feed="all" onclick="selectFeed('all',this)">الكل</button>
-<button class="tab-pill" type="button" data-feed="live" onclick="selectFeed('live',this)">مباشر</button>
-<button class="tab-pill" type="button" data-feed="named" onclick="selectFeed('named',this)">رسائل مجهولة</button>
-<button class="tab-pill" type="button" data-feed="public" onclick="selectFeed('public',this)">للجميع</button>
-</nav>
+
+<div class="tabs-bar" style="max-width:820px;padding:14px 12px 0"><div style="width:100%;position:relative;overflow:hidden;border-radius:18px;aspect-ratio:2.15/1;background:#e9d1b8 url('IMG_2665.jpeg?v=2') center center/contain no-repeat" role="img" aria-label="قيس على حصان في يسار الصورة وليلى متلثمة في اليمين وبينهما أبيات شعرية"></div></div>
+
 <main class="container">
+  <section class="hero-section" id="heroSec">
+    <svg class="envelope-art" viewBox="0 0 140 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 24 C17 20, 21 17, 26 17 L114 18 C119 18, 123 21, 122 26 L120 74 C120 79, 116 82, 111 82 L24 81 C19 81, 16 77, 16 72 Z" stroke="var(--env-stroke)" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M20 21 L68 53 C70 54.5, 72 54.5, 74 53 L119 21" stroke="var(--env-stroke)" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M21 78 L54 48" stroke="var(--env-stroke)" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M117 78 L86 48" stroke="var(--env-stroke)" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+    <h1 class="hero-title">غريب ترك لك <span class="underline-word">رسالة</span></h1>
+    <p class="hero-sub">لكل شخص كلام ما قدر يقوله • اترك رسالة باسم الشخص اللي في بالك</p>
+    <button class="primary-cta" onclick="openCompose()">اترك رسالة لشخص مجهول</button>
+  </section>
+
   <section class="compose-box" id="composeBox">
     <form id="letterForm">
       <label class="field-label">اسم الشخص المقصود</label>
@@ -465,24 +452,16 @@ body{background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-
   </section>
 
   <div id="allSection">
-    <section class="search-bar" id="searchBar" role="search" hidden>
-      <label for="searchInput" class="field-label">اكتب اسمك الأول</label>
-      <div class="search-fields"><input type="search" id="searchInput" class="input-field" enterkeyhint="search" autocomplete="off" placeholder="مثلاً: ملك" aria-label="البحث بالاسم الأول"><button type="button" class="primary-cta" id="searchButton">بحث</button><button type="button" class="cancel-btn" onclick="closeNameSearch()" aria-label="إغلاق البحث">✕</button></div>
-      <small id="searchStatus" role="status" aria-live="polite"></small>
-    </section>
-    <div class="msg-list" id="lettersList"></div>
+    <div class="search-bar" id="searchBar" role="search" style="display:block!important;position:relative;z-index:2"><label for="searchInput" class="field-label">ابحث عن رسالة باسمك</label><div style="display:flex;gap:8px;align-items:center">
+      <input type="text" id="searchInput" class="input-field" enterkeyhint="search" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..." aria-label="البحث بالاسم" style="flex:1;min-width:0;margin-bottom:0"><button type="button" class="primary-cta" id="searchButton" style="padding:10px 15px;white-space:nowrap">بحث</button></div><small id="searchStatus" role="status" aria-live="polite" style="display:block;color:var(--muted);margin-top:6px"></small>
+    </div>
+    <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
 
   <div id="dmSection" style="display:none">
     <div class="msg-list" id="dmList"></div>
   </div>
 </main>
-<nav class="bottom-nav" aria-label="التنقل">
-<button onclick="closeNameSearch();closeCompose();window.scrollTo(0,0)"><svg viewBox="0 0 24 24"><path d="M3 10 12 2l9 8v11h-6v-7H9v7H3Z"/></svg>الرئيسية</button>
-<button onclick="openNameSearch()"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>البحث</button>
-<button onclick="openCompose()"><svg viewBox="0 0 24 24"><path d="M12 4H4v16h16v-8M10 14l2-5 7-7 3 3-7 7Z"/></svg>أرسل</button>
-<button onclick="closeNameSearch();document.getElementById('lettersList').scrollIntoView({block:'start'})"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 5 9 8 9-8"/></svg>الرسائل</button>
-</nav>
 
 <footer class="footer">
   صاحبة الموقع : <span>@PV15u</span>
@@ -551,7 +530,6 @@ function toggleTheme() {
 }
 
 function openCompose() {
-  closeNameSearch(); window.scrollTo(0,0);
   document.getElementById('composeBox').classList.add('open');
   document.getElementById('toInput').focus();
 }
@@ -578,28 +556,6 @@ const knownLetterIds = new Set();
 let historyReady = false;
 let historyFailed = false;
 let searchActive = false;
-let activeFeed='all';
-function selectFeed(feed,button){
- activeFeed=feed;
- document.querySelectorAll('[data-feed]').forEach(el=>el.classList.toggle('active',el===button));
- renderLetters();
-}
-function openNameSearch(){
- closeCompose();
- activeFeed='all';
- document.querySelectorAll('[data-feed]').forEach(el=>el.classList.toggle('active',el.dataset.feed==='all'));
- document.getElementById('searchBar').hidden=false;
- document.getElementById('openSearchBtn').setAttribute('aria-expanded','true');
- window.scrollTo(0,0);
- document.getElementById('searchInput').focus();
- renderLetters();
-}
-function closeNameSearch(){
- document.getElementById('searchInput').value='';
- document.getElementById('searchBar').hidden=true;
- document.getElementById('openSearchBtn').setAttribute('aria-expanded','false');
- renderLetters();
-}
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const field = document.getElementById('searchInput');
@@ -607,8 +563,7 @@ function renderLetters(filter = '') {
   const normalizeName = value => String(value || '').normalize('NFKC').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u0640\u200B-\u200F\uFEFF]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
   const needle = normalizeName(query);
   const matches = item => !needle || normalizeName(item.to).includes(needle) || normalizeName(item.to).replace(/\s/g,'').includes(needle.replace(/\s/g,''));
-  const feedMatches = item => needle || activeFeed==='all' || (activeFeed==='live' && Number(item.ts)>Date.now()-3600000) || (activeFeed==='public' && /^(الجميع|الكل|عام)$/.test(normalizeName(item.to))) || (activeFeed==='named' && !/^(الجميع|الكل|عام)$/.test(normalizeName(item.to)));
-  const matched = letters.filter(item=>matches(item)&&feedMatches(item)).sort((a,b) => (Number(b.ts)||0)-(Number(a.ts)||0));
+  const matched = letters.filter(matches).sort((a,b) => (Number(b.ts)||0)-(Number(a.ts)||0));
   const limit = needle ? matched.length : displayLimit;
   const visible = matched.slice(0,limit+1);
   updateCounts();
@@ -632,7 +587,7 @@ function renderLetters(filter = '') {
     to.textContent = 'إلى: ' + (item.to || 'مجهول');
     const time = document.createElement('span');
     time.textContent = item.sample || /^s[1-8]$/.test(String(item.id)) ? 'رسالة نموذجية' : (item.time || 'الآن');
-    head.appendChild(to); time.className = "letter-time";
+    head.appendChild(to); head.appendChild(time);
     const body = document.createElement('p');
     body.className = 'letter-text';
     body.textContent = item.text || '';
@@ -641,7 +596,7 @@ function renderLetters(filter = '') {
     chat.type = 'button';
     chat.textContent = '💬 تواصل خاص مع صاحب الرسالة';
     chat.addEventListener('click', () => openChat(String(item.id), item.to || 'مجهول'));
-    card.appendChild(head); card.appendChild(body); card.appendChild(time); 
+    card.appendChild(head); card.appendChild(body); 
     list.appendChild(card);
   });
   if (visible.length > limit) { const more = document.createElement('button'); more.className = 'dm-trigger'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 50; renderLetters(filter); }; list.appendChild(more); }
