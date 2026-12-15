@@ -472,6 +472,8 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 #musicHint{display:block;font-size:.78rem;line-height:1.6}
 
 #musicPanel{width:min(100%,340px);margin:10px auto 15px}.retro-tv{padding:7px 8px 6px;border-radius:17px}.retro-tv-top{padding:0 4px 5px}.retro-tv-screen{border-width:4px;border-radius:10px}.retro-tv-bottom{padding:5px 4px 0;gap:7px}.tv-speaker{height:13px}.tv-knob{width:19px;height:19px}.tv-knob.small{width:14px;height:14px}.retro-tv-feet{margin-bottom:4px}.retro-tv-feet i{height:5px}#musicHint{font-size:.72rem}
+
+.retro-tv{background:linear-gradient(145deg,#a28a70,#675344);box-shadow:0 5px 0 #5c4736,0 12px 22px #33271922}.retro-tv-top{font-size:.73rem;gap:8px}.retro-tv-screen{background:#241e19}.retro-tv-top span:nth-child(2){flex:1;text-align:center}#musicHint{color:var(--muted)}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -501,11 +503,11 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 <main class="container">
   <section id="musicPanel" aria-label="تلفزيون الموقع" dir="rtl">
   <div class="retro-tv">
-    <div class="retro-tv-top"><span class="tv-light" aria-hidden="true"></span><span>من غريب إلى غريب</span><span>♫</span></div>
-    <div class="retro-tv-screen"><div id="musicPlayer"><iframe id="musicFallback" title="مشغل الأغنية على يوتيوب" src="https://www.youtube.com/embed/hxq7G1SDrRU?autoplay=1&amp;loop=1&amp;playlist=hxq7G1SDrRU&amp;playsinline=1&amp;enablejsapi=1" width="360" height="203" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
+    <div class="retro-tv-top"><span class="tv-light" aria-hidden="true"></span><span>بعض الكلام لا يُقال إلا على هيئة أغنية</span><span>♫</span></div>
+    <div class="retro-tv-screen"><div id="musicPlayer"><iframe id="musicFallback" title="مشغل الأغنية على يوتيوب" src="https://www.youtube.com/embed/8p8SnJUHDC4?autoplay=1&amp;loop=1&amp;playlist=8p8SnJUHDC4&amp;playsinline=1&amp;enablejsapi=1" width="360" height="203" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
     <div class="retro-tv-bottom"><span class="tv-speaker" aria-hidden="true"></span><span class="tv-knob" aria-hidden="true"></span><span class="tv-knob small" aria-hidden="true"></span></div>
   </div><div class="retro-tv-feet" aria-hidden="true"><i></i><i></i></div>
-  <small id="musicHint">♫ اضغط زر الموسيقى إذا لم يبدأ التشغيل تلقائيًا</small>
+  <small id="musicHint">♫ لكل رسالة لحن وحكاية</small>
 </section>
   
   
@@ -1143,7 +1145,7 @@ setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},1
  button.addEventListener('click',()=>{if(!ready){allowed=true;return;}if(player.getPlayerState()===1){allowed=false;player.pauseVideo();state(false);}else{allowed=true;start();}});
  function firstInteraction(){if(allowed&&ready&&player.getPlayerState()!==1)start();}
  document.addEventListener('click',event=>{if(event.target.closest('[data-action="compose"]')){if(allowed)firstInteraction();}else if(!button.contains(event.target))firstInteraction();});
- window.onYouTubeIframeAPIReady=function(){player=new YT.Player('musicFallback',{width:'100%',height:'203',videoId:'hxq7G1SDrRU',playerVars:{autoplay:1,loop:1,playlist:'hxq7G1SDrRU',playsinline:1,controls:1,rel:0,origin:location.origin},events:{onReady:()=>{ready=true;start();},onStateChange:e=>{state(e.data===1);if(e.data===1)hint.textContent='♫ الموسيقى تعمل الآن';},onError:()=>{hint.textContent='تعذر تشغيل الأغنية هنا';}}});};
+ window.onYouTubeIframeAPIReady=function(){player=new YT.Player('musicFallback',{width:'100%',height:'203',videoId:'8p8SnJUHDC4',playerVars:{autoplay:1,loop:1,playlist:'8p8SnJUHDC4',playsinline:1,controls:1,rel:0,origin:location.origin},events:{onReady:()=>{ready=true;start();},onStateChange:e=>{state(e.data===1);if(e.data===1)hint.textContent='♫ الموسيقى تعمل الآن';},onError:()=>{hint.textContent='تعذر تشغيل الأغنية هنا';}}});};
  const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.async=true;document.head.appendChild(tag);
  window.addEventListener('pagehide',()=>{if(ready)player.pauseVideo();});
 })();
