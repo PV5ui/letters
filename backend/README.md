@@ -1,0 +1,2 @@
+# Draft moderation server
+Not deployed or connected to live website. Node 24, persistent SQLite volume, ACTOR_SECRET (32+ random characters), DATA_DIR=/data. Configure trusted IP header for actual host before enabling TRUST_PROXY; otherwise shared proxy may cause collective bans. Migrate historical archive and change frontend to use exclusively the trusted backend for new events before claiming server-side protection. Test storage, limits, migration and pricing before switching production. GET /events?after=cursor, POST /publish. No secrets committed.
