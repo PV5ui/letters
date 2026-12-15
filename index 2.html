@@ -799,7 +799,6 @@ setInterval(fetchLiveHistory, 10000);
 window.addEventListener('pageshow', fetchLiveHistory);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchLiveHistory(); });
 // Live updates are handled by EventSource; avoid repeated history downloads.
-</script>
 <script>
 document.getElementById("searchInput")?.addEventListener("input", function () {
   const q = this.value.trim().toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
