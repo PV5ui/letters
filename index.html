@@ -453,7 +453,7 @@ body {
 
   <div id="allSection">
     <div class="search-bar" id="searchBar">
-      <form id="nameSearchForm" role="search" style="margin:0"><input type="search" id="searchByName" oninput="filterMessages()" name="q" enterkeyhint="search" inputmode="search" class="input-field" style="margin-bottom:0;width:100%" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."></form>
+      <input type="text" id="searchInput" class="input-field" style="margin-bottom:0" enterkeyhint="search" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."><small id="searchStatus" style="display:block;color:var(--muted);margin-top:6px"></small>
     </div>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
@@ -557,15 +557,16 @@ let historyReady = false;
 let historyFailed = false;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
-  const field = document.getElementById('searchByName');
+  const field = document.getElementById('searchInput');
   const query = String(field ? field.value : (filter || '')).trim();
   const normalizeName = value => (String.prototype.normalize ? String(value || '').normalize('NFKC') : String(value || '')).replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLocaleLowerCase();
   const needle = normalizeName(query);
-  const matches = item => !needle || normalizeName(item.to).split(/\s+/).some(name => name.indexOf(needle) === 0) || normalizeName(item.to).indexOf(needle) === 0;
+  const matches = item => !needle || normalizeName(item.to).indexOf(needle) !== -1;
   const matched = letters.filter(matches).sort((a,b) => (Number(b.ts)||0)-(Number(a.ts)||0));
   const limit = needle ? matched.length : displayLimit;
   const visible = matched.slice(0,limit+1);
   updateCounts();
+  document.getElementById('searchStatus').textContent = needle ? 'نتائج البحث: ' + matched.length : '';
   list.textContent = '';
   if (!visible.length) {
     const empty = document.createElement('div');
@@ -652,11 +653,11 @@ async function fetchLiveHistory() {
     });
     historyReady = true; historyFailed = false;
     if (changed) saveLocal();
-    renderLetters(document.getElementById('searchByName').value);
+    renderLetters(document.getElementById('searchInput').value);
     if (activeChatId) renderChatMessages();
   } catch (_) {
     historyFailed = true;
-    renderLetters(document.getElementById('searchByName').value);
+    renderLetters(document.getElementById('searchInput').value);
   } finally { clearTimeout(timeout); historyBusy = false; }
 }
 
@@ -673,7 +674,7 @@ function listenStream() {
         
         if (changed) {
           saveLocal();
-          renderLetters(document.getElementById('searchByName').value);
+          renderLetters(document.getElementById('searchInput').value);
           if (activeChatId) renderChatMessages();
         }
       } catch (_) {}
@@ -695,25 +696,19 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   if (!published) return;
   mergeLetter(item);
   saveLocal();
-  renderLetters(document.getElementById('searchByName').value);
+  renderLetters(document.getElementById('searchInput').value);
   this.reset();
   closeCompose();
   showToast('تم نشر رسالتك للجميع');
 });
 
-function filterMessages() {
-  var input = document.getElementById('searchByName');
-  if (!input) return;
+document.getElementById('searchInput').addEventListener('input', function(event) {
   displayLimit = 50;
-  renderLetters(input.value);
-  if (!historyReady && !historyBusy) fetchLiveHistory();
-}
-const runNameSearch = filterMessages;
-document.getElementById('nameSearchForm').addEventListener('submit', event => { event.preventDefault(); runNameSearch(); fetchLiveHistory(); });
-document.getElementById('searchByName').addEventListener('search', runNameSearch);
-document.getElementById('searchByName').addEventListener('compositionend', runNameSearch);
-document.getElementById('searchByName').addEventListener('change', runNameSearch);
-document.getElementById('searchByName').addEventListener('input', filterMessages);
+  renderLetters(event.target.value);
+});
+document.getElementById('searchInput').addEventListener('keydown', function(event) {
+  if(event.key === 'Enter'){event.preventDefault();renderLetters(this.value);this.blur();}
+});
 
 function openChat(id, name) {
   activeChatId = id;
@@ -792,16 +787,6 @@ window.addEventListener('pageshow', fetchLiveHistory);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchLiveHistory(); });
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
-// Keep visible cards consistent even when a live update redraws the list.
-(function(){
-  var field = document.getElementById('searchByName');
-  var list = document.getElementById('lettersList');
-  function norm(v){return String(v||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLowerCase();}
-  function enforce(){var q=norm(field.value);var cards=list.querySelectorAll('.letter-card');for(var i=0;i<cards.length;i++){var name=norm(cards[i].getAttribute('data-recipient'));cards[i].hidden=!!q && !name.split(/\s+/).some(function(n){return n.indexOf(q)===0;}) && name.indexOf(q)!==0;}}
-  field.addEventListener('input',enforce);
-  if(typeof MutationObserver!=='undefined')new MutationObserver(enforce).observe(list,{childList:true});
-  enforce();
-})();
 </script>
 </body>
 </html>
