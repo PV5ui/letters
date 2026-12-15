@@ -854,7 +854,22 @@ function shuffledReportedSpam(value){
  }
  return false;
 }
-function rejectedText(value){return shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function scrambledCampaign(value){
+ const raw=String(value??'').normalize('NFKC');
+ const words=(raw.match(/[\p{L}\p{M}\p{Cf}]+/gu)||[]).map(spamSignature).filter(Boolean);
+ if(words.length<6)return false;
+ const unique=new Set(words);
+ const groups=['نوم توادعنا الي بالله والله فيه ماتوقعت صدقني شهر حياتي ماتكلمن قس لا ذاك نفس اليوم اني لنا اول لكن','ان ما من اين كان حدث لكنني ابدا ثمه بعد يقال كلام بين اعود واخر اجدني كل اعرف يمكن حين فهم سوء ولا'];
+ for(const group of groups){
+  const vocabulary=new Set(group.split(' ').map(spamSignature));
+  const hits=[...unique].filter(w=>vocabulary.has(w)).length;
+  if(hits>=9&&hits/unique.size>=0.65)return true;
+ }
+ const broken=(raw.match(/\.{2,}|…+/gu)||[]).length;
+ if(words.length>=12&&broken>=4&&broken/words.length>=0.22)return true;
+ return false;
+}
+function rejectedText(value){return scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
