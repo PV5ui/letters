@@ -555,6 +555,7 @@ function updateCounts() {
     Object.keys(dms).filter(key => dms[key]?.length).length.toLocaleString('en-US');
 }
 
+let displayLimit = 50;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query = filter.trim().toLocaleLowerCase();
@@ -571,7 +572,7 @@ function renderLetters(filter = '') {
     list.appendChild(empty);
     return;
   }
-  visible.forEach(item => {
+  visible.slice(0, displayLimit).forEach(item => {
     const card = document.createElement('article');
     card.className = 'letter-card';
     const head = document.createElement('div');
@@ -593,6 +594,7 @@ function renderLetters(filter = '') {
     card.append(head, body); if (!item.sample && !/^s[1-8]$/.test(String(item.id))) card.append(chat);
     list.appendChild(card);
   });
+  if (visible.length > displayLimit) { const more = document.createElement('button'); more.className = 'dm-trigger'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 50; renderLetters(filter); }; list.appendChild(more); }
 }
 
 async function publishEvent(payload) {
@@ -626,7 +628,7 @@ function mergeDm(chatId, msg) {
 
 async function fetchLiveHistory() {
   try {
-    const response = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all');
+    const response = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all', {signal: AbortSignal.timeout(8000)});
     if (!response.ok) return;
     const raw = await response.text();
     let changed = false;
@@ -689,7 +691,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
 });
 
 document.getElementById('searchInput').addEventListener('input', event => {
-  renderLetters(event.target.value);
+  displayLimit = 50; renderLetters(event.target.value);
 });
 
 function openChat(id, name) {
@@ -778,9 +780,8 @@ if (Array.isArray(cached)) cached.forEach(mergeLetter);
 for (const key of ['pv_m','pv_m4']) { try { const old = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(old)) old.forEach(item => { if (item && item.id && item.to && item.text && !item.deleted) mergeLetter(item); }); } catch (_) {} }
 seedLetters.forEach(item => mergeLetter({...item, sample:true}));
 renderLetters();
-fetchLiveHistory();
-listenStream();
-setInterval(fetchLiveHistory, 15000);
+setTimeout(() => { fetchLiveHistory(); listenStream(); }, 0);
+// Live updates are handled by EventSource; avoid repeated history downloads.
 
 </script>
 </body>
