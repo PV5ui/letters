@@ -448,7 +448,9 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
 
 button,input,textarea,select{font-family:inherit}#lettersList .letter-text{font-family:inherit;font-weight:400;line-height:1.7}
 
-#onlineWrap{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}#presenceDot{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}#presenceDot.connected{background:#22a06b;box-shadow:0 0 0 3px #22a06b22}#onlineCount{font-variant-numeric:tabular-nums}#onlineLabel{font-weight:500}body.light{--bg:#faf9f6;--surface:#fff;--border:#e8e3dc;--text:#292524;--muted:#78716c}body.light #lettersList .letter-card{background:#fff;border-color:var(--border)}body.light #lettersList{background-color:#f7f5f0}#lettersList .letter-text{font-size:1rem;line-height:1.65}button,input,textarea{touch-action:manipulation}
+#onlineWrap{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}#presenceDot{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}#presenceDot.connected{background:#16db69;box-shadow:0 0 8px 3px #16db69a0;animation:presencePulse 1.7s ease-in-out infinite}#onlineCount{font-variant-numeric:tabular-nums}#onlineLabel{font-weight:500}body.light{--bg:#faf9f6;--surface:#fff;--border:#e8e3dc;--text:#292524;--muted:#78716c}body.light #lettersList .letter-card{background:#fff;border-color:var(--border)}body.light #lettersList{background-color:#f7f5f0}#lettersList .letter-text{font-size:1rem;line-height:1.65}button,input,textarea{touch-action:manipulation}
+
+@keyframes presencePulse{0%,100%{box-shadow:0 0 5px 2px #16db6970}50%{box-shadow:0 0 12px 5px #16db69b0}}#presenceDot{width:9px;height:9px}#onlineWrap{gap:6px} @media(prefers-reduced-motion:reduce){#presenceDot.connected{animation:none}}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -463,7 +465,7 @@ button,input,textarea,select{font-family:inherit}#lettersList .letter-text{font-
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ غريب ترك رسالة</span>
-    <span class="live-stats"><b id="msgCount">…</b> رسالة منذ البداية (الموثّقة) • <span id="onlineWrap" role="status" aria-live="polite"><span id="presenceDot" aria-hidden="true"></span><b id="onlineCount">…</b> <span id="onlineLabel">متصل الآن</span> • </span>مليون مشاهدة للتغريدة (بحسب صاحبة الموقع)</span>
+    <span class="live-stats"><b id="msgCount">…</b> رسالة • <span id="onlineWrap" role="status" aria-live="polite"><span id="presenceDot" aria-hidden="true"></span><b id="onlineCount">…</b> <span id="onlineLabel">متصل الآن</span></span></span>
 
   </div>
   <div class="nav-left">
@@ -1087,7 +1089,7 @@ setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},1
  const out=document.getElementById('onlineCount'), wrap=document.getElementById('onlineWrap');
  const label=document.getElementById('onlineLabel'), dot=document.getElementById('presenceDot');
  const hide=()=>{out.textContent='';label.textContent='جاري الاتصال';dot.classList.remove('connected');wrap.hidden=false;};
- const unavailable=()=>{out.textContent='';label.textContent='العداد غير متاح';dot.classList.remove('connected');wrap.hidden=false;};
+ const unavailable=()=>{out.textContent='';label.textContent='متصل الآن (غير متاح)';dot.classList.remove('connected');wrap.hidden=false;};
  try{
   const [{initializeApp},{getDatabase,ref,push,onValue,onDisconnect,set,serverTimestamp}]=await Promise.all([
    import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
