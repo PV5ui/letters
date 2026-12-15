@@ -957,7 +957,7 @@ async function publishEvent(payload) {
   const timer=setTimeout(()=>{if(controller)controller.abort();},15000);
   try {
     const response=await fetch(API,{
-      method:'POST',body:message,signal:controller?controller.signal:undefined
+      method:'POST',body:message,headers:{'Content-Type':'text/plain;charset=UTF-8'},signal:controller?controller.signal:undefined
     });
     if(response.ok)return true;
     if(response.status===429){showToast('خدمة الرسائل مزدحمة (429)؛ حاول لاحقًا');return false;}
@@ -1116,7 +1116,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   if (!to || !text) {showToast('اكتب الاسم والرسالة أولًا');return;}
   if(rejectedName(to)||rejectedText(text)){showToast('الرسالة غير مسموحة');return;}
   if(shuffledKey(text)&&letters.some(x=>shuffledKey(x.text)===shuffledKey(text)&&duplicateTextKey(x.text)!==duplicateTextKey(text))){showToast('النص مكرر بترتيب مختلف');return;}
-  if(hasDuplicateLetter(text,pendingSubmission?.item?.id)){showToast('هذه الرسالة منشورة مسبقًا');return;}
+  if(hasDuplicateLetter(text,pendingSubmission?.key===contentKey({to,text})?pendingSubmission.item.id:undefined)){showToast('هذه الرسالة منشورة مسبقًا');return;}
   const key=contentKey({to,text});
   // Separate intentional submissions from retransmission of the same ID.
   if(!pendingSubmission||pendingSubmission.key!==key){pendingSubmission={key,item:{id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),to,text,time:'الآن',ts:Date.now()}};}
@@ -1127,12 +1127,14 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   const originalLabel=submit.textContent;submit.textContent='جاري الإرسال…';
   const search=document.getElementById('searchInput');
   search.value='';lastSearchValue='';displayLimit=30;
-  pendingCards.set(String(item.id),item);renderLetters();
-  closeCompose();
   let published=false;
-  try { published=await publishEvent({ type:'letter',item }); }
+  try {
+    pendingCards.set(String(item.id),item);
+    try{renderLetters();closeCompose();}catch(e){console.error('Preview unavailable',e);}
+    published=await publishEvent({type:'letter',item});
+  }catch(e){showToast('تعذر الإرسال، حاولي مرة أخرى');}
   finally {submit.disabled=false;submit.textContent=originalLabel;pendingCards.delete(String(item.id));}
-  if (!published && !knownLetterIds.has(String(item.id))) {renderLetters();openCompose();return;}
+  if (!published && !knownLetterIds.has(String(item.id))) {try{renderLetters();}finally{openCompose();}return;}
   pendingSubmission=null;
   mergeLetter(item);
   saveLocal();
