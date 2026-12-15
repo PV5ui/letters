@@ -61,7 +61,7 @@ body {
 
 .nav-right { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 500; }
 .brand-dot { color: var(--muted); display: flex; align-items: center; gap: 6px; }
-.live-stats { color: var(--muted); font-size: 0.85rem; }
+.live-stats { color: var(--muted); font-size: 0.72rem; display:block; margin-top:4px; line-height:1.5; }
 .live-stats b { color: var(--text); font-weight: 600; }
 
 .nav-left { display: flex; align-items: center; gap: 8px; }
@@ -443,6 +443,7 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ غريب ترك رسالة</span>
+    <span class="live-stats"><b id="msgCount">…</b> رسالة متاحة • <b id="onlineCount">…</b> جلسة متصلة مؤخرًا</span>
 
   </div>
   <div class="nav-left">
@@ -582,7 +583,7 @@ function switchTab(tab) {
   if (tab === 'dm') renderDmList();
 }
 function updateCounts() {
-  const counter = document.getElementById('msgCount'); if(counter) counter.textContent = (archiveCount+seenContent.size).toLocaleString('en-US');
+  const counter = document.getElementById('msgCount'); if(counter) counter.textContent = seenContent.size.toLocaleString('en-US');
   
   
 }
@@ -603,6 +604,7 @@ function queueArchiveRefresh(){
 }
 let historyBusy = false;
 const knownLetterIds = new Set();
+const letterById=new Map();
 const seenContent = new Set();
 function contentKey(item){return JSON.stringify([String(item.to||"").normalize("NFC").trim().replace(/\s+/g," "),String(item.text||"").normalize("NFC").trim().replace(/\s+/g," ")]);}
 let pendingSubmission=null;
@@ -610,6 +612,16 @@ let historyReady = false;
 let historyFailed = false;
 const expandedLetters = new Set();
 const normalizeRecipient = value => String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
+const dateFormatter=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+function messageDate(item){
+ for(const raw of [item.ts,item.timestamp,item.createdAt,item.date,item.publishedAt,item.serverTs]){
+  if(raw===null||raw===undefined||raw==='')continue;
+  let n=Number(raw);if(Number.isFinite(n)){if(n>=1000000000&&n<100000000000)n*=1000;}else if(typeof raw==='string'&&/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw))n=Date.parse(raw);else continue;
+  if(Number.isFinite(n)&&n>=946684800000&&n<=Date.now()+300000)return dateFormatter.format(new Date(n));
+ }
+ const m=String(item.id||'').match(/^l_(\d{13})_/);if(m&&Number(m[1])<=Date.now()+300000)return dateFormatter.format(new Date(Number(m[1])));
+ return 'التاريخ والوقت غير محفوظين';
+}
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query=normalizeRecipient(document.getElementById('searchInput').value);
@@ -640,7 +652,7 @@ function renderLetters(filter = '') {
     to.className = 'to-tag';
     to.textContent = 'إلى: ' + (item.to || 'مجهول');
     const time = document.createElement('span');
-    time.textContent = item.sample || /^s[1-8]$/.test(String(item.id)) ? 'رسالة نموذجية' : (item.time || 'الآن');
+    time.textContent = messageDate(item); time.title='بتوقيت السعودية';
     head.appendChild(to); time.className="letter-time";
     const body = document.createElement('p');
     body.className = 'letter-text';
@@ -721,8 +733,8 @@ async function recoverOldLetters(){
         raw.split(/\r?\n/).forEach(line=>{try{
           const envelope=JSON.parse(line);const data=JSON.parse(envelope.message);
           if(data.type==='del'&&data.id)removed.add(String(data.id));
-          else if(data.type==='letter'&&data.item)items.push(data.item);
-          else if(data.to&&data.text)items.push({...data,id:data.id||envelope.id});
+          else if(data.type==='letter'&&data.item)items.push({...data.item,serverTs:envelope.time});
+          else if(data.to&&data.text)items.push({...data,id:data.id||envelope.id,serverTs:envelope.time});
         }catch(e){}});
       }
       let changed=false;
@@ -737,8 +749,9 @@ async function recoverOldLetters(){
 function mergeLetter(item) {
   if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
   const id = String(item.id);
-  if (knownLetterIds.has(id)) return false;
+  if (knownLetterIds.has(id)){const old=letterById.get(id);if(old&&!old.serverTs&&item.serverTs){old.serverTs=item.serverTs;return true;}return false;}
   knownLetterIds.add(id);
+  letterById.set(id,item);
   const key=contentKey(item);
   seenContent.add(key);
   letters.push(item);
@@ -768,8 +781,8 @@ async function fetchLiveHistory() {
         const event = JSON.parse(line);
         if (!event.message) return;
         const data = JSON.parse(event.message);
-        if (data.type === 'letter') changed = mergeLetter(data.item) || changed;
-        else if(data.to&&data.text)changed=mergeLetter({...data,id:data.id||event.id})||changed;
+        if (data.type === 'letter') changed = mergeLetter({...data.item,serverTs:event.time}) || changed;
+        else if(data.to&&data.text)changed=mergeLetter({...data,id:data.id||event.id,serverTs:event.time})||changed;
         
       } catch (_) {}
     });
@@ -792,7 +805,7 @@ function listenStream() {
         if (!envelope.message) return;
         const data = JSON.parse(envelope.message);
         let changed = false;
-        if (data.type === 'letter') changed = mergeLetter(data.item);
+        if (data.type === 'letter') changed = mergeLetter({...data.item,serverTs:envelope.time});
         
         if (changed) {
           queueArchiveRefresh();
@@ -935,6 +948,33 @@ setInterval(()=>{if(!document.hidden)fetchLiveHistory();},120000);
 window.addEventListener('pageshow', event=>{if(event.persisted){fetchLiveHistory();recoverOldLetters();}});
 document.addEventListener('visibilitychange', () => { if(!document.hidden){if(historyFailed)fetchLiveHistory();if(archiveRetryNeeded)recoverOldLetters();} });
 setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},120000);
+// Presence is separate from letters and uses Firebase's server connection lifecycle.
+(async function startPresence(){
+ const out=document.getElementById('onlineCount');
+ try{
+  const [{initializeApp},{getDatabase,ref,push,onValue,onDisconnect,set,remove,serverTimestamp}]=await Promise.all([
+   import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
+   import('https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js')
+  ]);
+  const app=initializeApp({databaseURL:'https://letters2026-d3ea0-default-rtdb.firebaseio.com'},'letters-presence');
+  const db=getDatabase(app);const root=ref(db,'presence_v1');const session=push(root);
+  let connected=false, readable=false, registered=false;
+  function unavailable(){out.textContent='غير متاح';}
+  function update(snapshot){if(!connected||!registered){unavailable();return;}out.textContent=String(snapshot.numChildren());}
+  let latest=null;
+  onValue(root,snapshot=>{latest=snapshot;readable=true;update(snapshot);},()=>{readable=false;unavailable();});
+  onValue(ref(db,'.info/connected'),async snapshot=>{
+   connected=snapshot.val()===true;registered=false;
+   if(!connected){unavailable();return;}
+   try{
+    await onDisconnect(session).remove();
+    await set(session,{connectedAt:serverTimestamp()});
+    registered=true;if(readable&&latest)update(latest);
+   }catch(e){unavailable();}
+  },unavailable);
+  setTimeout(()=>{if(!connected||!registered||!readable)unavailable();},10000);
+ }catch(e){out.textContent='غير متاح';}
+})();
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
 </script>
