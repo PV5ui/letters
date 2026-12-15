@@ -403,6 +403,24 @@ body {
 }
 .toast.show { opacity: 1; }
 #lettersList .letter-card[hidden] { display:none !important; }
+
+/* Public letters only */
+#lettersList{display:flex;flex-direction:row;align-items:flex-start;gap:12px;padding:10px;background-color:var(--bg);background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:24px 24px;border-radius:12px}
+body.light #lettersList{background-color:#f4efe5}
+#lettersList .public-column{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
+#lettersList .letter-card{display:flex;flex-direction:column;min-width:0;min-height:155px;padding:14px 12px;border-radius:12px;box-shadow:0 4px 10px #332b2014;overflow-wrap:anywhere}
+body.light #lettersList .letter-card{background:#fffcf5;border-color:#eae2d5}
+#lettersList .letter-header{justify-content:flex-start;margin-bottom:12px}
+#lettersList .to-tag{border-radius:20px;font-weight:500;border:0;font-size:.78rem;max-width:100%;overflow-wrap:anywhere}
+#lettersList .letter-text{font-size:1rem;line-height:1.65;margin:0 0 14px}
+#lettersList .letter-time{margin-top:auto;text-align:left;padding-top:12px;font-size:.75rem;color:var(--muted)}
+#lettersList .show-more-btn{align-self:flex-start;background:none;border:0;padding:4px 0;color:var(--accent);font:inherit;font-size:.8rem;cursor:pointer}
+#lettersList>.empty-state{width:100%}
+#lettersList:has(>.load-more){flex-wrap:wrap}
+#lettersList>.load-more{flex-basis:100%}
+#searchInput{font-size:16px;touch-action:manipulation}
+#composeBox{scroll-margin-top:80px}
+button[data-action],#searchButton{touch-action:manipulation;pointer-events:auto}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -418,8 +436,8 @@ body {
     <span class="live-stats"><b id="msgCount">0</b> مرّت • <span style="color:#4ade80">●</span> مباشر للجميع</span>
   </div>
   <div class="nav-left">
-    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="تبديل المظهر">☾</button>
-    <button class="write-nav-btn" onclick="openCompose()">اترك رسالة</button>
+    <button class="icon-btn" id="themeBtn" type="button" data-action="theme" title="تبديل المظهر">☾</button>
+    <button class="write-nav-btn" type="button" data-action="compose">اترك رسالة</button>
   </div>
 </header>
 
@@ -435,7 +453,7 @@ body {
     </svg>
     <h1 class="hero-title">غريب ترك لك <span class="underline-word">رسالة</span></h1>
     <p class="hero-sub">لكل شخص كلام ما قدر يقوله • اترك رسالة باسم الشخص اللي في بالك</p>
-    <button class="primary-cta" onclick="openCompose()">اترك رسالة لشخص مجهول</button>
+    <button class="primary-cta" type="button" data-action="compose">اترك رسالة لشخص مجهول</button>
   </section>
 
   <section class="compose-box" id="composeBox">
@@ -445,15 +463,15 @@ body {
       <label class="field-label">رسالتك المجهولة</label>
       <textarea id="textInput" class="textarea-field" rows="3" required placeholder="اكتب ما في خاطرك بكل صراحة..."></textarea>
       <div class="compose-actions">
-        <button type="button" class="cancel-btn" onclick="closeCompose()">إلغاء</button>
+        <button type="button" class="cancel-btn" data-action="close-compose">إلغاء</button>
         <button type="submit" class="primary-cta" style="padding:9px 20px;font-size:0.88rem">إرسال للجميع ✉</button>
       </div>
     </form>
   </section>
 
   <div id="allSection">
-    <div class="search-bar" id="searchBar" role="search" style="display:block!important;position:relative;z-index:2"><label for="searchInput" class="field-label">ابحث عن رسالة باسمك</label><div style="display:flex;gap:8px;align-items:center">
-      <input type="text" id="searchInput" class="input-field" enterkeyhint="search" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..." aria-label="البحث بالاسم" style="flex:1;min-width:0;margin-bottom:0"><button type="button" class="primary-cta" id="searchButton" style="padding:10px 15px;white-space:nowrap">بحث</button></div><small id="searchStatus" role="status" aria-live="polite" style="display:block;color:var(--muted);margin-top:6px"></small>
+    <div class="search-bar" id="searchBar" role="search" style="display:block!important;position:relative;z-index:2"><label for="searchInput" class="field-label">ابحث عن اسمك</label><div style="display:flex;gap:8px;align-items:center">
+      <input type="text" id="searchInput" class="input-field" enterkeyhint="search" autocomplete="off" placeholder="اكتب اسمك الأول..." aria-label="البحث بالاسم" style="flex:1;min-width:0;margin-bottom:0"><button type="button" class="primary-cta" id="searchButton" style="padding:10px 15px;white-space:nowrap">بحث</button></div><small id="searchStatus" role="status" aria-live="polite" style="display:block;color:var(--muted);margin-top:6px"></small>
     </div>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
@@ -530,7 +548,9 @@ function toggleTheme() {
 }
 
 function openCompose() {
-  document.getElementById('composeBox').classList.add('open');
+  const box=document.getElementById('composeBox');
+  box.classList.add('open');
+  box.scrollIntoView({block:'center'});
   document.getElementById('toInput').focus();
 }
 function closeCompose() {
@@ -556,6 +576,7 @@ const knownLetterIds = new Set();
 let historyReady = false;
 let historyFailed = false;
 let searchActive = false;
+const expandedLetters = new Set();
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const field = document.getElementById('searchInput');
@@ -576,7 +597,9 @@ function renderLetters(filter = '') {
     list.appendChild(empty);
     return;
   }
-  visible.slice(0, limit).forEach(item => {
+  const columns = [document.createElement('div'),document.createElement('div')];
+  columns.forEach(col=>{col.className='public-column';list.appendChild(col);});
+  visible.slice(0, limit).forEach((item,index) => {
     const card = document.createElement('article');
     card.className = 'letter-card';
     card.setAttribute('data-recipient', item.to || '');
@@ -587,19 +610,27 @@ function renderLetters(filter = '') {
     to.textContent = 'إلى: ' + (item.to || 'مجهول');
     const time = document.createElement('span');
     time.textContent = item.sample || /^s[1-8]$/.test(String(item.id)) ? 'رسالة نموذجية' : (item.time || 'الآن');
-    head.appendChild(to); head.appendChild(time);
+    head.appendChild(to); time.className="letter-time";
     const body = document.createElement('p');
     body.className = 'letter-text';
-    body.textContent = item.text || '';
-    const chat = document.createElement('button');
-    chat.className = 'dm-trigger';
-    chat.type = 'button';
-    chat.textContent = '💬 تواصل خاص مع صاحب الرسالة';
-    chat.addEventListener('click', () => openChat(String(item.id), item.to || 'مجهول'));
-    card.appendChild(head); card.appendChild(body); 
-    list.appendChild(card);
+    const full=String(item.text||'');
+    const chars=Array.from(full);
+    const long=chars.length>115 || full.split('\n').length>4;
+    const preview=Array.from(full.split('\n').slice(0,4).join('\n')).slice(0,115).join('').trimEnd()+'…';
+    const id=String(item.id);
+    body.textContent=long&&!expandedLetters.has(id)?preview:full;
+    card.append(head,body);
+    if(long){
+      const more=document.createElement('button');
+      more.type='button';more.className='show-more-btn';
+      const sync=()=>{const open=expandedLetters.has(id);body.textContent=open?full:preview;more.textContent=open?'إظهار أقل':'أظهر المزيد';more.setAttribute('aria-expanded',String(open));};
+      more.onclick=()=>{if(expandedLetters.has(id))expandedLetters.delete(id);else expandedLetters.add(id);sync();};
+      sync();card.appendChild(more);
+    }
+    card.appendChild(time);
+    columns[index%2].appendChild(card);
   });
-  if (visible.length > limit) { const more = document.createElement('button'); more.className = 'dm-trigger'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 50; renderLetters(filter); }; list.appendChild(more); }
+  if (visible.length > limit) { const more = document.createElement('button'); more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 50; renderLetters(filter); }; list.appendChild(more); }
 }
 
 async function publishEvent(payload) {
@@ -684,6 +715,14 @@ function listenStream() {
   } catch (_) {}
 }
 
+document.querySelectorAll('[data-action]').forEach(button=>{
+  button.addEventListener('click',event=>{
+    event.preventDefault();
+    if(button.dataset.action==='compose')openCompose();
+    if(button.dataset.action==='close-compose')closeCompose();
+    if(button.dataset.action==='theme')toggleTheme();
+  });
+});
 document.getElementById('letterForm').addEventListener('submit', async function(event) {
   event.preventDefault();
   const to = document.getElementById('toInput').value.trim();
@@ -693,7 +732,11 @@ document.getElementById('letterForm').addEventListener('submit', async function(
     id: 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
     to, text, time: 'الآن', ts: Date.now()
   };
-  const published = await publishEvent({ type: 'letter', item });
+  const submit=this.querySelector('[type=submit]');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  let published=false;
+  try { published=await publishEvent({ type:'letter',item }); } finally {submit.disabled=false;}
   if (!published) return;
   mergeLetter(item);
   saveLocal();
@@ -710,15 +753,19 @@ function searchPublishedLetters() {
   fetchLiveHistory();
 }
 const publicSearchField = document.getElementById('searchInput');
-publicSearchField.oninput = function(event) {
+let searchRefreshTimer;
+publicSearchField.addEventListener('input', function(event) {
   searchActive = true;
   displayLimit = 50;
   renderLetters(event.target.value);
-};
+  clearTimeout(searchRefreshTimer);
+  searchRefreshTimer=setTimeout(fetchLiveHistory,300);
+});
+publicSearchField.addEventListener('focus',fetchLiveHistory);
 publicSearchField.addEventListener('compositionend', searchPublishedLetters);
 publicSearchField.addEventListener('change', searchPublishedLetters);
 publicSearchField.addEventListener('search', searchPublishedLetters);
-document.getElementById('searchButton').addEventListener('click', searchPublishedLetters);
+document.getElementById('searchButton').addEventListener('click', function(){searchPublishedLetters();});
 document.getElementById('searchInput').addEventListener('keydown', function(event) {
   if(event.key === 'Enter'){event.preventDefault();searchPublishedLetters();this.blur();}
 });
@@ -799,15 +846,7 @@ setInterval(fetchLiveHistory, 10000);
 window.addEventListener('pageshow', fetchLiveHistory);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchLiveHistory(); });
 // Live updates are handled by EventSource; avoid repeated history downloads.
-</script>
-<script>
-document.getElementById("searchInput").oninput = function() {
-  let q = this.value.trim().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه");
-  let list = document.getElementById("lettersList");
-  let source = typeof letters !== "undefined" ? letters : [];
-  let found = source.filter(m => (m.to || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").includes(q));
-  list.innerHTML = found.map(m => `<article class="letter-card"><div class="letter-header"><span class="to-tag">إلى: ${m.to}</span></div><p class="letter-text">${m.text}</p></article>`).join("");
-};
+
 </script>
 </body>
 </html>
