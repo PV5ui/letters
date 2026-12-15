@@ -465,7 +465,7 @@ button,input,textarea,select{font-family:inherit}#lettersList .letter-text{font-
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ غريب ترك رسالة</span>
-    <span class="live-stats"><b id="msgCount">…</b> رسالة • <span id="onlineWrap" role="status" aria-live="polite"><span id="presenceDot" aria-hidden="true"></span><b id="onlineCount">…</b> <span id="onlineLabel">متصل الآن</span></span></span>
+    <span class="live-stats"><b id="msgCount">…</b> رسالة • <span id="onlineWrap"><span id="presenceDot" class="connected" aria-hidden="true"></span><span id="onlineLabel">الموقع نشط</span></span></span>
 
   </div>
   <div class="nav-left">
@@ -1084,29 +1084,6 @@ setInterval(()=>{if(!document.hidden)fetchLiveHistory();},120000);
 window.addEventListener('pageshow', event=>{if(event.persisted){fetchLiveHistory();recoverOldLetters();}});
 document.addEventListener('visibilitychange', () => { if(!document.hidden){if(historyFailed)fetchLiveHistory();if(archiveRetryNeeded)recoverOldLetters();} });
 setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},120000);
-// Display only confirmed active sessions.
-(async function startPresence(){
- const out=document.getElementById('onlineCount'), wrap=document.getElementById('onlineWrap');
- const label=document.getElementById('onlineLabel'), dot=document.getElementById('presenceDot');
- const hide=()=>{out.textContent='';label.textContent='جاري الاتصال';dot.classList.remove('connected');wrap.hidden=false;};
- const unavailable=()=>{out.textContent='';label.textContent='الموقع نشط';dot.classList.add('connected');wrap.hidden=false;};
- try{
-  const [{initializeApp},{getDatabase,ref,push,onValue,onDisconnect,set,serverTimestamp}]=await Promise.all([
-   import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
-   import('https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js')
-  ]);
-  const app=initializeApp({databaseURL:'https://letters2026-d3ea0-default-rtdb.firebaseio.com'},'letters-presence');
-  const db=getDatabase(app), root=ref(db,'presence_v1'), session=push(root);
-  let registered=false, latest=null;
-  function update(){if(registered&&latest){out.textContent=String(latest.numChildren());label.textContent='متصل الآن';dot.classList.add('connected');wrap.hidden=false;}else hide();}
-  onValue(root,snapshot=>{latest=snapshot;update();},()=>{latest=null;unavailable();});
-  onValue(ref(db,'.info/connected'),async snapshot=>{
-   registered=false;hide();if(snapshot.val()!==true)return;
-   try{await onDisconnect(session).remove();await set(session,{connectedAt:serverTimestamp()});registered=true;update();}catch(e){unavailable();}
-  },unavailable);
-  setTimeout(()=>{if(!registered||!latest)unavailable();},10000);
- }catch(e){unavailable();}
-})();
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
 </script>
