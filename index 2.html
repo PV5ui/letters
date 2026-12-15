@@ -71,5 +71,66 @@ async function kill(id){
 }
 load();
 </script>
+  <!-- بداية: درع الحماية النهائي ضد أوامر الحذف المزيفة -->
+<script>
+(function() {
+  // توقيعك السري الخاص (تستطيعين تغيير الأرقام لأي رقم سري يعجبك)
+  const MY_SECRET_SIG = 'PV5UI_SHIELD_2026_X99';
+
+  // 1. تنظيف قوائم الحظر التي فرضها المخرب على متصفحكِ لاسترجاع الرسائل
+  localStorage.removeItem('pv5ui_killed_texts');
+  localStorage.removeItem('pv5ui_banned_sigs');
+  localStorage.removeItem('pv5ui_deleted_ids');
+
+  // 2. اعتراض شبكة الاتصال: رفض أي أمر حذف من السيرفر لا يحمل توقيعكِ السري
+  const realFetch = window.fetch;
+  window.fetch = async function(...args) {
+    const url = String(args[0] || '');
+    const opts = args[1] || {};
+
+    // ختم أوامر الحذف الصادرة من جهازكِ أنتِ فقط بالتوقيع السري
+    if (url.includes('ntfy.sh') && opts.body) {
+      try {
+        const data = JSON.parse(opts.body);
+        if (data && ['kill_post', 'perm_delete', 'delete_letter', 'delete'].includes(data.type)) {
+          if (localStorage.getItem('pv5ui_owner') !== '1') {
+            return new Response('', { status: 403 }); // منع غير المديرة
+          }
+          data.sig_auth = MY_SECRET_SIG;
+          opts.body = JSON.stringify(data);
+        }
+      } catch (e) {}
+    }
+
+    const response = await realFetch.apply(this, args);
+
+    // تصفية البيانات القادمة من السيرفر وحذف أي أمر حذف أرسله المخرب
+    if (url.includes('ntfy.sh')) {
+      const text = await response.clone().text();
+      const filteredLines = text.split('\n').filter(line => {
+        if (!line.trim()) return false;
+        try {
+          const ev = JSON.parse(line);
+          const payload = ev.message ? JSON.parse(ev.message) : ev;
+          if (payload && ['kill_post', 'perm_delete', 'delete_letter', 'delete'].includes(payload.type)) {
+            // يُقبل أمر الحذف فقط إذا كان مختوماً بتوقيعكِ السري
+            return payload.sig_auth === MY_SECRET_SIG;
+          }
+        } catch (e) {}
+        return true;
+      });
+      return new Response(filteredLines.join('\n'), {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers
+      });
+    }
+
+    return response;
+  };
+})();
+</script>
+<!-- نهاية: درع الحماية النهائي -->
+
 </body>
 </html>
