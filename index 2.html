@@ -555,18 +555,19 @@ let historyBusy = false;
 const knownLetterIds = new Set();
 let historyReady = false;
 let historyFailed = false;
+let searchActive = false;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const field = document.getElementById('searchInput');
   const query = String(field ? field.value : (filter || '')).trim();
-  const normalizeName = value => (String.prototype.normalize ? String(value || '').normalize('NFKC') : String(value || '')).replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLocaleLowerCase();
+  const normalizeName = value => String(value || '').normalize('NFKC').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u0640\u200B-\u200F\uFEFF]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
   const needle = normalizeName(query);
-  const matches = item => !needle || normalizeName(item.to).includes(needle);
+  const matches = item => !needle || normalizeName(item.to).includes(needle) || normalizeName(item.to).replace(/\s/g,'').includes(needle.replace(/\s/g,''));
   const matched = letters.filter(matches).sort((a,b) => (Number(b.ts)||0)-(Number(a.ts)||0));
   const limit = needle ? matched.length : displayLimit;
   const visible = matched.slice(0,limit+1);
   updateCounts();
-  document.getElementById('searchStatus').textContent = needle ? 'نتائج البحث: ' + matched.length : '';
+  document.getElementById('searchStatus').textContent = needle || searchActive ? 'نتائج البحث: ' + matched.length + ' من ' + letters.length + ' رسالة متاحة' + (historyBusy ? ' — جاري تحديث الرسائل' : historyFailed ? ' — تعذر الاتصال بمصدر الرسائل' : !historyReady ? ' — لم يكتمل تحميل الرسائل' : '') : '';
   list.textContent = '';
   if (!visible.length) {
     const empty = document.createElement('div');
@@ -636,7 +637,7 @@ async function fetchLiveHistory() {
   if(historyBusy) return;
   historyBusy = true;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeout = setTimeout(() => { if(controller) controller.abort(); }, 8000);
+  const timeout = setTimeout(() => { if(controller) controller.abort(); }, 20000);
   try {
     const response = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all', {cache: 'no-store', signal: controller ? controller.signal : undefined});
     if (!response.ok) throw new Error('History unavailable');
@@ -651,12 +652,12 @@ async function fetchLiveHistory() {
         
       } catch (_) {}
     });
-    historyReady = true; historyFailed = false;
+    historyReady = true; historyFailed = false; historyBusy = false;
     if (changed) saveLocal();
     renderLetters(document.getElementById('searchInput').value);
     if (activeChatId) renderChatMessages();
   } catch (_) {
-    historyFailed = true;
+    historyFailed = true; historyBusy = false;
     renderLetters(document.getElementById('searchInput').value);
   } finally { clearTimeout(timeout); historyBusy = false; }
 }
@@ -703,15 +704,19 @@ document.getElementById('letterForm').addEventListener('submit', async function(
 });
 
 function searchPublishedLetters() {
+  searchActive = true;
   displayLimit = 50;
   renderLetters(document.getElementById('searchInput').value);
   fetchLiveHistory();
 }
 const publicSearchField = document.getElementById('searchInput');
-publicSearchField.addEventListener('input', function(event) {
+publicSearchField.oninput = function(event) {
+  searchActive = true;
   displayLimit = 50;
   renderLetters(event.target.value);
-});
+};
+publicSearchField.addEventListener('compositionend', searchPublishedLetters);
+publicSearchField.addEventListener('change', searchPublishedLetters);
 publicSearchField.addEventListener('search', searchPublishedLetters);
 document.getElementById('searchButton').addEventListener('click', searchPublishedLetters);
 document.getElementById('searchInput').addEventListener('keydown', function(event) {
