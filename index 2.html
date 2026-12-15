@@ -452,7 +452,7 @@ body {
 
   <div id="allSection">
     <div class="search-bar" id="searchBar">
-      <form id="nameSearchForm" role="search" style="margin:0"><input type="search" id="searchInput" name="q" enterkeyhint="search" inputmode="search" class="input-field" style="margin-bottom:0;width:100%" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."></form>
+      <form id="nameSearchForm" role="search" style="margin:0"><input type="search" id="searchByName" oninput="filterMessages()" name="q" enterkeyhint="search" inputmode="search" class="input-field" style="margin-bottom:0;width:100%" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."></form>
     </div>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
@@ -557,7 +557,7 @@ function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query = filter.trim().toLocaleLowerCase();
   const normalizeName = value => (String.prototype.normalize ? String(value || '').normalize('NFKC') : String(value || '')).replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLocaleLowerCase();
-  const matches = item => !query || normalizeName(item.to).split(/\s+/)[0].startsWith(normalizeName(query).split(/\s+/)[0]);
+  const matches = item => !query || normalizeName(item.to).includes(normalizeName(query));
   const visible = letters.filter(matches).sort((a,b) => (Number(b.ts)||0)-(Number(a.ts)||0)).slice(0,displayLimit+1);
   updateCounts();
   list.textContent = '';
@@ -571,6 +571,7 @@ function renderLetters(filter = '') {
   visible.slice(0, displayLimit).forEach(item => {
     const card = document.createElement('article');
     card.className = 'letter-card';
+    card.setAttribute('data-recipient', item.to || '');
     const head = document.createElement('div');
     head.className = 'letter-header';
     const to = document.createElement('span');
@@ -643,11 +644,11 @@ async function fetchLiveHistory() {
     });
     historyReady = true; historyFailed = false;
     if (changed) saveLocal();
-    renderLetters(document.getElementById('searchInput').value);
+    renderLetters(document.getElementById('searchByName').value);
     if (activeChatId) renderChatMessages();
   } catch (_) {
     historyFailed = true;
-    renderLetters(document.getElementById('searchInput').value);
+    renderLetters(document.getElementById('searchByName').value);
   } finally { clearTimeout(timeout); historyBusy = false; }
 }
 
@@ -664,7 +665,7 @@ function listenStream() {
         
         if (changed) {
           saveLocal();
-          renderLetters(document.getElementById('searchInput').value);
+          renderLetters(document.getElementById('searchByName').value);
           if (activeChatId) renderChatMessages();
         }
       } catch (_) {}
@@ -686,18 +687,24 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   if (!published) return;
   mergeLetter(item);
   saveLocal();
-  renderLetters(document.getElementById('searchInput').value);
+  renderLetters(document.getElementById('searchByName').value);
   this.reset();
   closeCompose();
   showToast('تم نشر رسالتك للجميع');
 });
 
-const runNameSearch = () => { displayLimit = 50; renderLetters(document.getElementById('searchInput').value); };
+function filterMessages() {
+  var input = document.getElementById('searchByName');
+  if (!input) return;
+  displayLimit = 50;
+  renderLetters(input.value);
+}
+const runNameSearch = filterMessages;
 document.getElementById('nameSearchForm').addEventListener('submit', event => { event.preventDefault(); runNameSearch(); fetchLiveHistory(); });
-document.getElementById('searchInput').addEventListener('search', runNameSearch);
-document.getElementById('searchInput').addEventListener('compositionend', runNameSearch);
-document.getElementById('searchInput').addEventListener('change', runNameSearch);
-document.getElementById('searchInput').addEventListener('input', event => { displayLimit=50;renderLetters(event.target.value); });
+document.getElementById('searchByName').addEventListener('search', runNameSearch);
+document.getElementById('searchByName').addEventListener('compositionend', runNameSearch);
+document.getElementById('searchByName').addEventListener('change', runNameSearch);
+document.getElementById('searchByName').addEventListener('keyup', filterMessages);
 
 function openChat(id, name) {
   activeChatId = id;
