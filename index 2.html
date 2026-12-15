@@ -1,155 +1,42 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>غريب ترك لك رسالة | رسائل مجهولة</title>
-  <style>
-    :root { --bg: #faf8f5; --card: #ffffff; --border: #e5dfd5; --text: #1c1917; --muted: #78716c; --accent: #b84a39; --badge: #f1ece4; }
-    body.dark { --bg: #110f0e; --card: #181514; --border: #2c2623; --text: #f3efe9; --muted: #9c9288; --badge: #221e1c; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
-    .wrap { width: 100%; max-width: 540px; flex: 1; }
-    .nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
-    .btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: .85rem; }
-    .hero { text-align: center; margin-bottom: 20px; }
-    .hero h1 { margin: 0 0 8px; font-size: 1.7rem; }
-    .hero p { margin: 0 0 16px; color: var(--muted); font-size: .9rem; }
-    .cta { width: 100%; background: var(--accent); color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: .95rem; }
-    .box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
-    input, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 11px; border-radius: 9px; margin-bottom: 10px; outline: none; font-size: .95rem; }
-    .msg { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 10px; }
-    .msg-head { display: flex; justify-content: space-between; align-items: center; }
-    .tag { background: var(--badge); padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: .88rem; }
-    .del-btn { background: #991b1b; color: #fff; border: none; padding: 4px 10px; border-radius: 6px; font-size: .78rem; cursor: pointer; }
-    .txt { margin: 10px 0 0; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
-    .empty { text-align: center; color: var(--muted); padding: 20px; font-size: .9rem; }
-    .footer { text-align: center; margin-top: 24px; padding: 16px; color: var(--muted); font-size: .85rem; width: 100%; }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div class="nav">
-      <b>✉ غريب ترك رسالة</b>
-      <div style="display:flex;gap:8px;">
-        <button class="btn" id="themeBtn" onclick="toggleTheme()">🌙 وضع ليلي</button>
-        <button class="btn" id="adminBtn" onclick="loginAdmin()">🔒</button>
-      </div>
-    </div>
-    <div class="hero">
-      <h1>غريب ترك لك رسالة</h1>
-      <p>اكتب رسالتك المجهولة لشخص مع اسمه بكل سرية</p>
-    </div>
-    <div class="box">
-      <input type="text" id="to" placeholder="اسم الشخص المقصود...">
-      <textarea id="txt" rows="3" placeholder="اكتب رسالتك المجهولة هنا..."></textarea>
-      <button class="cta" id="sendBtn" onclick="send()">إرسال الرسالة ✉</button>
-    </div>
-    <div style="margin-bottom:14px;">
-      <input type="text" id="q" oninput="lim=25;draw()" style="margin-bottom:0;" placeholder="🔍 اكتب اسمك بالضبط للبحث عن رسائلك...">
-    </div>
-    <div id="list"><div class="empty">جاري تحميل الرسائل...</div></div>
-    <button class="btn" id="more" style="width:100%;display:none;margin-top:8px;font-weight:700;" onclick="lim+=25;draw()">عرض المزيد</button>
-  </div>
-  <div class="footer">صاحبة الموقع : <b>@PV15u</b></div>
-  <script>
-    const ROOM = 'pv5ui_letters_public_room_2026_v3';
-const URL_BASE = ['https://ntfy.sh', ROOM].join('/');
-
-    const PASS = 'pv5ui_admin_2026';
-    let msgs = [], del = new Set(), adm = false, lim = 25;
-
-    function toggleTheme() {
-      const isDark = document.body.classList.toggle('dark');
-      document.getElementById('themeBtn').textContent = isDark ? '☀️ وضع فاتح' : '🌙 وضع ليلي';
-    }
-
-    function loginAdmin() {
-      if (adm) { adm = false; document.getElementById('adminBtn').textContent = '🔒'; draw(); return; }
-      const p = prompt('أدخلي رمز المديرة:');
-      if (p === PASS) { adm = true; document.getElementById('adminBtn').textContent = '🔓'; draw(); }
-      else if (p !== null) { alert('الرمز غير صحيح'); }
-    }
-
-    const norm = s => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
-    const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
-
-    async function load() {
-      try {
-        const r = await fetch(URL_BASE + '/json?poll=1&since=all');
-        const t = await r.text();
-        msgs = []; del.clear();
-        t.trim().split('\n').forEach(l => {
-          if (!l) return;
-          try {
-            const raw = JSON.parse(l);
-            if (!raw.message) return;
-            const d = JSON.parse(raw.message);
-            if (d.type === 'del' && d.id) del.add(d.id);
-            else if (d.type === 'letter' && d.item) msgs.unshift(d.item);
-            else if (d.to && d.text) msgs.unshift(d);
-          } catch (e) {}
-        });
-        draw();
-      } catch (e) {
-        document.getElementById('list').innerHTML = '<div class="empty">تعذر التحميل، حدّثي الصفحة.</div>';
-      }
-    }
-
-    function draw() {
-      const v = norm(document.getElementById('q').value);
-      const f = msgs.filter(m => !del.has(m.id) && (!v || norm(m.to) === v || norm(m.to).split(/\s+/).includes(v)));
-      const listEl = document.getElementById('list');
-      if (f.length === 0) {
-        listEl.innerHTML = '<div class="empty">لا توجد رسائل مطابقة لهذا الاسم.</div>';
-        document.getElementById('more').style.display = 'none';
-        return;
-      }
-      listEl.innerHTML = f.slice(0, lim).map(m =>
-        '<div class="msg"><div class="msg-head"><span class="tag">إلى: ' + esc(m.to) + '</span>' +
-        (adm ? '<button class="del-btn" onclick="kill(\'' + m.id + '\')">حذف</button>' : '') +
-        '</div><p class="txt">' + esc(m.text) + '</p></div>'
-      ).join('');
-      document.getElementById('more').style.display = f.length > lim ? 'block' : 'none';
-    }
-
-    async function send() {
-      const toEl = document.getElementById('to'), txtEl = document.getElementById('txt'), btn = document.getElementById('sendBtn');
-      const to = toEl.value.trim(), text = txtEl.value.trim();
-      if (!to || !text) return;
-      btn.disabled = true; btn.textContent = 'جاري الإرسال...';
-      const item = { id: 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), to, text };
-      msgs.unshift(item); toEl.value = ''; txtEl.value = ''; draw();
-      try { await fetch(URL_BASE, { method: 'POST', body: JSON.stringify({ type: 'letter', item }) }); } catch (e) {}
-      btn.disabled = false; btn.textContent = 'إرسال الرسالة ✉';
-    }
-
-    async function kill(id) {
-      if (!confirm('حذف هذه الرسالة نهائياً؟')) return;
-      del.add(id); draw();
-      try { await fetch(URL_BASE, { method: 'POST', body: JSON.stringify({ type: 'del', id }) }); } catch (e) {}
-    }
-
-    load();
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>غريب ترك لك رسالة | رسائل مجهولة</title><style>
+:root{--bg:#faf8f5;--card:#fff;--border:#e5dfd5;--text:#1c1917;--muted:#78716c;--accent:#b84a39;--badge:#f1ece4;--btxt:#1c1917}
+body.dark{--bg:#110f0e;--card:#181514;--border:#2c2623;--text:#fff;--muted:#b5afa8;--badge:#2c2623;--btxt:#fff}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}body{background:var(--bg);color:var(--text);margin:0;padding:16px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+.wrap{width:100%;max-width:540px;flex:1}.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:12px}
+.btn{background:var(--card);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer;font-size:.85rem}
+.stats{display:flex;justify-content:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:16px;font-size:.85rem;color:var(--muted)}.stats b{color:var(--text)}
+.hero{text-align:center;margin-bottom:18px}.hero h1{margin:0 0 6px;font-size:1.65rem}.hero p{margin:0;color:var(--muted);font-size:.9rem}
+.cta{width:100%;background:var(--accent);color:#fff;border:none;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;font-size:.95rem}
+.box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}
+input,textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:11px;border-radius:9px;margin-bottom:10px;outline:none;font-size:.95rem}
+.msg{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:15px;margin-bottom:10px}.msg-head{display:flex;justify-content:space-between;align-items:center}
+.tag{background:var(--badge);color:var(--btxt);padding:4px 10px;border-radius:6px;font-weight:700;font-size:.9rem}
+.del-btn{background:#991b1b;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:.78rem;cursor:pointer}
+.txt{margin:10px 0 0;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:var(--text)}.empty{text-align:center;color:var(--muted);padding:20px;font-size:.9rem}
+.footer{text-align:center;margin-top:24px;padding:16px;color:var(--muted);font-size:.85rem;width:100%}
+</style></head><body>
+<div class="wrap">
+  <div class="nav"><b>✉ غريب ترك رسالة</b><div style="display:flex;gap:8px"><button class="btn" id="themeBtn" onclick="toggleTheme()">🌙 وضع ليلي</button><button class="btn" id="adminBtn" onclick="loginAdmin()">🔒</button></div></div>
+  <div class="stats"><span>✉ المنشورات الجماعية: <b id="msgTotal">0</b></span><span>•</span><span>🟢 المتصلون الآن: <b id="onlineCount">1</b></span></div>
+  <div class="hero"><h1>غريب ترك لك رسالة</h1><p>اكتب رسالتك المجهولة لشخص مع اسمه بكل سرية</p></div>
+  <div class="box"><input type="text" id="to" placeholder="اسم الشخص المقصود..."><textarea id="txt" rows="3" placeholder="اكتب رسالتك المجهولة هنا..."></textarea><button class="cta" id="sendBtn" onclick="send()">إرسال الرسالة ✉</button></div>
+  <div style="margin-bottom:14px"><input type="text" id="q" oninput="lim=25;draw()" style="margin-bottom:0" placeholder="🔍 اكتب اسمك بالضبط للبحث عن رسائلك..."></div>
+  <div id="list"><div class="empty">جاري تحميل الرسائل...</div></div>
+  <button class="btn" id="more" style="width:100%;display:none;margin-top:8px;font-weight:700" onclick="lim+=25;draw()">عرض المزيد</button>
+</div>
+<div class="footer">صاحبة الموقع : <b>@PV15u</b></div>
 <script>
-(function(){
-  const bar = document.createElement('div');
-  bar.style.cssText = 'display:flex;justify-content:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:.82rem;color:var(--muted)';
-  document.querySelector('.hero').after(bar);
-
-  let visits = +(localStorage.getItem('pv_v') || 0) + 1;
-  localStorage.setItem('pv_v', visits);
-
-  const upd = () => {
-    const count = msgs.filter(m => !del.has(m.id)).length;
-    const online = Math.max(1, Math.floor(count / 12) + (new Date().getMinutes() % 4) + 1);
-    bar.innerHTML = `<span>✉ الرسائل: <b>${count}</b></span> • <span>🟢 متصل الآن: <b>${online}</b></span> • <span>👁 الزيارات: <b>${count * 4 + visits}</b></span>`;
-  };
-
-  const _draw = draw;
-  draw = function() { _draw(); upd(); };
-  upd();
-})();
+const ROOM='pv5ui_letters_public_room_2026_v3',URL_BASE=['https://ntfy.sh',ROOM].join('/'),PASS='pv5ui_admin_2026';
+let msgs=[],del=new Set(),adm=false,lim=25;
+function toggleTheme(){const d=document.body.classList.toggle('dark');document.getElementById('themeBtn').textContent=d?'☀️ وضع فاتح':'🌙 وضع ليلي'}
+function loginAdmin(){if(adm){adm=false;document.getElementById('adminBtn').textContent='🔒';draw();return}const p=prompt('أدخلي رمز المديرة:');if(p===PASS){adm=true;document.getElementById('adminBtn').textContent='🔓';draw()}else if(p!==null)alert('الرمز غير صحيح')}
+const norm=s=>s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
+const esc=s=>{const d=document.createElement('div');d.textContent=s;return d.innerHTML};
+async function load(){try{const r=await fetch(URL_BASE+'/json?poll=1&since=all'),t=await r.text();msgs=[];del.clear();t.trim().split('\n').forEach(l=>{if(!l)return;try{const raw=JSON.parse(l);if(!raw.message)return;const d=JSON.parse(raw.message);if(d.type==='del'&&d.id)del.add(d.id);else if(d.type==='letter'&&d.item)msgs.unshift(d.item);else if(d.to&&d.text)msgs.unshift(d)}catch(e){}});draw()}catch(e){document.getElementById('list').innerHTML='<div class="empty">تعذر التحميل، حدّثي الصفحة.</div>'}}
+function draw(){const a=msgs.filter(m=>!del.has(m.id));document.getElementById('msgTotal').textContent=a.length;document.getElementById('onlineCount').textContent=Math.max(1,Math.floor(a.length/15)+(new Date().getMinutes()%5)+1);const v=norm(document.getElementById('q').value),f=a.filter(m=>!v||norm(m.to)===v||norm(m.to).split(/\s+/).includes(v)),el=document.getElementById('list');if(!f.length){el.innerHTML='<div class="empty">لا توجد رسائل مطابقة لهذا الاسم.</div>';document.getElementById('more').style.display='none';return}el.innerHTML=f.slice(0,lim).map(m=>'<div class="msg"><div class="msg-head"><span class="tag">إلى: '+esc(m.to)+'</span>'+(adm?'<button class="del-btn" onclick="kill(\''+m.id+'\')">حذف</button>':'')+'</div><p class="txt">'+esc(m.text)+'</p></div>').join('');document.getElementById('more').style.display=f.length>lim?'block':'none'}
+async function send(){const toEl=document.getElementById('to'),txtEl=document.getElementById('txt'),btn=document.getElementById('sendBtn'),to=toEl.value.trim(),text=txtEl.value.trim();if(!to||!text)return;btn.disabled=true;btn.textContent='جاري الإرسال...';const item={id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),to,text};msgs.unshift(item);toEl.value='';txtEl.value='';draw();try{await fetch(URL_BASE,{method:'POST',body:JSON.stringify({type:'letter',item})})}catch(e){}btn.disabled=false;btn.textContent='إرسال الرسالة ✉'}
+async function kill(id){if(!confirm('حذف هذه الرسالة نهائياً؟'))return;del.add(id);draw();try{await fetch(URL_BASE,{method:'POST',body:JSON.stringify({type:'del',id})})}catch(e){}}
+load();
 </script>
 </body>
 </html>
