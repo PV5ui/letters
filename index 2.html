@@ -799,37 +799,15 @@ setInterval(fetchLiveHistory, 10000);
 window.addEventListener('pageshow', fetchLiveHistory);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchLiveHistory(); });
 // Live updates are handled by EventSource; avoid repeated history downloads.
-
 </script>
-  <script>
-document.addEventListener("DOMContentLoaded", function() {
-  // إنشاء مربع البحث ووضعه في أعلى الصفحة تلقائياً
-  let searchBox = document.createElement("input");
-  searchBox.type = "text";
-  searchBox.id = "searchNameOnly";
-  searchBox.placeholder = "🔍 ابحث بالاسم فقط...";
-  searchBox.style.cssText = "width: 90%; max-width: 500px; display: block; margin: 15px auto; padding: 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box;";
-  
-  document.body.insertBefore(searchBox, document.body.firstChild);
-
-  // تفعيل الفلترة الفورية بالاسم فقط
-  searchBox.addEventListener("keyup", function() {
-    let input = searchBox.value.toLowerCase().trim();
-    let cards = document.querySelectorAll('.message-card, .msg, .card, .post, .message, div[class*="msg"], div[class*="card"]');
-
-    cards.forEach(function(card) {
-      let nameElement = card.querySelector('.sender, .name, .author, .username, h3, h4, strong, b, span');
-      let nameText = nameElement ? nameElement.innerText.toLowerCase() : "";
-
-      if (nameText.includes(input)) {
-        card.style.display = "";
-      } else {
-        card.style.display = "none";
-      }
-    });
+<script>
+document.getElementById("searchInput")?.addEventListener("input", function () {
+  const q = this.value.trim().toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+  document.querySelectorAll("#lettersList .letter-card").forEach(card => {
+    const name = (card.querySelector(".to-tag")?.textContent || "").replace("إلى:", "").trim().toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+    card.style.display = !q || name.includes(q) ? "" : "none";
   });
 });
 </script>
-
 </body>
 </html>
