@@ -435,6 +435,13 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
 #lettersList .public-reply-panel{display:block!important;width:100%;margin-top:10px;padding-top:9px;border-top:1px solid var(--border)}
 #lettersList .public-reply-toggle{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:38px;background:var(--surface);border:1px solid var(--accent);color:var(--text);border-radius:9px;font:inherit;font-size:.85rem;cursor:pointer;touch-action:manipulation}
 #lettersList .public-reply-area[hidden]{display:none!important}#lettersList .public-reply-area textarea{box-sizing:border-box;width:100%;margin-top:8px}
+
+#lettersList details.public-reply-panel{display:block!important;direction:rtl}
+#lettersList summary.public-reply-toggle{display:inline-flex!important;width:auto;min-width:68px;padding:7px 15px;border-radius:999px;list-style:none;font-weight:600}
+#lettersList summary.public-reply-toggle::-webkit-details-marker{display:none}
+#lettersList details:not([open])>.public-reply-area{display:none!important}
+#lettersList details[open]>.public-reply-area{display:block!important;margin-top:9px}
+#lettersList .public-reply-text{white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid var(--border);padding:8px 0;margin:0;font-size:.9rem}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -545,8 +552,25 @@ let dms = {};
 let activeChatId = null;
 let publicReplies = safeJSON('pv5ui_public_replies_v1',{});
 const openReplyIds = new Set();
-function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string')return false;const arr=publicReplies[id] ||= [];if(arr.some(x=>x.id===msg.id))return false;arr.push(msg);return true;}
-function makeReplyPanel(item){const id=String(item.id), panel=document.createElement('div'), toggle=document.createElement('button'), area=document.createElement('div');toggle.type='button';panel.className="public-reply-panel";toggle.className="public-reply-toggle";toggle.textContent='💬 رد على الرسالة ('+(publicReplies[id]?.length||0)+')';area.className="public-reply-area";area.hidden=!openReplyIds.has(id);toggle.onclick=()=>{area.hidden=!area.hidden;if(area.hidden)openReplyIds.delete(id);else openReplyIds.add(id);};for(const reply of publicReplies[id]||[]){if(containsBlockedWord(reply.text))continue;const p=document.createElement('p');p.className='letter-text';p.textContent=reply.text;area.append(p);}const form=document.createElement('form'), input=document.createElement('textarea'), send=document.createElement('button');input.className='textarea-field';input.placeholder='اكتب ردك...';input.rows=2;input.maxLength=1000;input.required=true;send.className='dm-trigger';send.type='submit';send.textContent='نشر الرد للجميع';form.append(input,send);form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;send.disabled=true;const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};try{if(await publishEvent({type:'reply',chatId:id,msg})){mergeReply(id,msg);saveLocal();renderLetters(document.getElementById('searchInput').value);}}finally{send.disabled=false;}};area.append(form);panel.append(toggle,area);return panel;}
+function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string' || containsBlockedWord(msg.text))return false;const arr=publicReplies[id] ||= [];if(arr.some(x=>x.id===msg.id))return false;arr.push(msg);return true;}
+const replyDrafts=new Map();
+function makeReplyPanel(item){
+ const id=String(item.id), panel=document.createElement('details');
+ panel.className='public-reply-panel';panel.open=openReplyIds.has(id);
+ const toggle=document.createElement('summary');toggle.className='public-reply-toggle';
+ const replies=(publicReplies[id]||[]).filter(reply=>!containsBlockedWord(reply.text));
+ toggle.textContent='رد '+(replies.length?'('+replies.length+') ':'')+'⌄';
+ panel.append(toggle);panel.addEventListener('toggle',()=>{if(panel.open)openReplyIds.add(id);else openReplyIds.delete(id);});
+ const area=document.createElement('div');area.className='public-reply-area';
+ for(const reply of replies){const p=document.createElement('p');p.className='public-reply-text';p.textContent=reply.text;area.append(p);}
+ const form=document.createElement('form'),input=document.createElement('textarea'),send=document.createElement('button');
+ input.className='textarea-field';input.placeholder='اكتب ردك هنا...';input.rows=2;input.maxLength=1000;input.required=true;input.value=replyDrafts.get(id)||'';
+ input.addEventListener('input',()=>replyDrafts.set(id,input.value));
+ send.className='dm-trigger';send.type='submit';send.textContent='إرسال الرد';
+ form.append(input,send);
+ form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;if(containsBlockedWord(text)){showToast('هذه الكلمة ممنوعة في الموقع');return;}send.disabled=true;const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};try{if(await publishEvent({type:'reply',chatId:id,msg})){mergeReply(id,msg);replyDrafts.delete(id);openReplyIds.add(id);saveLocal();renderLetters();showToast('تم نشر الرد للجميع');}}finally{send.disabled=false;}};
+ area.append(form);panel.append(area);return panel;
+}
 
 let myUid = safeGet('pv5ui_uid');
 if (!myUid) {
