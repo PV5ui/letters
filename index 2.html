@@ -180,6 +180,111 @@ load();
   setTimeout(restoreNow, 400);
 })();
 </script>
+<!-- بداية: ربط قاعدة بيانات Firebase المقفلة للأبد + عداد 70,000 + اليوم والساعة -->
+<style>
+  .exact-time-pill {
+    font-size: 0.78rem;
+    color: var(--muted, #756b60);
+    background: var(--badge-bg, #e7e3db);
+    border: 1px solid var(--border, #d8d2c7);
+    padding: 3px 10px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+  }
+</style>
+
+<script>
+(function() {
+  const FIREBASE_URL = 'https://' + 'letters2026-d3ea0-default-rtdb' + '.firebaseio.com';
+
+  function formatSaudiTime(ts) {
+    const d = new Date(ts || Date.now());
+    const day = d.toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'short' });
+    const time = d.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', hour12: true });
+    return `🗓️ ${day} • 🕒 ${time}`;
+  }
+
+  async function loadFromFirebase() {
+    if (typeof letters === 'undefined') return;
+    try {
+      const res = await fetch(FIREBASE_URL + '/letters.json');
+      const data = await res.json();
+      if (!data) return;
+
+      const seen = new Set(letters.map(x => String(x.id)));
+      let added = false;
+
+      Object.values(data).forEach(item => {
+        if (item && item.id && item.text && !seen.has(String(item.id))) {
+          letters.push(item);
+          seen.add(String(item.id));
+          added = true;
+        }
+      });
+
+      if (added) {
+        letters.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        if (typeof saveLocal === 'function') saveLocal();
+        if (typeof renderLetters === 'function') renderLetters();
+      }
+    } catch (e) {}
+  }
+
+  const form = document.getElementById('letterForm');
+  if (form) {
+    form.addEventListener('submit', () => {
+      setTimeout(async () => {
+        if (typeof letters === 'undefined' || !letters[0]) return;
+        const item = letters[0];
+        if (!item.ts) item.ts = Date.now();
+        try {
+          await fetch(FIREBASE_URL + '/letters/' + item.id + '.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(item)
+          });
+        } catch (e) {}
+      }, 200);
+    });
+  }
+
+  function updateUI() {
+    if (typeof letters === 'undefined') return;
+    const total = (70000 + letters.length).toLocaleString('en-US');
+
+    document.querySelectorAll('.live-stats b').forEach((b, i) => {
+      if (i === 0) b.textContent = total;
+    });
+    const banner = document.getElementById('tenKCounter');
+    if (banner) banner.innerHTML = `✉️ إجمالي الرسائل المنشورة: <span>${total}</span> رسالة`;
+
+    document.querySelectorAll('.letter-card').forEach((card, idx) => {
+      const it = letters[idx];
+      if (!it) return;
+      const head = card.querySelector('.letter-header');
+      if (head) {
+        head.querySelectorAll('button').forEach(b => b.remove());
+        if (!head.querySelector('.exact-time-pill')) {
+          head.querySelectorAll('span:not(.to-tag)').forEach(s => s.style.display = 'none');
+          const rawTs = it.ts || Number(String(it.id || '').replace(/\D/g, '').slice(0, 13)) || Date.now();
+          const pill = document.createElement('span');
+          pill.className = 'exact-time-pill';
+          pill.textContent = formatSaudiTime(rawTs);
+          head.appendChild(pill);
+        }
+      }
+    });
+  }
+
+  loadFromFirebase();
+  setInterval(loadFromFirebase, 6000);
+  setInterval(updateUI, 1000);
+})();
+</script>
+<!-- نهاية: ربط قاعدة بيانات Firebase المقفلة للأبد -->
 
 </body>
 </html>
