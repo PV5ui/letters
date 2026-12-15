@@ -452,7 +452,7 @@ body {
 
   <div id="allSection">
     <div class="search-bar" id="searchBar">
-      <form id="nameSearchForm" role="search" style="margin:0"><input type="search" id="searchByName" oninput="filterMessages()" name="q" enterkeyhint="search" inputmode="search" class="input-field" style="margin-bottom:0;width:100%" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."></form>
+      <form id="nameSearchForm" role="search" style="margin:0"><input type="search" id="searchByName" name="q" enterkeyhint="search" inputmode="search" class="input-field" style="margin-bottom:0;width:100%" autocomplete="off" placeholder="🔍 ابحث باسمك الأول..."></form>
     </div>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
@@ -551,6 +551,7 @@ function updateCounts() {
 
 let displayLimit = 50;
 let historyBusy = false;
+const knownLetterIds = new Set();
 let historyReady = false;
 let historyFailed = false;
 function renderLetters(filter = '') {
@@ -579,7 +580,7 @@ function renderLetters(filter = '') {
     to.textContent = 'إلى: ' + (item.to || 'مجهول');
     const time = document.createElement('span');
     time.textContent = item.sample || /^s[1-8]$/.test(String(item.id)) ? 'رسالة نموذجية' : (item.time || 'الآن');
-    head.append(to, time);
+    head.appendChild(to); head.appendChild(time);
     const body = document.createElement('p');
     body.className = 'letter-text';
     body.textContent = item.text || '';
@@ -588,7 +589,7 @@ function renderLetters(filter = '') {
     chat.type = 'button';
     chat.textContent = '💬 تواصل خاص مع صاحب الرسالة';
     chat.addEventListener('click', () => openChat(String(item.id), item.to || 'مجهول'));
-    card.append(head, body); 
+    card.appendChild(head); card.appendChild(body); 
     list.appendChild(card);
   });
   if (visible.length > displayLimit) { const more = document.createElement('button'); more.className = 'dm-trigger'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 50; renderLetters(filter); }; list.appendChild(more); }
@@ -611,8 +612,10 @@ async function publishEvent(payload) {
 
 function mergeLetter(item) {
   if (!item || !item.id || !item.text || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
-  if (letters.some(existing => String(existing.id) === String(item.id))) return false;
-  letters.unshift(item);
+  const id = String(item.id);
+  if (knownLetterIds.has(id)) return false;
+  knownLetterIds.add(id);
+  letters.push(item);
   return true;
 }
 function mergeDm(chatId, msg) {
@@ -629,7 +632,7 @@ async function fetchLiveHistory() {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timeout = setTimeout(() => { if(controller) controller.abort(); }, 8000);
   try {
-    const response = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all', {cache: 'no-store', signal: controller ? controller.signal : undefined});
+    const response = await fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all&_=' + Date.now(), {cache: 'no-store', signal: controller ? controller.signal : undefined});
     if (!response.ok) throw new Error('History unavailable');
     const raw = await response.text();
     let changed = false;
@@ -670,7 +673,7 @@ function listenStream() {
         }
       } catch (_) {}
     };
-    stream.onerror = () => { fetchLiveHistory(); };
+    stream.onerror = () => { stream.close(); };
   } catch (_) {}
 }
 
@@ -704,7 +707,7 @@ document.getElementById('nameSearchForm').addEventListener('submit', event => { 
 document.getElementById('searchByName').addEventListener('search', runNameSearch);
 document.getElementById('searchByName').addEventListener('compositionend', runNameSearch);
 document.getElementById('searchByName').addEventListener('change', runNameSearch);
-document.getElementById('searchByName').addEventListener('keyup', filterMessages);
+document.getElementById('searchByName').addEventListener('input', filterMessages);
 
 function openChat(id, name) {
   activeChatId = id;
@@ -778,7 +781,7 @@ renderLetters();
 fetchLiveHistory();
 listenStream();
 window.addEventListener('online', fetchLiveHistory);
-setInterval(fetchLiveHistory, 15000);
+setInterval(fetchLiveHistory, 10000);
 window.addEventListener('pageshow', fetchLiveHistory);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchLiveHistory(); });
 // Live updates are handled by EventSource; avoid repeated history downloads.
