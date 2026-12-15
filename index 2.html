@@ -420,6 +420,17 @@ body.light #lettersList .letter-card{background:#fffcf5;border-color:#eae2d5}
 #lettersList>.load-more{flex-basis:100%}
 #composeBox{scroll-margin-top:80px}
 button[data-action]{touch-action:manipulation;pointer-events:auto}
+
+.name-search{padding:14px 12px;background:var(--surface);border:1px solid var(--border);border-radius:15px;margin:0 0 15px}
+.name-search-title{display:block;font-weight:700;font-size:.95rem;color:var(--text);margin-bottom:10px}
+.name-search-row{display:flex;align-items:center;gap:8px;padding:5px 9px;background:var(--bg);border:1px solid var(--border);border-radius:11px;color:var(--muted)}
+.name-search-row:focus-within{border-color:var(--accent)}
+.name-search-row svg{flex:none}
+.name-search-row input{width:0;min-width:0;flex:1;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:16px;padding:8px 0}
+.name-search-submit{background:var(--accent);border:0;color:white;font:inherit;font-size:.86rem;font-weight:600;border-radius:8px;padding:9px 13px;cursor:pointer}
+#clearNameSearch{border:0;background:transparent;color:var(--muted);font-size:22px;padding:0 4px;cursor:pointer}
+#clearNameSearch[hidden]{display:none!important}
+#searchStatus{display:block;color:var(--muted);font-size:.78rem;margin-top:7px}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -469,10 +480,15 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
   </section>
 
   <div id="allSection">
-    <form id="nameSearchForm" role="search" class="search-bar">
-      <label for="searchInput" class="field-label">ابحث عن اسمك</label>
-      <div style="display:flex;gap:8px"><input id="searchInput" type="search" class="input-field" style="flex:1;min-width:0;margin:0;font-size:16px" placeholder="اكتب اسمك الأول..." autocomplete="off" enterkeyhint="search"><button class="primary-cta" type="submit" style="padding:10px 14px">بحث</button></div>
-      <small id="searchStatus" role="status" style="display:block;color:var(--muted);margin-top:6px"></small>
+    <form id="nameSearchForm" role="search" class="search-bar name-search">
+      <label for="searchInput" class="name-search-title">ابحث عن اسمك</label>
+      <div class="name-search-row">
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+        <input id="searchInput" type="text" inputmode="search" placeholder="اكتب اسمك الأول..." autocomplete="off" enterkeyhint="search" autocorrect="off" spellcheck="false">
+        <button type="button" id="clearNameSearch" aria-label="مسح البحث" hidden>×</button>
+        <button class="name-search-submit" type="submit">بحث</button>
+      </div>
+      <small id="searchStatus" role="status" aria-live="polite"></small>
     </form>
     <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
   </div>
@@ -575,6 +591,9 @@ function updateCounts() {
 let displayLimit = 50;
 let historyBusy = false;
 const knownLetterIds = new Set();
+const seenContent = new Set();
+function contentKey(item){return JSON.stringify([String(item.to||"").normalize("NFC").trim().replace(/\s+/g," "),String(item.text||"").normalize("NFC").trim().replace(/\s+/g," ")]);}
+let pendingSubmission=null;
 let historyReady = false;
 let historyFailed = false;
 const expandedLetters = new Set();
@@ -582,6 +601,7 @@ function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const normalize = value => String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
   const query=normalize(document.getElementById('searchInput').value);
+  document.getElementById('clearNameSearch').hidden=!query;
   const matched = letters.filter(item=>!query||normalize(item.to).includes(query)||normalize(item.to).replace(/\s/g,'').includes(query.replace(/\s/g,''))).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
   const limit = query?matched.length:displayLimit;
   document.getElementById('searchStatus').textContent=query?('النتائج: '+matched.length+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
@@ -666,6 +686,9 @@ function mergeLetter(item) {
   const id = String(item.id);
   if (knownLetterIds.has(id)) return false;
   knownLetterIds.add(id);
+  const key=contentKey(item);
+  if(seenContent.has(key))return false;
+  seenContent.add(key);
   letters.push(item);
   return true;
 }
@@ -742,10 +765,10 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   const to = document.getElementById('toInput').value.trim();
   const text = document.getElementById('textInput').value.trim();
   if (!to || !text) {showToast('اكتب الاسم والرسالة أولًا');return;}
-  const item = {
-    id: 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-    to, text, time: 'الآن', ts: Date.now()
-  };
+  const key=contentKey({to,text});
+  if(seenContent.has(key)){showToast('هذه الرسالة منشورة بالفعل');return;}
+  if(!pendingSubmission||pendingSubmission.key!==key){pendingSubmission={key,item:{id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),to,text,time:'الآن',ts:Date.now()}};}
+  const item=pendingSubmission.item;
   const submit=this.querySelector('[type=submit]');
   if(submit.disabled)return;
   submit.disabled=true;
@@ -753,6 +776,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   let published=false;
   try { published=await publishEvent({ type:'letter',item }); } finally {submit.disabled=false;submit.textContent=originalLabel;}
   if (!published) return;
+  pendingSubmission=null;
   mergeLetter(item);
   saveLocal();
   renderLetters();
@@ -763,6 +787,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
 
 const searchField=document.getElementById('searchInput');
 searchField.addEventListener('input',()=>{displayLimit=50;renderLetters();});
+document.getElementById('clearNameSearch').addEventListener('click',()=>{searchField.value='';displayLimit=50;renderLetters();searchField.focus();});
 searchField.addEventListener('compositionend',()=>renderLetters());
 searchField.addEventListener('change',()=>renderLetters());
 searchField.addEventListener('search',()=>renderLetters());
