@@ -655,8 +655,9 @@ let indexedLetters=[];
 let exactNameIndex=new Map();
 function getSearchIndex(){
  if(indexedVersion===searchVersion)return indexedLetters;
- const used=new Set();
- indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=duplicateTextKey(item.text);if(rejectedName(item.to)||rejectedText(item.text)||used.has(key))return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
+ const used=new Set(),bags=new Map();
+ for(const item of letters){if(rejectedText(item.text)||rejectedName(item.to))continue;const bag=shuffledKey(item.text);if(!bag)continue;const variants=bags.get(bag)||new Set();variants.add(duplicateTextKey(item.text));bags.set(bag,variants);}
+ indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=duplicateTextKey(item.text);if(rejectedName(item.to)||rejectedText(item.text)||used.has(key)||(bags.get(shuffledKey(item.text))?.size||0)>1)return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
  exactNameIndex=new Map();for(const row of indexedLetters){const bucket=exactNameIndex.get(row.name);if(bucket)bucket.push(row);else exactNameIndex.set(row.name,[row]);}
  indexedVersion=searchVersion;return indexedLetters;
 }
@@ -913,7 +914,28 @@ function latestShuffledSpam(value){
  }
  return false;
 }
-function rejectedText(value){return latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function wordBag(value){
+ return (String(value??'').normalize('NFKC').match(/[\p{L}\p{M}\p{Cf}\p{N}]+/gu)||[]).map(spamSignature).filter(Boolean);
+}
+function shuffledKey(value){const words=wordBag(value);return words.length>=5?words.sort().join('|'):'';}
+function currentSpamBatch(value){
+ const w=wordBag(value),u=new Set(w);
+ const samples=[
+ 'يا تقتنع واااضح كل بطل شي خبثك مراهقة وع تبيه الشايب ان بتاخذه مو الاربعينيين انضج واتمنى',
+ 'لسعاده كل يانجووود أتمنى انتي لك يارب واشتقت سعاده اشوفك يوميا نجوووود خير ومسره وصديقاتك وياعساني اشوفك من',
+ 'كافي سويتيه بنفسك بطلي اللي',
+ 'cute u i You’re like',
+ 'ايلايبو شيداااا ديدا',
+ 'طيب عليك شخص اقدر ليت الله كنت لكن مع اسفة ي تحسين معقد اشوفك اني وجميل يفرج اساعدك باكتئاب انا كل شيء يا انك ب',
+ 'يحرمني منك ولا يخليك الله لي'];
+ for(const sample of samples){
+ const p=wordBag(sample),s=new Set(p),hits=[...u].filter(x=>s.has(x)).length;
+ if(p.length<=7){if(shuffledKey(value)&&shuffledKey(value)===shuffledKey(sample))return true;if(w.length===p.length&&[...w].sort().join('|')===[...p].sort().join('|'))return true;}
+ else if(hits>=Math.ceil(s.size*.72)&&hits/Math.max(1,u.size)>=.7)return true;
+ }
+ return false;
+}
+function rejectedText(value){return currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
@@ -1089,6 +1111,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   const text = document.getElementById('textInput').value.trim();
   if (!to || !text) {showToast('اكتب الاسم والرسالة أولًا');return;}
   if(rejectedName(to)||rejectedText(text)){showToast('الرسالة غير مسموحة');return;}
+  if(shuffledKey(text)&&letters.some(x=>shuffledKey(x.text)===shuffledKey(text)&&duplicateTextKey(x.text)!==duplicateTextKey(text))){showToast('النص مكرر بترتيب مختلف');return;}
   if(hasDuplicateLetter(text,pendingSubmission?.item?.id)){showToast('هذه الرسالة منشورة مسبقًا');return;}
   const key=contentKey({to,text});
   // Separate intentional submissions from retransmission of the same ID.
