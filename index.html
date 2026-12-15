@@ -1142,7 +1142,7 @@ setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},1
  function start(){if(ready&&allowed){try{player.playVideo();}catch(e){}}}
  button.addEventListener('click',()=>{if(!ready){allowed=true;return;}if(player.getPlayerState()===1){allowed=false;player.pauseVideo();state(false);}else{allowed=true;start();}});
  function firstInteraction(){if(allowed&&ready&&player.getPlayerState()!==1)start();}
- document.addEventListener('pointerdown',event=>{if(!button.contains(event.target))firstInteraction();},{once:true});
+ document.addEventListener('click',event=>{if(event.target.closest('[data-action="compose"]')){if(allowed)firstInteraction();}else if(!button.contains(event.target))firstInteraction();});
  window.onYouTubeIframeAPIReady=function(){player=new YT.Player('musicFallback',{width:'100%',height:'203',videoId:'hxq7G1SDrRU',playerVars:{autoplay:1,loop:1,playlist:'hxq7G1SDrRU',playsinline:1,controls:1,rel:0,origin:location.origin},events:{onReady:()=>{ready=true;start();},onStateChange:e=>{state(e.data===1);if(e.data===1)hint.textContent='♫ الموسيقى تعمل الآن';},onError:()=>{hint.textContent='تعذر تشغيل الأغنية هنا';}}});};
  const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.async=true;document.head.appendChild(tag);
  window.addEventListener('pagehide',()=>{if(ready)player.pauseVideo();});
