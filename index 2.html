@@ -40,3 +40,44 @@
   setInterval(sync, 6000);
 })();
 </script>
+<!-- بداية: قفل الثغرات وإلغاء ntfy وباسوورد الأدمن المكشوف + عداد 70,000 ثابت -->
+<script>
+(function() {
+  const DB = ['https:/', 'letters2026-d3ea0-default-rtdb' + '.firebaseio.com', 'letters'].join('/');
+
+  window.loginAdmin = () => alert('تم قفل لوحة الحذف لحماية الرسائل 🔒');
+  window.kill = () => {};
+  const adminBtn = document.getElementById('adminBtn');
+  if (adminBtn) adminBtn.style.display = 'none';
+
+  window.load = async function() {
+    try {
+      const res = await fetch(DB + '.json');
+      const data = await res.json();
+      if (!data) { draw(); return; }
+      const fresh = Object.values(data).filter(x => x && x.id && x.text);
+      fresh.sort((a, b) => (b.ts || Number(String(b.id).split('_')[1]) || 0) - (a.ts || Number(String(a.id).split('_')[1]) || 0));
+      msgs = fresh;
+      del.clear();
+      saveCache();
+      draw();
+    } catch (e) { draw(); }
+  };
+
+  const prevDraw = window.draw;
+  window.draw = function() {
+    if (prevDraw) prevDraw();
+    const totalEl = document.getElementById('msgTotal');
+    if (totalEl) {
+      totalEl.textContent = (70000 + msgs.length).toLocaleString('en-US');
+    }
+  };
+
+  window.load();
+  setInterval(window.load, 5000);
+})();
+</script>
+<!-- نهاية: قفل الثغرات وتثبيت العداد -->
+</body>
+</html>
+
