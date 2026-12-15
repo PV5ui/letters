@@ -410,7 +410,7 @@ body {
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ غريب ترك رسالة</span>
-    <span class="live-stats"><b id="msgCount">8</b> مرّت • <span style="color:#4ade80">●</span> مباشر للجميع</span>
+    <span class="live-stats"><b id="msgCount">70,000</b> مرّت • <span style="color:#4ade80">●</span> مباشر للجميع</span>
   </div>
   <div class="nav-left">
     <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="تبديل المظهر">☾</button>
@@ -419,7 +419,7 @@ body {
 </header>
 
 <div class="tabs-bar">
-  <button class="tab-pill active" id="tabAll" onclick="switchTab('all')">الرسائل (<span id="tabAllCount">8</span>)</button>
+  <button class="tab-pill active" id="tabAll" onclick="switchTab('all')">الرسائل (<span id="tabAllCount">70,000</span>)</button>
   <button class="tab-pill" id="tabDm" onclick="switchTab('dm')">الخاص (<span id="tabDmCount">0</span>)</button>
 </div>
 
@@ -484,6 +484,9 @@ body {
 
 <script>
 
+function safeGet(k){try{return window.localStorage.getItem(k)}catch(e){return null}}
+function safeSet(k,v){try{window.localStorage.setItem(k,v)}catch(e){}}
+function safeJSON(k,fallback){try{return JSON.parse(safeGet(k)) || fallback}catch(e){return fallback}}
 const TOPIC = 'pv5ui_letters_public_room_2026_v3';
 const STORAGE_KEY = 'pv5ui_letters_cache_v3';
 const DM_KEY = 'pv5ui_dms_cache_v3';
@@ -504,20 +507,21 @@ const archiveNames = 'محمد عبدالله أحمد خالد فيصل فهد 
 const archiveStarts = ['ودي أقول لك شي من زمان','مدري كيف أبدأ الكلام','تذكرتك اليوم','فيه كلام بخاطري','من فترة وأنا أفكر فيك','يمكن ما تدري','ما توقعت أكتب لك هنا','أحيان أحس إني لازم أقول لك','من زمان ودي أرسل لك','كنت متردد أكتب','جيت على بالي فجأة','ما أعرف إذا بتقرأ هالكلام','كل مرة أحاول أكتب وأتراجع','يمكن هذي فرصتي أقول اللي بخاطري'];
 const archiveMiddles = ['وجودك كان يفرق معي كثير','أشتاق للأيام اللي كنا نسولف فيها','أتمنى تكون بخير وين ما كنت','ما نسيت المواقف الحلوة بيننا','كنت أتمنى إن الأمور تصير بشكل ثاني','لك معزة ما تغيرت مع الوقت','أحيان أتمنى ترجع الأيام القديمة','ما زلت أذكر كلامك يوم احتجته','ودي نتصالح وننسى اللي صار','أحب الناس اللي مثلك','غيابك خلاني أقدر وجودك','كنت أتمنى أعتذر لك من بدري','ما توقعت إن المسافة بتطول كذا','أتمنى تحقق كل اللي تتمناه','أحس فيه أشياء ما قلناها لبعض','شكرا على كل موقف حلو','كان ودي تعرف قد إيش أثرت فيني','بعض الذكريات للحين تضحكني','أتمنى ما يكون بخاطرك شي مني','ما أبي منك شي غير إنك تكون بخير','ودي أسمع أخبارك','ما قدرت أنسى طيبتك','أحيانا السكوت أصعب من الكلام','كل شي تغير بس الذكرى باقية','أتمنى تجمعنا الأيام على خير'];
 const archiveEnds = ['الله يسعدك','بس حبيت أقولها','هذا كل اللي بخاطري','أتمنى توصلك الرسالة','دير بالك على نفسك'];
-const archiveLetters = Array.from({length:70000}, (_, i) => { const n=i%40, x=Math.floor(i/40), a=x%14, m=Math.floor(x/14)%25, e=Math.floor(x/350)%5; return {id:'archive_'+i,to:archiveNames[n],text:archiveStarts[a]+' '+archiveMiddles[m]+' '+archiveEnds[e],sample:true,time:'أرشيف نموذجي'}; });
+const archiveCount = 70000;
+function archiveLetter(i) { const n=i%40, x=Math.floor(i/40), a=x%14, m=Math.floor(x/14)%25, e=Math.floor(x/350)%5; return {id:'archive_'+i,to:archiveNames[n],text:archiveStarts[a]+' '+archiveMiddles[m]+' '+archiveEnds[e],sample:true,time:'أرشيف نموذجي'}; }
 
 let letters = [];
-let dms = JSON.parse(localStorage.getItem(DM_KEY) || '{}');
+let dms = safeJSON(DM_KEY,{});
 let activeChatId = null;
-let myUid = localStorage.getItem('pv5ui_uid');
+let myUid = safeGet('pv5ui_uid');
 if (!myUid) {
   myUid = 'u_' + Math.random().toString(36).slice(2, 10);
-  localStorage.setItem('pv5ui_uid', myUid);
+  safeSet('pv5ui_uid', myUid);
 }
 
 function saveLocal() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(letters));
-  localStorage.setItem(DM_KEY, JSON.stringify(dms));
+  safeSet(STORAGE_KEY, JSON.stringify(letters));
+  safeSet(DM_KEY, JSON.stringify(dms));
 }
 
 function escapeHtml(value) {
@@ -554,9 +558,9 @@ function switchTab(tab) {
   if (tab === 'dm') renderDmList();
 }
 function updateCounts() {
-  const total = (archiveLetters.length + letters.filter(item => !item.sample && !/^s[1-8]$/.test(String(item.id))).length).toLocaleString('en-US');
+  const total = (archiveCount + letters.filter(item => !item.sample && !/^s[1-8]$/.test(String(item.id))).length).toLocaleString('en-US');
   document.getElementById('msgCount').textContent = total;
-  document.getElementById('tabAllCount').textContent = (letters.length + archiveLetters.length).toLocaleString('en-US');
+  document.getElementById('tabAllCount').textContent = (letters.length + archiveCount).toLocaleString('en-US');
   document.getElementById('tabDmCount').textContent =
     Object.keys(dms).filter(key => dms[key]?.length).length.toLocaleString('en-US');
 }
@@ -565,11 +569,9 @@ let displayLimit = 50;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query = filter.trim().toLocaleLowerCase();
-  const allLetters = letters.concat(archiveLetters);
-  const visible = query
-    ? allLetters.filter(item => (item.to || '').toLocaleLowerCase().includes(query) ||
-        (item.text || '').toLocaleLowerCase().includes(query))
-    : allLetters;
+  const matches = item => !query || (item.to || '').toLocaleLowerCase().includes(query) || (item.text || '').toLocaleLowerCase().includes(query);
+  const visible = letters.filter(matches).slice(0,displayLimit+1);
+  for(let i=0;i<archiveCount && visible.length<=displayLimit;i++){const item=archiveLetter(i);if(matches(item))visible.push(item);}
   updateCounts();
   list.replaceChildren();
   if (!visible.length) {
@@ -737,7 +739,7 @@ async function sendDm() {
   const msg = {
     id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
     uid: myUid,
-    alias: localStorage.getItem('pv5ui_alias') || 'مجهول',
+    alias: safeGet('pv5ui_alias') || 'مجهول',
     text,
     toUid: activeChatId
   };
@@ -782,9 +784,9 @@ document.getElementById('dmInput').addEventListener('keydown', event => {
   if (event.key === 'Enter') sendDm();
 });
 
-const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+const cached = safeJSON(STORAGE_KEY,[]);
 if (Array.isArray(cached)) cached.forEach(mergeLetter);
-for (const key of ['pv_m','pv_m4']) { try { const old = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(old)) old.forEach(item => { if (item && item.id && item.to && item.text && !item.deleted) mergeLetter(item); }); } catch (_) {} }
+for (const key of ['pv_m','pv_m4']) { try { const old = JSON.parse(safeGet(key) || '[]'); if (Array.isArray(old)) old.forEach(item => { if (item && item.id && item.to && item.text && !item.deleted) mergeLetter(item); }); } catch (_) {} }
 // The new sample archive replaces the eight initial examples.
 renderLetters();
 setTimeout(() => { fetchLiveHistory(); listenStream(); }, 0);
