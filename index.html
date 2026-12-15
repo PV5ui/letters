@@ -447,7 +447,7 @@ button[data-action]{touch-action:manipulation;pointer-events:auto}
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ غريب ترك رسالة</span>
-    <span class="live-stats"><b id="msgCount">…</b> رسالة منذ البداية (الموثّقة) • <b id="onlineCount">…</b> زائر تراكمي مسجّل</span>
+    <span class="live-stats"><b id="msgCount">…</b> رسالة منذ البداية (الموثّقة) • <span id="onlineWrap" hidden><b id="onlineCount"></b> جلسة متصلة الآن • </span>مليون مشاهدة للتغريدة (بحسب صاحبة الموقع)</span>
 
   </div>
   <div class="nav-left">
@@ -1010,29 +1010,25 @@ setInterval(()=>{if(!document.hidden)fetchLiveHistory();},120000);
 window.addEventListener('pageshow', event=>{if(event.persisted){fetchLiveHistory();recoverOldLetters();}});
 document.addEventListener('visibilitychange', () => { if(!document.hidden){if(historyFailed)fetchLiveHistory();if(archiveRetryNeeded)recoverOldLetters();} });
 setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},120000);
-// Cumulative distinct browser visitors; no names, IP addresses or message content stored.
-(async function startVisitorCounter(){
- const out=document.getElementById('onlineCount');
+// Display only confirmed active sessions.
+(async function startPresence(){
+ const out=document.getElementById('onlineCount'), wrap=document.getElementById('onlineWrap');
+ const hide=()=>{wrap.hidden=true;};
  try{
-  const [{initializeApp},{getDatabase,ref,onValue,set}]=await Promise.all([
+  const [{initializeApp},{getDatabase,ref,push,onValue,onDisconnect,set,serverTimestamp}]=await Promise.all([
    import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
    import('https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js')
   ]);
-  const app=initializeApp({databaseURL:'https://letters2026-d3ea0-default-rtdb.firebaseio.com'},'letters-visitors');
-  const db=getDatabase(app);
-  const root=ref(db,'unique_visitors_v1');
-  const visitorId=String(myUid).replace(/[^a-zA-Z0-9_-]/g,'');
-  if(!visitorId)throw Error('Missing browser identifier');
+  const app=initializeApp({databaseURL:'https://letters2026-d3ea0-default-rtdb.firebaseio.com'},'letters-presence');
+  const db=getDatabase(app), root=ref(db,'presence_v1'), session=push(root);
   let registered=false, latest=null;
-  function update(){if(registered&&latest)out.textContent=latest.numChildren().toLocaleString('en-US');}
-  onValue(root,snapshot=>{latest=snapshot;update();},()=>{out.textContent='غير متاح';});
+  function update(){if(registered&&latest){out.textContent=String(latest.numChildren());wrap.hidden=false;}else hide();}
+  onValue(root,snapshot=>{latest=snapshot;update();},()=>{latest=null;hide();});
   onValue(ref(db,'.info/connected'),async snapshot=>{
-   if(snapshot.val()!==true)return;
-   try{await set(ref(db,'unique_visitors_v1/'+visitorId),true);registered=true;update();}
-   catch(e){out.textContent='غير متاح';}
-  });
-  setTimeout(()=>{if(!registered||!latest)out.textContent='غير متاح';},10000);
- }catch(e){out.textContent='غير متاح';}
+   registered=false;hide();if(snapshot.val()!==true)return;
+   try{await onDisconnect(session).remove();await set(session,{connectedAt:serverTimestamp()});registered=true;update();}catch(e){hide();}
+  },hide);
+ }catch(e){hide();}
 })();
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
