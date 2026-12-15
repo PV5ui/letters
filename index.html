@@ -418,7 +418,9 @@ body.light #lettersList .letter-card{background:#fffcf5;border-color:#eae2d5}
 #lettersList>.empty-state{width:100%}
 #lettersList:has(>.load-more){flex-wrap:wrap}
 #lettersList>.load-more{flex-basis:100%}
-#searchInput{font-size:16px}
+#searchInput{font-size:16px;touch-action:manipulation}
+#composeBox{scroll-margin-top:80px}
+button[data-action],#searchButton{touch-action:manipulation;pointer-events:auto}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -434,8 +436,8 @@ body.light #lettersList .letter-card{background:#fffcf5;border-color:#eae2d5}
     <span class="live-stats"><b id="msgCount">0</b> مرّت • <span style="color:#4ade80">●</span> مباشر للجميع</span>
   </div>
   <div class="nav-left">
-    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="تبديل المظهر">☾</button>
-    <button class="write-nav-btn" onclick="openCompose()">اترك رسالة</button>
+    <button class="icon-btn" id="themeBtn" type="button" data-action="theme" title="تبديل المظهر">☾</button>
+    <button class="write-nav-btn" type="button" data-action="compose">اترك رسالة</button>
   </div>
 </header>
 
@@ -451,7 +453,7 @@ body.light #lettersList .letter-card{background:#fffcf5;border-color:#eae2d5}
     </svg>
     <h1 class="hero-title">غريب ترك لك <span class="underline-word">رسالة</span></h1>
     <p class="hero-sub">لكل شخص كلام ما قدر يقوله • اترك رسالة باسم الشخص اللي في بالك</p>
-    <button class="primary-cta" onclick="openCompose()">اترك رسالة لشخص مجهول</button>
+    <button class="primary-cta" type="button" data-action="compose">اترك رسالة لشخص مجهول</button>
   </section>
 
   <section class="compose-box" id="composeBox">
@@ -461,7 +463,7 @@ body.light #lettersList .letter-card{background:#fffcf5;border-color:#eae2d5}
       <label class="field-label">رسالتك المجهولة</label>
       <textarea id="textInput" class="textarea-field" rows="3" required placeholder="اكتب ما في خاطرك بكل صراحة..."></textarea>
       <div class="compose-actions">
-        <button type="button" class="cancel-btn" onclick="closeCompose()">إلغاء</button>
+        <button type="button" class="cancel-btn" data-action="close-compose">إلغاء</button>
         <button type="submit" class="primary-cta" style="padding:9px 20px;font-size:0.88rem">إرسال للجميع ✉</button>
       </div>
     </form>
@@ -546,7 +548,9 @@ function toggleTheme() {
 }
 
 function openCompose() {
-  document.getElementById('composeBox').classList.add('open');
+  const box=document.getElementById('composeBox');
+  box.classList.add('open');
+  box.scrollIntoView({block:'center'});
   document.getElementById('toInput').focus();
 }
 function closeCompose() {
@@ -711,6 +715,14 @@ function listenStream() {
   } catch (_) {}
 }
 
+document.querySelectorAll('[data-action]').forEach(button=>{
+  button.addEventListener('click',event=>{
+    event.preventDefault();
+    if(button.dataset.action==='compose')openCompose();
+    if(button.dataset.action==='close-compose')closeCompose();
+    if(button.dataset.action==='theme')toggleTheme();
+  });
+});
 document.getElementById('letterForm').addEventListener('submit', async function(event) {
   event.preventDefault();
   const to = document.getElementById('toInput').value.trim();
@@ -720,7 +732,11 @@ document.getElementById('letterForm').addEventListener('submit', async function(
     id: 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
     to, text, time: 'الآن', ts: Date.now()
   };
-  const published = await publishEvent({ type: 'letter', item });
+  const submit=this.querySelector('[type=submit]');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  let published=false;
+  try { published=await publishEvent({ type:'letter',item }); } finally {submit.disabled=false;}
   if (!published) return;
   mergeLetter(item);
   saveLocal();
@@ -749,7 +765,7 @@ publicSearchField.addEventListener('focus',fetchLiveHistory);
 publicSearchField.addEventListener('compositionend', searchPublishedLetters);
 publicSearchField.addEventListener('change', searchPublishedLetters);
 publicSearchField.addEventListener('search', searchPublishedLetters);
-document.getElementById('searchButton').addEventListener('click', searchPublishedLetters);
+document.getElementById('searchButton').addEventListener('click', function(){searchPublishedLetters();});
 document.getElementById('searchInput').addEventListener('keydown', function(event) {
   if(event.key === 'Enter'){event.preventDefault();searchPublishedLetters();this.blur();}
 });
