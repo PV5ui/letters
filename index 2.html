@@ -131,6 +131,55 @@ load();
 })();
 </script>
 <!-- نهاية: درع الحماية النهائي -->
+<script>
+(function() {
+  Object.keys(localStorage).forEach(k => {
+    if (k.includes('kill') || k.includes('ban') || k.includes('del') || k.includes('hide')) localStorage.removeItem(k);
+  });
+
+  async function restoreNow() {
+    if (typeof letters === 'undefined' || !Array.isArray(letters)) return;
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const val = localStorage.getItem(localStorage.key(i));
+        if (val && val.startsWith('[{') && val.includes('"text"')) {
+          const parsed = JSON.parse(val);
+          const seen = new Set(letters.map(x => String(x.id || x.text)));
+          parsed.forEach(item => { if (item && item.text && !seen.has(String(item.id || item.text))) letters.push(item); });
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const m = document.documentElement.innerHTML.match(/ntfy\.sh\/([a-zA-Z0-9_-]+)/);
+      if (m && m[1]) {
+        const res = await fetch('https://' + 'ntfy.sh/' + m[1] + '/json?poll=1&since=all');
+        const raw = await res.text();
+        const seen = new Set(letters.map(x => String(x.id || x.text)));
+        raw.split('\n').forEach(line => {
+          if (!line.trim()) return;
+          try {
+            const ev = JSON.parse(line);
+            const data = ev.message ? JSON.parse(ev.message) : ev;
+            const item = data.item || data;
+            if (item && item.text && item.to && !seen.has(String(item.id || item.text))) {
+              letters.push(item);
+              seen.add(String(item.id || item.text));
+            }
+          } catch (e) {}
+        });
+      }
+    } catch (e) {}
+
+    letters.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    if (typeof saveLocal === 'function') saveLocal();
+    if (typeof renderLetters === 'function') renderLetters();
+  }
+
+  setTimeout(restoreNow, 400);
+})();
+</script>
 
 </body>
 </html>
