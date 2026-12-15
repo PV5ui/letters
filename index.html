@@ -510,7 +510,7 @@ function saveLocal() {
 }
 
 function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   }[ch]));
 }
@@ -556,11 +556,11 @@ let historyFailed = false;
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query = filter.trim().toLocaleLowerCase();
-  const normalizeName = value => String(value || '').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLocaleLowerCase();
+  const normalizeName = value => (String.prototype.normalize ? String(value || '').normalize('NFKC') : String(value || '')).replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLocaleLowerCase();
   const matches = item => !query || normalizeName(item.to).split(/\s+/)[0].startsWith(normalizeName(query).split(/\s+/)[0]);
   const visible = letters.filter(matches).sort((a,b) => (Number(b.ts)||0)-(Number(a.ts)||0)).slice(0,displayLimit+1);
   updateCounts();
-  list.replaceChildren();
+  list.textContent = '';
   if (!visible.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
@@ -615,7 +615,7 @@ function mergeLetter(item) {
   return true;
 }
 function mergeDm(chatId, msg) {
-  if (!chatId || !msg?.id) return false;
+  if (!chatId || (!msg || !msg.id)) return false;
   if (!dms[chatId]) dms[chatId] = [];
   if (dms[chatId].some(existing => String(existing.id) === String(msg.id))) return false;
   dms[chatId].push(msg);
@@ -669,7 +669,7 @@ function listenStream() {
         }
       } catch (_) {}
     };
-    stream.onerror = () => {};
+    stream.onerror = () => { fetchLiveHistory(); };
   } catch (_) {}
 }
 
@@ -711,7 +711,7 @@ function closeChat() {
 }
 function renderChatMessages() {
   const box = document.getElementById('chatBox');
-  box.replaceChildren();
+  box.textContent = '';
   const messages = dms[activeChatId] || [];
   if (!messages.length) {
     const empty = document.createElement('div');
@@ -732,7 +732,7 @@ async function sendDm() { return; }
 function renderDmList() {
   const list = document.getElementById('dmList');
   list.replaceChildren();
-  const ids = Object.keys(dms).filter(id => dms[id]?.length);
+  const ids = Object.keys(dms).filter(id => dms[id] && dms[id].length);
   if (!ids.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
@@ -759,7 +759,7 @@ function renderDmList() {
     list.appendChild(card);
   });
 }
-document.getElementById('dmInput')?.addEventListener('keydown', event => {
+if (document.getElementById('dmInput')) document.getElementById('dmInput').addEventListener('keydown', event => {
   if (event.key === 'Enter') sendDm();
 });
 
