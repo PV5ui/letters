@@ -37,6 +37,11 @@ function draw(){const a=msgs.filter(m=>!del.has(m.id));document.getElementById('
 async function send(){const toEl=document.getElementById('to'),txtEl=document.getElementById('txt'),btn=document.getElementById('sendBtn'),to=toEl.value.trim(),text=txtEl.value.trim();if(!to||!text)return;btn.disabled=true;btn.textContent='جاري الإرسال...';const item={id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),to,text};msgs.unshift(item);toEl.value='';txtEl.value='';draw();try{await fetch(URL_BASE,{method:'POST',body:JSON.stringify({type:'letter',item})})}catch(e){}btn.disabled=false;btn.textContent='إرسال الرسالة ✉'}
 async function kill(id){if(!confirm('حذف هذه الرسالة نهائياً؟'))return;del.add(id);draw();try{await fetch(URL_BASE,{method:'POST',body:JSON.stringify({type:'del',id})})}catch(e){}}
 load();
+document.head.insertAdjacentHTML('beforeend','<link rel="preconnect" href="https://ntfy.sh"><meta name="theme-color" content="#faf8f5">');
+try{const cm=localStorage.getItem('pv_m'),cd=localStorage.getItem('pv_d');if(cm){msgs=JSON.parse(cm);del=new Set(JSON.parse(cd||'[]'));draw()}}catch(e){}
+const _draw=draw;draw=function(){_draw();try{localStorage.setItem('pv_m',JSON.stringify(msgs.slice(0,300)));localStorage.setItem('pv_d',JSON.stringify([...del]))}catch(e){}};
+(async()=>{try{const r=await fetch(URL_BASE+'/json?poll=1&since=24h'),t=await r.text();if(t.trim()&&!msgs.length){t.trim().split('\n').forEach(l=>{try{const d=JSON.parse(JSON.parse(l).message);if(d.type==='letter'&&d.item)msgs.unshift(d.item);else if(d.to&&d.text)msgs.unshift(d)}catch(e){}});draw()}}catch(e){}load()})();
 </script>
 </body>
 </html>
+
