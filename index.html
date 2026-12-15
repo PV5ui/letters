@@ -684,6 +684,38 @@ async function confirmPublished(id){
     return (await response.text()).split(/\r?\n/).some(line=>{try{const data=JSON.parse(JSON.parse(line).message);return data.type==='letter'&&String(data.item.id)===String(id)}catch(e){return false}});
   }catch(e){return false;}finally{clearTimeout(timer);}
 }
+// Read-only recovery from the site's earlier public message stores.
+async function recoverOldLetters(){
+  const sources=[
+    {url:'https://letters2026-d3ea0-default-rtdb.firebaseio.com/letters.json',firebase:true},
+    {url:'https://ntfy.sh/pv5ui_letters_room_v4/json?poll=1&since=all',firebase:false}
+  ];
+  await Promise.all(sources.map(async source=>{
+    const controller=typeof AbortController==='function'?new AbortController():null;
+    const timer=setTimeout(()=>{if(controller)controller.abort();},20000);
+    try{
+      const response=await fetch(source.url,{signal:controller?controller.signal:undefined});
+      if(!response.ok)return;
+      let items=[];
+      const removed=new Set();
+      if(source.firebase){
+        const data=await response.json();
+        if(data&&typeof data==='object')items=Object.entries(data).map(([id,item])=>item&&typeof item==='object'?{...item,id:item.id||id}:null);
+      }else{
+        const raw=await response.text();
+        raw.split(/\r?\n/).forEach(line=>{try{
+          const envelope=JSON.parse(line);const data=JSON.parse(envelope.message);
+          if(data.type==='del'&&data.id)removed.add(String(data.id));
+          else if(data.type==='letter'&&data.item)items.push(data.item);
+          else if(data.to&&data.text)items.push({...data,id:data.id||envelope.id});
+        }catch(e){}});
+      }
+      let changed=false;
+      items.forEach(item=>{if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;});
+      if(changed){saveLocal();renderLetters();}
+    }catch(e){}finally{clearTimeout(timer);}
+  }));
+}
 function mergeLetter(item) {
   if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
   const id = String(item.id);
@@ -718,6 +750,7 @@ async function fetchLiveHistory() {
         if (!event.message) return;
         const data = JSON.parse(event.message);
         if (data.type === 'letter') changed = mergeLetter(data.item) || changed;
+        else if(data.to&&data.text)changed=mergeLetter({...data,id:data.id||event.id})||changed;
         
       } catch (_) {}
     });
@@ -876,6 +909,7 @@ for (const key of ['pv_m','pv_m4']) { try { const old = JSON.parse(safeGet(key) 
 // The new sample archive replaces the eight initial examples.
 renderLetters();
 fetchLiveHistory();
+recoverOldLetters();
 listenStream();
 window.addEventListener('online', fetchLiveHistory);
 setInterval(fetchLiveHistory, 120000);
