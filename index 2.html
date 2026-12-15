@@ -899,7 +899,21 @@ function scrambledEnglishSpam(value){
  if(hits>=10&&anchors>=5&&breaks>=2)return true;
  return false;
 }
-function rejectedText(value){return scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function latestShuffledSpam(value){
+ const raw=String(value??'').normalize('NFKC');
+ const tokens=(raw.match(/[\p{L}\p{M}\p{Cf}]+/gu)||[]).map(spamSignature).filter(Boolean);
+ const sample='أو وأنا أكون رسالتي السناب عاد بس ما لك أتمنى تعرفني بتعرفني يوم بتوصل وما أدري عليك عرفت من تقفل غريبة ما كيف إذا';
+ const vocabulary=new Set(sample.split(' ').map(spamSignature));
+ const reverse=w=>Array.from(w).reverse().join('');
+ for(const variant of [tokens,tokens.map(reverse)]){
+ const unique=new Set(variant),hits=[...unique].filter(w=>vocabulary.has(w)).length;
+ const anchors=['رسالتي','السناب','بتعرفني','بتوصل','تقفل','غريبة','تعرفني'].map(spamSignature).filter(w=>unique.has(w)).length;
+ if(hits>=10&&hits/unique.size>=.65&&anchors>=3)return true;
+ if(anchors>=5&&hits>=7)return true;
+ }
+ return false;
+}
+function rejectedText(value){return latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
