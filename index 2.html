@@ -517,7 +517,7 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 
   <div id="allSection">
     <form id="nameSearchForm" role="search" class="search-bar name-search">
-      <label for="searchInput" class="name-search-title">ابحث عن اسمك</label>
+      <label for="searchInput" class="name-search-title">ابحث عن اسمك حتى تظهر الاعترافات</label>
       <div class="name-search-row">
         <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
         <input id="searchInput" type="text" inputmode="search" placeholder="اكتب اسمك كاملًا..." autocomplete="off" enterkeyhint="search" autocorrect="off" spellcheck="false">
@@ -736,6 +736,7 @@ function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
+  if(!query){list.replaceChildren();document.getElementById('searchStatus').textContent='';return;}
   const allRows=getSearchIndex();
   const matches=query?(exactNameIndex.get(query)||[]):allRows;
   const pending=Array.from(pendingCards.values()).filter(item=>!query||normalizeRecipient(item.to)===query);
@@ -1132,7 +1133,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   submit.disabled=true;
   const originalLabel=submit.textContent;submit.textContent='جاري الإرسال…';
   const search=document.getElementById('searchInput');
-  search.value='';lastSearchValue='';displayLimit=30;
+  search.value=to;lastSearchValue=to;displayLimit=30;
   let published=false;
   try {
     pendingCards.set(String(item.id),item);
