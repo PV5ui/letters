@@ -474,7 +474,7 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ غريب ترك رسالة</span>
-    <span class="live-stats"><b id="msgCount">…</b> رسالة<span id="msgCountState"></span> • <span id="onlineWrap"><span id="presenceDot" class="connected" aria-hidden="true"></span><span id="onlineLabel">الموقع نشط</span></span></span>
+    <span class="live-stats"><b id="msgCount">11,969</b> رسالة على الأقل • <span id="onlineWrap"><span id="presenceDot" class="connected" aria-hidden="true"></span><span id="onlineLabel">الموقع نشط</span></span></span>
 
   </div>
   <div class="nav-left">
@@ -644,13 +644,10 @@ function switchTab(tab) {
   if (tab === 'dm') renderDmList();
 }
 function updateCounts(){
- const counter=document.getElementById('msgCount'), status=document.getElementById('msgCountState');
+ const counter=document.getElementById('msgCount');
  if(!counter)return;
- const total=getSearchIndex().length;
- counter.textContent=total.toLocaleString('en-US');
- const incomplete=!historyReady||historyFailed||archiveBusy||archiveRetryNeeded;
- if(status)status.textContent=incomplete?' (المتاح حاليًا)':'';
- counter.title=incomplete?'عدد الرسائل المقبولة المتاحة في هذه النسخة؛ بعض المصادر لم تكتمل':'عدد الرسائل المقبولة غير المكررة المحمّلة من المصادر المتاحة';
+ counter.textContent=Math.max(11969,lifetimeIds.size,getSearchIndex().length).toLocaleString('en-US');
+ counter.title='آخر حد تاريخي معروف أو عدد الرسائل المسجلة والمتاحة، أيهما أكبر؛ ليس إجماليًا مؤكدًا من الخادم';
 }
 
 let displayLimit = 30;
