@@ -666,7 +666,10 @@ function getSearchIndex(){
 let refreshTimer=null;
 function queueArchiveRefresh(){
  if(refreshTimer!==null)return;
- refreshTimer=setTimeout(()=>{refreshTimer=null;renderLetters();saveLocal();},80);
+ refreshTimer=setTimeout(()=>{refreshTimer=null;renderLetters();scheduleCacheSave();},150);
+}
+let cacheSaveTimer=null;
+function scheduleCacheSave(){if(cacheSaveTimer!==null)return;cacheSaveTimer=setTimeout(()=>{cacheSaveTimer=null;saveLocal();},1500);
 }
 let historyBusy = false;
 const knownLetterIds = new Set();
@@ -1013,7 +1016,7 @@ async function recoverOldLetters(){
         }catch(e){}});
       }
       let changed=false;
-      for(let i=0;i<items.length;i+=100){for(const item of items.slice(i,i+100)){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;}if(i===0&&changed)safeStartupRender();await new Promise(resolve=>setTimeout(resolve,0));}
+      for(let i=0;i<items.length;i+=100){for(const item of items.slice(i,i+100)){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;}if(i===0&&changed)safeStartupRender();await new Promise(resolve=>setTimeout(resolve,16));}
       if(changed)queueArchiveRefresh();
     }catch(e){failures++;}finally{clearTimeout(timer);}
   }));
@@ -1024,9 +1027,9 @@ async function recoverOldLetters(){
 function mergeLetter(item) {
   if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);
   if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
-  if(rejectedName(item.to)||rejectedText(item.text))return false;
   const id = String(item.id);
   if (knownLetterIds.has(id)){const old=letterById.get(id);if(old&&!old.serverTs&&item.serverTs){old.serverTs=item.serverTs;return true;}return false;}
+  if(rejectedName(item.to)||rejectedText(item.text))return false;
   knownLetterIds.add(id);
   letterById.set(id,item);
   const key=contentKey(item);
@@ -1053,10 +1056,12 @@ async function fetchLiveHistory(recentOnly=false) {
     if (!response.ok) throw new Error('History unavailable');
     const raw = await response.text();
     let changed = false;
-    raw.split(/\r?\n/).filter(Boolean).forEach(line => {
+    const lines=raw.split(/\r?\n/).filter(Boolean);
+    for(let i=0;i<lines.length;i++) {const line=lines[i];
+      if(i%50===0){if(changed&&i===50)safeStartupRender();await new Promise(resolve=>setTimeout(resolve,16));}
       try {
         const event = JSON.parse(line);
-        if (!event.message) return;
+        if (!event.message) continue;
         const data = JSON.parse(event.message);
         if(data.type==='del'&&data.id)rememberLifetime(data.id);
         if (data.type === 'letter') changed = mergeLetter({...data.item,serverTs:event.time}) || changed;
@@ -1064,7 +1069,7 @@ async function fetchLiveHistory(recentOnly=false) {
         else if(data.to&&data.text)changed=mergeLetter({...data,id:data.id||event.id,serverTs:event.time})||changed;
         
       } catch (_) {}
-    });
+    }
     historyReady = true; historyFailed = false; historyBusy = false;
     if (changed) queueArchiveRefresh();
     else renderLetters();
@@ -1240,16 +1245,16 @@ async function restoreCache(){
   for(let i=0;i<items.length;i+=100){
    for(const item of items.slice(i,i+100)){try{if(item&&item.id)mergeLetter(item);}catch(e){}}
    if(i===0)safeStartupRender();
-   await new Promise(resolve=>setTimeout(resolve,0));
+   await new Promise(resolve=>setTimeout(resolve,16));
   }
  }
  safeStartupRender();
 }
 function bootLetters(){
  safeStartupRender();
- listenStream();fetchLiveHistory();recoverOldLetters();
- restoreCache().catch(e=>console.error('Cache recovery',e));
- setTimeout(()=>{syncLifetime();setInterval(syncLifetime,30000);},2500);
+ listenStream();fetchLiveHistory();
+ restoreCache().catch(e=>console.error('Cache recovery',e)).finally(()=>setTimeout(recoverOldLetters,1000));
+ setTimeout(()=>{syncLifetime();setInterval(()=>{if(!document.hidden&&pendingLifetime.size)syncLifetime();},60000);},10000);
 }
 requestAnimationFrame(()=>setTimeout(bootLetters,0));
 window.addEventListener('online', ()=>{listenStream();fetchLiveHistory(true);recoverOldLetters();});
