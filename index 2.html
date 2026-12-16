@@ -657,8 +657,9 @@ let exactNameIndex=new Map();
 function getSearchIndex(){
  if(indexedVersion===searchVersion)return indexedLetters;
  const used=new Set(),bags=new Map();
- for(const item of letters){if(rejectedText(item.text)||rejectedName(item.to))continue;const bag=shuffledKey(item.text);if(!bag)continue;const variants=bags.get(bag)||new Set();variants.add(duplicateTextKey(item.text));bags.set(bag,variants);}
- indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=duplicateTextKey(item.text);if(rejectedName(item.to)||rejectedText(item.text)||used.has(key)||(bags.get(shuffledKey(item.text))?.size||0)>1)return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
+ const bagCache=new Map();const bagFor=item=>{if(!bagCache.has(item))bagCache.set(item,shuffledKey(item.text));return bagCache.get(item);};
+ for(const item of letters){if(rejectedText(item.text)||rejectedName(item.to))continue;const bag=bagFor(item);if(!bag)continue;const variants=bags.get(bag)||new Set();variants.add(duplicateTextKey(item.text));bags.set(bag,variants);}
+ indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=duplicateTextKey(item.text);if(rejectedName(item.to)||rejectedText(item.text)||used.has(key)||(bags.get(bagFor(item))?.size||0)>1)return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
  exactNameIndex=new Map();for(const row of indexedLetters){const bucket=exactNameIndex.get(row.name);if(bucket)bucket.push(row);else exactNameIndex.set(row.name,[row]);}
  indexedVersion=searchVersion;return indexedLetters;
 }
@@ -735,9 +736,10 @@ function renderLetters(filter = '') {
   const allRows=getSearchIndex();
   const matches=query?(exactNameIndex.get(query)||[]):allRows;
   const pending=Array.from(pendingCards.values()).filter(item=>!query||normalizeRecipient(item.to)===query);
-  const unique=[...pending,...matches.filter(row=>!pendingCards.has(String(row.item.id))).map(row=>row.item)];
+  const unique=[...pending,...(pendingCards.size?matches.filter(row=>!pendingCards.has(String(row.item.id))):matches).slice(0,displayLimit+1).map(row=>row.item)];
+  const totalMatches=pendingCards.size?pending.length+matches.filter(row=>!pendingCards.has(String(row.item.id))).length:matches.length;
   const limit=displayLimit;
-  document.getElementById('searchStatus').textContent=query?('النتائج: '+unique.length+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
+  document.getElementById('searchStatus').textContent=query?('النتائج: '+totalMatches+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
   const visible = unique.slice(0,limit+1);
   updateCounts();
   list.textContent = '';
@@ -936,7 +938,9 @@ function currentSpamBatch(value){
  }
  return false;
 }
-function rejectedText(value){return currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+const spamCache=new Map();
+function rejectedText(value){const key=String(value??'');if(spamCache.has(key))return spamCache.get(key);const result=computeRejectedText(value);if(spamCache.size>=60000)spamCache.clear();spamCache.set(key,result);return result;}
+function computeRejectedText(value){return currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
@@ -1009,7 +1013,7 @@ async function recoverOldLetters(){
         }catch(e){}});
       }
       let changed=false;
-      items.forEach(item=>{if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;});
+      for(let i=0;i<items.length;i+=100){for(const item of items.slice(i,i+100)){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;}if(i===0&&changed)safeStartupRender();await new Promise(resolve=>setTimeout(resolve,0));}
       if(changed)queueArchiveRefresh();
     }catch(e){failures++;}finally{clearTimeout(timer);}
   }));
@@ -1235,6 +1239,7 @@ async function restoreCache(){
  for(const items of batches){
   for(let i=0;i<items.length;i+=100){
    for(const item of items.slice(i,i+100)){try{if(item&&item.id)mergeLetter(item);}catch(e){}}
+   if(i===0)safeStartupRender();
    await new Promise(resolve=>setTimeout(resolve,0));
   }
  }
