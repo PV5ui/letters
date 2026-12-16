@@ -465,7 +465,7 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap"></noscript>
 </head>
 <body class="light">
 
@@ -1226,16 +1226,27 @@ if (document.getElementById('dmInput')) document.getElementById('dmInput').addEv
   if (event.key === 'Enter') sendDm();
 });
 
-const cached = safeJSON(STORAGE_KEY,[]);
-// Restore available cached originals; never clear storage on a network failure.
-if (Array.isArray(cached)) cached.forEach(mergeLetter);
-for (const key of ['pv_m','pv_m4']) { try { const old = JSON.parse(safeGet(key) || '[]'); if (Array.isArray(old)) old.forEach(item => { if (item && item.id) mergeLetter(item); }); } catch (_) {} }
-// The new sample archive replaces the eight initial examples.
-renderLetters();
-fetchLiveHistory();
-recoverOldLetters();
-listenStream();
-syncLifetime();setInterval(syncLifetime,30000);
+// Paint the page before restoring the archive; isolate failures from the live connection.
+function safeStartupRender(){try{renderLetters();}catch(e){console.error('Render failed',e);}}
+async function restoreCache(){
+ const cached=safeJSON(STORAGE_KEY,[]);
+ const oldKeys=['pv_m','pv_m4'];
+ const batches=[Array.isArray(cached)?cached:[],...oldKeys.map(k=>{const v=safeJSON(k,[]);return Array.isArray(v)?v:[];})];
+ for(const items of batches){
+  for(let i=0;i<items.length;i+=100){
+   for(const item of items.slice(i,i+100)){try{if(item&&item.id)mergeLetter(item);}catch(e){}}
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+ }
+ safeStartupRender();
+}
+function bootLetters(){
+ safeStartupRender();
+ listenStream();fetchLiveHistory();recoverOldLetters();
+ restoreCache().catch(e=>console.error('Cache recovery',e));
+ setTimeout(()=>{syncLifetime();setInterval(syncLifetime,30000);},2500);
+}
+requestAnimationFrame(()=>setTimeout(bootLetters,0));
 window.addEventListener('online', ()=>{listenStream();fetchLiveHistory(true);recoverOldLetters();});
 setInterval(()=>{if(!document.hidden&&!streamConnected)fetchLiveHistory(true);},10000);
 setInterval(()=>{if(!document.hidden)fetchLiveHistory(true);},45000);
