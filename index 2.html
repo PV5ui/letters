@@ -460,6 +460,7 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
 
 
 .container{padding-top:4px}.hero-section{padding-top:10px;padding-bottom:12px;margin-top:0}.hero-section .envelope-art{width:76px;height:50px;margin-bottom:4px}.hero-section .hero-title{margin-top:0;margin-bottom:5px}.hero-section .hero-sub{margin-bottom:10px}
+#lettersList[hidden]{display:none!important}
 </style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
@@ -526,7 +527,7 @@ body.light{--text:#201c19;--muted:#625b56}#lettersList .letter-text{font-weight:
       </div>
       <small id="searchStatus" role="status" aria-live="polite"></small>
     </form>
-    <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList"></div>
+    <p class="hero-sub" style="text-align:center;margin:12px 0">رجعنا لكم ، اكتب رسالتك إلى الحبيب اللي ناسيك</p><div class="msg-list" id="lettersList" hidden></div>
   </div>
 
   <div id="dmSection" style="display:none">
@@ -736,6 +737,7 @@ function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
+  list.hidden=!query;
   if(!query){list.replaceChildren();document.getElementById('searchStatus').textContent='';return;}
   const allRows=getSearchIndex();
   const matches=query?(exactNameIndex.get(query)||[]):allRows;
@@ -1133,7 +1135,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   submit.disabled=true;
   const originalLabel=submit.textContent;submit.textContent='جاري الإرسال…';
   const search=document.getElementById('searchInput');
-  search.value=to;lastSearchValue=to;displayLimit=30;
+  search.value='';lastSearchValue='';displayLimit=30;
   let published=false;
   try {
     pendingCards.set(String(item.id),item);
