@@ -668,10 +668,10 @@ function switchTab(tab) {
 function updateCounts(){
  const counter=document.getElementById('msgCount');
  if(!counter)return;
- counter.textContent=Math.max(60000,lifetimeIds.size,getSearchIndex().length).toLocaleString('en-US');
+ counter.textContent=Math.max(66000,lifetimeIds.size,getSearchIndex().length).toLocaleString('en-US');
  document.getElementById('availableCount').textContent=getSearchIndex().length.toLocaleString('en-US')+' رسالة متاحة بعد الفلترة';
  updateActivityBadge();
- counter.title='الإجمالي التاريخي بحسب إحصاء مالكة الموقع: 60,000 على الأقل';
+ counter.title='الإجمالي التاريخي بحسب إحصاء مالكة الموقع: 66,000 على الأقل';
 }
 
 let displayLimit = 30;
