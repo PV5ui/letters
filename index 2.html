@@ -561,6 +561,11 @@ body .navbar{background:transparent}
 body #heroSec .hero-title,body.light #heroSec .hero-title{font-size:clamp(34px,9vw,54px);line-height:1.5;color:#153858;background:#dceaf6;border-radius:18px;padding:2px 15px;margin:6px 0 10px;display:inline-block}
 body #nameSearchForm .name-search-title,body.light #nameSearchForm .name-search-title{font-size:clamp(25px,6.5vw,34px);line-height:1.5;color:#153858;background:#dceaf6;border-radius:12px;padding:3px 12px;margin:4px 0 9px;text-align:center}
 </style>
+<style id="name-autocomplete-style">
+#nameSuggestions[hidden]{display:none!important}
+#nameSuggestions{display:flex;flex-wrap:wrap;gap:7px;max-height:220px;overflow:auto;margin-top:9px;padding:5px;overscroll-behavior:contain}
+#nameSuggestions button{background:#dceaf6;color:#153858;border:1px solid #9ebbd4;border-radius:12px;padding:8px 13px;font:inherit;font-size:17px;cursor:pointer;touch-action:manipulation}
+</style>
 </head>
 <body class="light">
 
@@ -615,6 +620,7 @@ body #nameSearchForm .name-search-title,body.light #nameSearchForm .name-search-
         <button class="search-submit" type="submit">بحث</button><button type="button" id="clearNameSearch" aria-label="مسح البحث" hidden>×</button>
         
       </div>
+      <div id="nameSuggestions" aria-label="الأسماء المقترحة" hidden></div>
       <small id="searchStatus" role="status" aria-live="polite"></small>
     </form>
     <p class="hero-sub" style="text-align:center;margin:12px 0">يمكن فيه أحد للحين يتذكرك 🤍</p><div class="msg-list" id="lettersList"></div>
@@ -844,6 +850,7 @@ function renderLetters(filter = '') {
   document.getElementById('clearNameSearch').hidden=!query;
   list.hidden=false;
   const allRows=getSearchIndex();
+  if(document.activeElement===document.getElementById("searchInput"))showNameSuggestions();
   const quarantineNow=campaignQuarantine();
    const matches=(query?(exactNameIndex.get(query)||[]):allRows).filter(row=>!quarantineNow.has(String(row.item.id))&&!rejectedText(row.item.text));
   const pending=Array.from(pendingCards.values()).filter(item=>!query||normalizeRecipient(item.to)===query);
@@ -871,7 +878,7 @@ function renderLetters(filter = '') {
     head.className = 'letter-header';
     const to = document.createElement('span');
     to.className = 'to-tag';
-    to.textContent = '♡ ' + (item.to || 'مجهول') + ' ♡';
+    to.textContent = item.to || 'مجهول';
     const time = document.createElement('span');
     time.textContent = pendingCards.has(String(item.id)) ? 'جاري النشر…' : messageDate(item); time.title='بتوقيت السعودية';
     head.appendChild(to); time.className="letter-time";
@@ -1468,6 +1475,29 @@ searchField.addEventListener('compositionend',refreshNameSearch);
 searchField.addEventListener('change',refreshNameSearch);
 searchField.addEventListener('search',refreshNameSearch);
 document.getElementById('nameSearchForm').addEventListener('submit',event=>{event.preventDefault();renderLetters();});
+let suggestionVersion=-2, suggestionNames=[];
+const nameSuggestions=document.getElementById('nameSuggestions');
+let suggestionsDismissed=false;
+function showNameSuggestions(){
+ const q=normalizeRecipient(searchField.value);
+ if(!q||suggestionsDismissed||document.activeElement!==searchField){nameSuggestions.hidden=true;return;}
+ getSearchIndex();
+ if(suggestionVersion!==indexedVersion){
+  suggestionNames=Array.from(exactNameIndex,([key,rows])=>({key,label:String(rows[0].item.to||key).trim()})).filter(x=>x.key).sort((a,b)=>a.label.localeCompare(b.label,'ar'));
+  suggestionVersion=indexedVersion;
+ }
+ const matches=suggestionNames.filter(x=>x.key.startsWith(q));
+ nameSuggestions.replaceChildren();
+ const frag=document.createDocumentFragment();
+ for(const x of matches){const b=document.createElement('button');b.type='button';b.textContent=x.label;b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>{searchField.value=x.label;suggestionsDismissed=true;nameSuggestions.hidden=true;lastSearchValue=searchField.value;displayLimit=12;renderLetters();});frag.appendChild(b);}
+ nameSuggestions.appendChild(frag);nameSuggestions.hidden=!matches.length;
+}
+searchField.addEventListener('input',()=>{suggestionsDismissed=false;showNameSuggestions();});
+searchField.addEventListener('focus',()=>{suggestionsDismissed=false;showNameSuggestions();});
+searchField.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'){suggestionsDismissed=true;nameSuggestions.hidden=true;}});
+document.addEventListener('pointerdown',e=>{if(!document.getElementById('nameSearchForm').contains(e.target)){suggestionsDismissed=true;nameSuggestions.hidden=true;}});
+document.getElementById('nameSearchForm').addEventListener('submit',()=>{suggestionsDismissed=true;nameSuggestions.hidden=true;});
+
 function openChat(id, name) {
   activeChatId = id;
   document.getElementById('chatTitle').textContent = 'محادثة بخصوص: ' + name;
