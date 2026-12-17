@@ -501,7 +501,8 @@ body.light{--bg:#f0f4fa;--surface:#fff;--text:#17243a;--muted:#65738a;--border:#
 .name-search-row{display:flex;gap:8px;align-items:center}
 .name-search-row input{flex:1;min-width:0}
 .search-submit{border:0;border-radius:12px;background:#38678e;color:white;font:inherit;padding:12px 20px;cursor:pointer}
-</style></head>
+</style><style>body.light{background:#fffaf5;--bg:#fffaf5;--surface:#fff;--accent:#835b49;--text:#392c27;--border:#e7d9cf;--muted:#78685f}.hero-title{font-size:clamp(2rem,7vw,3.2rem)}.name-search{border:1px solid #e7d9cf;border-radius:16px;padding:14px}#lettersList .letter-card,body.light #lettersList .letter-card{border-radius:12px;padding:14px;box-shadow:0 2px 8px #392c270a;content-visibility:visible}#lettersList .public-reply-panel{border-top:1px solid #392c2724}#lettersList summary.public-reply-toggle{background:#ffffffa0;color:#392c27;border:1px solid #392c2733;min-height:36px}#lettersList .public-reply-text{background:#ffffff75;padding:9px;border-radius:8px;margin:6px 0}#lettersList .public-reply-area textarea{border-radius:9px}#lettersList .public-reply-area form button{min-height:40px}</style>
+</head>
 <body class="light">
 
 <div class="toast" id="toast">تم نشر رسالتك للجميع</div>
@@ -608,17 +609,18 @@ let letters = [];
 let dms = {};
 let activeChatId = null;
 let publicReplies = safeJSON('pv5ui_public_replies_v1',{});
-const openReplyIds = new Set();
-function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string' || rejectedText(msg.text))return false;const arr=publicReplies[id] ||= [];if(arr.some(x=>x.id===msg.id)||hasDuplicateReply(id,msg.text,msg.id))return false;arr.push(msg);return true;}
+const openReplyIds = new Set(),closedReplyIds=new Set();
+function rejectedReply(value){const t=String(value??'').trim();return !t||Array.from(t).length>1000||containsBlockedWord(t)||isSpamText(t)||looksRandomArabic(t)||malformedMessage(t);}
+function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string' || rejectedReply(msg.text))return false;const arr=publicReplies[id] ||= [];if(arr.some(x=>x.id===msg.id)||hasDuplicateReply(id,msg.text,msg.id))return false;arr.push(msg);return true;}
 const replyDrafts=new Map();
 function makeReplyPanel(item){
  const id=String(item.id), panel=document.createElement('details');
- panel.className='public-reply-panel';panel.open=openReplyIds.has(id);
+ panel.className='public-reply-panel';panel.open=openReplyIds.has(id)||((publicReplies[id]||[]).length>0&&!closedReplyIds.has(id));
  const toggle=document.createElement('summary');toggle.className='public-reply-toggle';
- const replyKeys=new Set();const replies=(publicReplies[id]||[]).filter(reply=>{const key=duplicateTextKey(reply.text);if(rejectedText(reply.text)||replyKeys.has(key))return false;replyKeys.add(key);return true;});
+ const replyKeys=new Set();const replies=(publicReplies[id]||[]).filter(reply=>{const key=duplicateTextKey(reply.text);if(rejectedReply(reply.text)||replyKeys.has(key))return false;replyKeys.add(key);return true;});
  const pending=pendingReplies.get(id);
  toggle.textContent='رد '+(replies.length?'('+replies.length+') ':'')+'⌄';
- panel.append(toggle);panel.addEventListener('toggle',()=>{if(panel.open)openReplyIds.add(id);else openReplyIds.delete(id);});
+ panel.append(toggle);toggle.addEventListener('click',()=>{if(panel.open){openReplyIds.delete(id);closedReplyIds.add(id);}else{openReplyIds.add(id);closedReplyIds.delete(id);}});
  const area=document.createElement('div');area.className='public-reply-area';
  for(const reply of replies){const p=document.createElement('p');p.className='public-reply-text';p.textContent=reply.text;area.append(p);}
  if(pending&&!replies.some(r=>r.id===pending.id)){const p=document.createElement('p');p.className='public-reply-text';p.textContent=pending.text;area.append(p);}
@@ -627,7 +629,7 @@ function makeReplyPanel(item){
  input.addEventListener('input',()=>replyDrafts.set(id,input.value));
  send.className='dm-trigger';send.type='submit';send.textContent='إرسال';send.disabled=!!pending;input.disabled=!!pending;
  form.append(input,send);
- form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedText(text)){showToast('هذا الرد غير مسموح بسبب السبام');return;}if(hasDuplicateReply(id,text)){showToast('هذا الرد منشور مسبقًا');return;}const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};pendingReplies.set(id,msg);replyDrafts.set(id,text);openReplyIds.add(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);saveLocal();}}finally{pendingReplies.delete(id);renderLetters();}};
+ form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedReply(text)){showToast('هذا الرد غير مسموح بسبب السبام');return;}if(hasDuplicateReply(id,text)){showToast('هذا الرد منشور مسبقًا');return;}const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};pendingReplies.set(id,msg);replyDrafts.set(id,text);openReplyIds.add(id);closedReplyIds.delete(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);saveLocal();}}finally{pendingReplies.delete(id);renderLetters();}};
  area.append(form);panel.append(area);return panel;
 }
 
@@ -773,6 +775,7 @@ function messageDate(item){
 }
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
+  if(document.activeElement?.matches('#lettersList .public-reply-area textarea')&&!document.activeElement.disabled)return;
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
   list.hidden=false;
@@ -1179,14 +1182,14 @@ function rejectedName(value){const name=String(value??'').trim();return Array.fr
 document.addEventListener('input',event=>{
  const el=event.target;
  if(!el.matches('textarea, #toInput, #dmInput'))return;
- const blocked=el.id==='toInput'?rejectedName(el.value):rejectedText(el.value);
+ const blocked=el.id==='toInput'?rejectedName(el.value):el.closest('.public-reply-area')?rejectedReply(el.value):rejectedText(el.value);
  el.setCustomValidity('');
  if(blocked)showToast('هذه الكلمة ممنوعة في الموقع');
 });
 async function publishEvent(payload) {
  const text=payload.item?.text??payload.msg?.text;
  const name=payload.item?.to;
- if((name&&rejectedName(name))||rejectedText(text)){showToast('هذه الرسالة غير مسموحة بسبب السبام');return false;}
+ if((name&&rejectedName(name))||(payload.type==='reply'?rejectedReply(text):rejectedText(text))){showToast('هذه الرسالة غير مسموحة بسبب السبام');return false;}
  if(payload.type==='letter'&&payload.item){
  const item=payload.item;
  try{
@@ -1197,6 +1200,7 @@ async function publishEvent(payload) {
  showToast('تعذر حفظ الرسالة في قاعدة البيانات؛ حاول مرة أخرى');return false;
  }
  }
+ if(payload.type==='reply'&&payload.msg){try{await statsFetch('publicReplies/'+encodeURIComponent(String(payload.chatId))+'/'+encodeURIComponent(String(payload.msg.id)),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload.msg)});return true;}catch(e){/* legacy transport fallback */}}
  const message=JSON.stringify(payload);
  if(new Blob([message]).size>3900){showToast('الرد طويل جدًا');return false;}
  try{const response=await fetch(API,{method:'POST',body:message,headers:{'Content-Type':'text/plain;charset=UTF-8'}});if(response.ok)return true;}catch(e){}
@@ -1482,7 +1486,10 @@ async function restoreCache(){
 const statsBase='https://letters2026-d3ea0-default-rtdb.firebaseio.com';
 async function statsFetch(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(statsBase+'/'+path+'.json',{cache:'no-store',...options,signal:controller.signal});if(!response.ok)throw Error('stats unavailable');return await response.json();}finally{clearTimeout(timer);}}
 function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');const active=streamConnected||(historyReady&&!historyFailed);dot.classList.toggle('connected',active);label.textContent=active?'الموقع نشط':historyFailed?'تعذر تحديث الرسائل':'جاري الاتصال';}
+let repliesBusy=false;
+async function syncPublicReplies(){if(repliesBusy)return;repliesBusy=true;try{const data=await statsFetch('publicReplies');let changed=false;for(const [id,rows] of Object.entries(data||{})){for(const msg of Object.values(rows||{})){changed=mergeReply(id,msg)||changed;}}if(changed){saveLocal();queueArchiveRefresh();}}catch(e){}finally{repliesBusy=false;}}
 function bootLetters(){
+ syncPublicReplies();setInterval(()=>{if(!document.hidden)syncPublicReplies();},12000);
  setInterval(updateActivityBadge,5000);
 
  safeStartupRender();
