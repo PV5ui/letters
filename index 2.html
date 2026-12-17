@@ -712,8 +712,8 @@ function makeReplyPanel(item){
  const p=document.createElement('p');p.className='public-reply-text';
  const label=document.createElement('strong');label.className='reply-author-label';
  const isOwner=!!item.threadAuthor&&item.threadAuthor===reply.threadAuthor;
- if(isOwner){label.textContent='صاحب المنشور';label.classList.add('reply-owner-label');}
- else{const key=reply.threadAuthor||('legacy:'+reply.id);if(!participants.has(key))participants.set(key,participants.size+1);label.textContent='مجهول '+participants.get(key);}
+ if(isOwner){label.textContent='صاحب الرسالة :';label.classList.add('reply-owner-label');}
+ else{const key=reply.threadAuthor||('legacy:'+reply.id);if(!participants.has(key))participants.set(key,participants.size+1);label.textContent='مجهول '+participants.get(key).toLocaleString('ar-SA',{useGrouping:false});}
  p.append(label,document.createTextNode(reply.text));area.append(p);
  }
  const form=document.createElement('form'),input=document.createElement('textarea'),send=document.createElement('button');
