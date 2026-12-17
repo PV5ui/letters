@@ -612,7 +612,7 @@ function makeReplyPanel(item){
  input.addEventListener('input',()=>replyDrafts.set(id,input.value));
  send.className='dm-trigger';send.type='submit';send.textContent='إرسال';send.disabled=!!pending;input.disabled=!!pending;
  form.append(input,send);
- form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(publicationRestricted()){showToast('النشر موقوف من هذا المتصفح مؤقتًا');return;}if(rejectedText(text)){blockSpamSubmission();return;}if(hasDuplicateReply(id,text)){showToast('هذا الرد منشور مسبقًا');return;}const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};pendingReplies.set(id,msg);replyDrafts.set(id,text);openReplyIds.add(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);saveLocal();}}finally{pendingReplies.delete(id);renderLetters();}};
+ form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedText(text)){showToast('هذا الرد غير مسموح بسبب السبام');return;}if(hasDuplicateReply(id,text)){showToast('هذا الرد منشور مسبقًا');return;}const msg={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),text};pendingReplies.set(id,msg);replyDrafts.set(id,text);openReplyIds.add(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);saveLocal();}}finally{pendingReplies.delete(id);renderLetters();}};
  area.append(form);panel.append(area);return panel;
 }
 
@@ -762,7 +762,7 @@ function renderLetters(filter = '') {
   document.getElementById('clearNameSearch').hidden=!query;
   list.hidden=false;
   const allRows=getSearchIndex();
-  const matches=query?(exactNameIndex.get(query)||[]):allRows;
+  const matches=query?(exactNameIndex.get(query)||[]):allRows.filter(row=>!weakCampaignText(row.item.text)||campaignScore(row.item.text)===0&&wordBag(row.item.text).filter(w=>campaignVocabulary.has(w)).length===0);
   const pending=Array.from(pendingCards.values()).filter(item=>!query||normalizeRecipient(item.to)===query);
   const unique=[...pending,...(pendingCards.size?matches.filter(row=>!pendingCards.has(String(row.item.id))):matches).slice(0,query?undefined:displayLimit+1).map(row=>row.item)];
   const totalMatches=pendingCards.size?pending.length+matches.filter(row=>!pendingCards.has(String(row.item.id))).length:matches.length;
@@ -1169,30 +1169,24 @@ document.addEventListener('input',event=>{
  if(blocked)showToast('هذه الكلمة ممنوعة في الموقع');
 });
 async function publishEvent(payload) {
- if(publicationRestricted()){showToast('النشر موقوف من هذا المتصفح مؤقتًا');return false;}
- if(Date.now()-Number(safeGet('pv5ui_last_publication_v1')||0)<20000){showToast('يمكنك النشر مرة كل 20 ثانية');return false;}
- if([payload.item?.to,payload.msg?.alias].some(rejectedName)||[payload.item?.text,payload.msg?.text].some(rejectedText)){blockSpamSubmission();return false;}
-
-  const message=JSON.stringify(payload);
-  if(new Blob([message]).size>3900){showToast('الرسالة طويلة جدًا؛ اختصرها');return false;}
-  const controller=typeof AbortController==='function'?new AbortController():null;
-  const timer=setTimeout(()=>{if(controller)controller.abort();},15000);
-  try {
-    const response=await fetch(API,{
-      method:'POST',body:message,headers:{'Content-Type':'text/plain;charset=UTF-8'},signal:controller?controller.signal:undefined
-    });
-    if(response.ok){safeSet('pv5ui_last_publication_v1',String(Date.now()));if(payload.type==='letter'&&payload.item){try{await statsFetch('letters/'+encodeURIComponent(String(payload.item.id)),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload.item)});}catch(e){console.warn('Permanent storage unavailable',e);}}return true;}
-    if(response.status===429){showToast('خدمة الرسائل مزدحمة (429)؛ حاول لاحقًا');return false;}
-    showToast('رفضت خدمة النشر الطلب ('+response.status+')');
-    return false;
-  }catch(error){
-    const confirmed=await confirmPublished(payload.item?.id || payload.msg?.id);
-    if(confirmed){safeSet('pv5ui_last_publication_v1',String(Date.now()));return true;}
-    showToast('تعذر تأكيد النشر من الخدمة؛ رسالتك لم تُمسح');
-    return false;
-  }finally{clearTimeout(timer);}
+ const text=payload.item?.text??payload.msg?.text;
+ const name=payload.item?.to;
+ if((name&&rejectedName(name))||rejectedText(text)){showToast('هذه الرسالة غير مسموحة بسبب السبام');return false;}
+ if(payload.type==='letter'&&payload.item){
+ const item=payload.item;
+ try{
+ await statsFetch('letters/'+encodeURIComponent(String(item.id)),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});
+ return true;
+ }catch(e){
+ try{const saved=await statsFetch('letters/'+encodeURIComponent(String(item.id)));if(saved&&saved.id===item.id&&saved.text===item.text&&saved.to===item.to)return true;}catch(_){}
+ showToast('تعذر حفظ الرسالة في قاعدة البيانات؛ حاول مرة أخرى');return false;
+ }
+ }
+ const message=JSON.stringify(payload);
+ if(new Blob([message]).size>3900){showToast('الرد طويل جدًا');return false;}
+ try{const response=await fetch(API,{method:'POST',body:message,headers:{'Content-Type':'text/plain;charset=UTF-8'}});if(response.ok)return true;}catch(e){}
+ showToast('تعذر نشر الرد؛ حاول مرة أخرى');return false;
 }
-
 async function confirmPublished(id){
   const controller=typeof AbortController==='function'?new AbortController():null;
   const timer=setTimeout(()=>{if(controller)controller.abort();},8000);
@@ -1283,9 +1277,9 @@ async function fetchLiveHistory(recentOnly=false) {
         if (!event.message) continue;
         const data = JSON.parse(event.message);
         if(data.type==='del'&&data.id)rememberLifetime(data.id);
-        if (data.type === 'letter') changed = mergeLetter({...data.item,serverTs:event.time}) || changed;
+        if (data.type === 'letter'&&Number(event.time)*1000<Date.parse('2026-12-17T00:00:00+03:00')) changed = mergeLetter({...data.item,serverTs:event.time}) || changed;
         if(data.type==='reply') changed=mergeReply(data.chatId,data.msg)||changed;
-        else if(data.to&&data.text)changed=mergeLetter({...data,id:data.id||event.id,serverTs:event.time})||changed;
+        else if(data.to&&data.text&&Number(event.time)*1000<Date.parse('2026-12-17T00:00:00+03:00'))changed=mergeLetter({...data,id:data.id||event.id,serverTs:event.time})||changed;
         
       } catch (_) {}
     }
@@ -1339,8 +1333,8 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   const to = document.getElementById('toInput').value.trim();
   const text = document.getElementById('textInput').value.trim();
   if (!to || !text) {showToast('اكتب الاسم والرسالة أولًا');return;}
-  if(publicationRestricted()){showToast('النشر موقوف من هذا المتصفح مؤقتًا');return;}
-  if(rejectedName(to)||rejectedText(text)){blockSpamSubmission();return;}
+  
+  if(rejectedName(to)||rejectedText(text)){showToast('هذه الرسالة غير مسموحة بسبب السبام');return;}
   if(shuffledKey(text)&&letters.some(x=>shuffledKey(x.text)===shuffledKey(text)&&duplicateTextKey(x.text)!==duplicateTextKey(text))){showToast('النص مكرر بترتيب مختلف');return;}
   if(hasDuplicateLetter(text,pendingSubmission?.key===contentKey({to,text})?pendingSubmission.item.id:undefined)){showToast('هذه الرسالة منشورة مسبقًا');return;}
   const key=contentKey({to,text});
@@ -1487,7 +1481,7 @@ setInterval(()=>{if(!document.hidden&&!streamConnected)fetchLiveHistory(true);},
 setInterval(()=>{if(!document.hidden)fetchLiveHistory(true);},45000);
 window.addEventListener('pageshow', event=>{if(event.persisted){fetchLiveHistory();recoverOldLetters();}});
 document.addEventListener('visibilitychange', () => { if(!document.hidden){if(!streamConnected){listenStream();fetchLiveHistory(true);}if(archiveRetryNeeded)recoverOldLetters();} });
-setInterval(()=>{if(!document.hidden)recoverOldLetters();},120000);
+setInterval(()=>{if(!document.hidden)recoverOldLetters();},30000);
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
 
