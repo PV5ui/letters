@@ -486,7 +486,22 @@ body.light{--bg:#f4efff;--surface:#fff;--surface-hover:#eee8ff;--border:#d8c9f7;
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap"></noscript>
-</head>
+<style>
+body.light{--bg:#f0f4fa;--surface:#fff;--text:#17243a;--muted:#65738a;--border:#d8e0eb;background:var(--bg)}
+.navbar{position:relative;flex-wrap:wrap;gap:12px;padding:16px 14px;background:transparent;box-shadow:none}
+.nav-right{flex:1 1 100%;display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.brand-dot{font-size:1rem}
+.live-stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.95rem;margin:0}
+.stat-pill,#onlineWrap{border:1px solid var(--border);border-radius:30px;padding:8px 13px;background:var(--surface);white-space:nowrap}
+.hero-section{text-align:right;padding:30px 8px 22px}
+.hero-title{font-size:clamp(2.5rem,8vw,4rem);line-height:1.35}
+.hero-sub{font-size:1.1rem;line-height:1.8}
+#nameSearchForm{display:block;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:22px 18px;box-shadow:none}
+.name-search-title{font-size:1.35rem;display:block;margin-bottom:15px}
+.name-search-row{display:flex;gap:8px;align-items:center}
+.name-search-row input{flex:1;min-width:0}
+.search-submit{border:0;border-radius:12px;background:#38678e;color:white;font:inherit;padding:12px 20px;cursor:pointer}
+</style></head>
 <body class="light">
 
 <div class="toast" id="toast">تم نشر رسالتك للجميع</div>
@@ -494,7 +509,7 @@ body.light{--bg:#f4efff;--surface:#fff;--surface-hover:#eee8ff;--border:#d8c9f7;
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ رسالة إلى غريب</span>
-    <span class="live-stats"><b id="msgCount">66,000</b> رسالة • <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">جاري الاتصال</span></span></span>
+    <span class="live-stats"><span class="stat-pill">✉ <b id="msgCount">66,000</b> رسالة</span> <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">جاري الاتصال</span></span></span>
 
   </div>
   <div class="nav-left">
@@ -541,7 +556,7 @@ body.light{--bg:#f4efff;--surface:#fff;--surface-hover:#eee8ff;--border:#d8c9f7;
       <div class="name-search-row">
         <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
         <input id="searchInput" type="text" inputmode="search" placeholder="اكتب اسمك هنا..." autocomplete="off" enterkeyhint="search" autocorrect="off" spellcheck="false">
-        <button type="button" id="clearNameSearch" aria-label="مسح البحث" hidden>×</button>
+        <button class="search-submit" type="submit">بحث</button><button type="button" id="clearNameSearch" aria-label="مسح البحث" hidden>×</button>
         
       </div>
       <small id="searchStatus" role="status" aria-live="polite"></small>
@@ -1384,7 +1399,7 @@ document.getElementById('clearNameSearch').addEventListener('click',()=>{searchF
 searchField.addEventListener('compositionend',refreshNameSearch);
 searchField.addEventListener('change',refreshNameSearch);
 searchField.addEventListener('search',refreshNameSearch);
-document.getElementById('nameSearchForm').addEventListener('submit',event=>{event.preventDefault();refreshNameSearch();});
+document.getElementById('nameSearchForm').addEventListener('submit',event=>{event.preventDefault();renderLetters();});
 function openChat(id, name) {
   activeChatId = id;
   document.getElementById('chatTitle').textContent = 'محادثة بخصوص: ' + name;
