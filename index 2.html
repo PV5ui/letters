@@ -734,7 +734,7 @@ if (!myUid) {
 function saveLocal() {
   const quarantined=campaignQuarantine();
   safeSet('pv5ui_campaign_evidence_v3',JSON.stringify([...campaignEvidence.values()].filter(x=>x.score>=1||x.weak).slice(-20000)));
-  safeSet(STORAGE_KEY, JSON.stringify(letters.filter(item=>!rejectedText(item.text)&&!quarantined.has(String(item.id)))));
+  safeSet(STORAGE_KEY, JSON.stringify(letters.filter(item=>!withdrawnLetter(item)&&!restoredTextRejected(item)&&(restoredRecipient(item)||!quarantined.has(String(item.id))))));
   safeSet(DM_KEY, JSON.stringify(dms));
   safeSet('pv5ui_public_replies_v1',JSON.stringify(publicReplies));
 }
@@ -788,12 +788,14 @@ let searchVersion=0, indexedVersion=-1;
 let indexedLetters=[];
 let exactNameIndex=new Map();
 function withdrawnLetter(item){if(!item)return false;if(spamSignature(item.to)==='يع'&&spamSignature(item.text)==='يع')return true;if(spamSignature(item.to)==='زبري'&&spamSignature(item.text)==='هاي')return true;const targetKey=duplicateTextKey("يمكن لو شفت كلامي ذا ما راح تعرف مين بس ماراح أنكر اول مره شفتك اعجبت فيك بذات بشنبك الكثيف وثقيييل عشان كذا للحين م حذفت رقمك 😢😂❤️");const bodyKey=duplicateTextKey(item.text).replace(/ي{2,}/g,'ي');const expectedKey=targetKey.replace(/ي{2,}/g,'ي');const nameKey=duplicateTextKey(item.to);const rawTimes=[item.ts,item.timestamp,item.createdAt,item.date,item.publishedAt,item.serverTs,String(item.id||'').match(/^l_(\d{13})_/)?.[1]];const exactTime=rawTimes.some(raw=>{if(raw==null||raw==='')return false;let n=Number(raw);if(!Number.isFinite(n))n=Date.parse(raw);if(n>0&&n<1e12)n*=1000;return Math.abs(n-1797513382000)<1000;});const exactBody=bodyKey===expectedKey;const matchingText=bodyKey.startsWith(duplicateTextKey('يمكن لو شفت كلامي ذا ما راح تعرف مين'))&&bodyKey.includes(duplicateTextKey('بشنبك الكثيف'))&&bodyKey.endsWith(duplicateTextKey('عشان كذا للحين م حذفت رقمك'));if(nameKey==='عبدالرحمن'&&exactTime&&(exactBody||matchingText))return true;const match=String(item.id||'').match(/^l_(\d{13})_/);let t=Number(item.ts||item.serverTs||item.timestamp||match?.[1]||0);if(t>0&&t<1e12)t*=1000;return t<=1797513300000&&normalizeRecipient(item.to)==='عبدالمجيد'&&duplicateTextKey(item.text)===duplicateTextKey("لا عفى الله عنك ولا سامحك\nالله ينتقم منك\nوالله ياخذ حقي منك\nوالله يسكر ابواب الخير بوجهك\nالله لا يسامحك الله لا يسامحك الله لا يسامحك");}
+function restoredRecipient(item){return ['ملك','ملاك'].includes(spamSignature(item?.to));}
+function restoredTextRejected(item){if(!restoredRecipient(item))return rejectedText(item.text);const key=spamSignature(item.text);return abusiveSiteSpam(item.text)||reportedSiteSpam(item.text)||matchesReportedSpam(item.text)||currentSpamBatch(item.text)||newlyReportedSpam(item.text)||reportedDec17Spam(item.text)||reportedDec16Spam(item.text)||!key;}
 function getSearchIndex(){
  if(indexedVersion===searchVersion)return indexedLetters;
  const used=new Set(),bags=new Map(),quarantine=campaignQuarantine();
  const bagCache=new Map();const bagFor=item=>{if(!bagCache.has(item))bagCache.set(item,shuffledKey(item.text));return bagCache.get(item);};
- for(const item of letters){if(withdrawnLetter(item)||quarantine.has(String(item.id))||rejectedText(item.text)||rejectedName(item.to))continue;const bag=bagFor(item);if(!bag)continue;const variants=bags.get(bag)||new Set();variants.add(duplicateTextKey(item.text));bags.set(bag,variants);}
- indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=JSON.stringify([normalizeRecipient(item.to),duplicateTextKey(item.text)]);if(withdrawnLetter(item)||quarantine.has(String(item.id))||rejectedName(item.to)||rejectedText(item.text)||(bags.get(bagFor(item))?.size||0)>1)return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
+ for(const item of letters){if(withdrawnLetter(item)||(!restoredRecipient(item)&&quarantine.has(String(item.id)))||restoredTextRejected(item)||rejectedName(item.to))continue;const bag=bagFor(item);if(!bag)continue;const variants=bags.get(bag)||new Set();variants.add(duplicateTextKey(item.text));bags.set(bag,variants);}
+ indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=JSON.stringify([normalizeRecipient(item.to),duplicateTextKey(item.text)]);if(withdrawnLetter(item)||(!restoredRecipient(item)&&quarantine.has(String(item.id)))||rejectedName(item.to)||restoredTextRejected(item)||(!restoredRecipient(item)&&(bags.get(bagFor(item))?.size||0)>1))return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
  exactNameIndex=new Map();for(const row of indexedLetters){const bucket=exactNameIndex.get(row.name);if(bucket)bucket.push(row);else exactNameIndex.set(row.name,[row]);}
  indexedVersion=searchVersion;return indexedLetters;
 }
@@ -879,7 +881,7 @@ function renderLetters(filter = '') {
   list.hidden=false;
   const allRows=getSearchIndex();
   const quarantineNow=campaignQuarantine();
-   const matches=(query?allRows.filter(row=>row.name.startsWith(query)):allRows).filter(row=>!withdrawnLetter(row.item)&&!quarantineNow.has(String(row.item.id))&&!rejectedName(row.item.to)&&!rejectedText(row.item.text));
+   const matches=(query?allRows.filter(row=>row.name.startsWith(query)):allRows).filter(row=>!withdrawnLetter(row.item)&&(restoredRecipient(row.item)||!quarantineNow.has(String(row.item.id)))&&!rejectedName(row.item.to)&&!restoredTextRejected(row.item));
   const pending=Array.from(pendingCards.values()).filter(item=>!withdrawnLetter(item)&&!rejectedName(item.to)&&!rejectedText(item.text)&&(!query||normalizeRecipient(item.to).startsWith(query)));
   const unique=[...pending,...(pendingCards.size?matches.filter(row=>!pendingCards.has(String(row.item.id))):matches).slice(0,displayLimit+1).map(row=>row.item)];
   const totalMatches=pendingCards.size?pending.length+matches.filter(row=>!pendingCards.has(String(row.item.id))).length:matches.length;
@@ -1361,7 +1363,7 @@ function mergeLetter(item) {
   if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
   const id = String(item.id);
   if (knownLetterIds.has(id)){const old=letterById.get(id);if(old&&!old.serverTs&&item.serverTs){old.serverTs=item.serverTs;return true;}return false;}
-  if(rejectedName(item.to)||rejectedText(item.text))return false;
+  if(rejectedName(item.to)||restoredTextRejected(item))return false;
   knownLetterIds.add(id);
   countNewLetterId(id);
   letterById.set(id,item);
