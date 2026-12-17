@@ -536,7 +536,7 @@ html,body{max-width:100%;overflow-x:hidden}
 #lettersList>.load-more,#lettersList>.empty-state{grid-column:1/-1;width:100%;margin:6px 0}
 @media(min-width:850px){#lettersList,#lettersList:has(>.load-more){grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}#lettersList>.letter-card,body.light #lettersList>.letter-card{padding:18px;min-height:240px}}
 @media(max-width:480px){#lettersList>.letter-card,body.light #lettersList>.letter-card{padding:12px 10px;border-radius:13px}#lettersList,#lettersList:has(>.load-more){gap:8px}.container{padding-inline:8px}.navbar{padding-inline:8px}}
-</style><style>#heroSec{text-align:center;display:flex;flex-direction:column;align-items:center}#heroSec .stranger-invitation{font-size:16px;margin:4px 0 5px;line-height:1.4;color:var(--text)}#heroSec .centered-compose{display:inline-flex!important;align-items:center;justify-content:center;min-width:150px;min-height:40px;padding:7px 24px;font-size:15px;margin:0 auto 5px;border-radius:12px;touch-action:manipulation}#heroSec .hero-title{text-align:center}</style></head>
+</style><style>#heroSec{text-align:center;display:flex;flex-direction:column;align-items:center}#heroSec .stranger-invitation{font-size:16px;margin:4px 0 5px;line-height:1.4;color:var(--text)}#heroSec .centered-compose{display:inline-flex!important;align-items:center;justify-content:center;min-width:150px;min-height:40px;padding:7px 24px;font-size:15px;margin:0 auto 5px;border-radius:12px;touch-action:manipulation}#heroSec .hero-title{text-align:center}</style><style>#lettersList .letter-card .to-tag,body.light #lettersList .letter-card .to-tag{color:#a23f65;font-family:"Amiri","Geeza Pro",serif;font-size:23px;font-weight:400;line-height:1.45;text-align:center;display:block;width:100%;overflow-wrap:anywhere}#lettersList .letter-header{width:100%;text-align:center;margin-bottom:6px}</style></head>
 <body class="light">
 
 <div class="toast" id="toast">تم نشر رسالتك للجميع</div>
@@ -843,7 +843,7 @@ function renderLetters(filter = '') {
     head.className = 'letter-header';
     const to = document.createElement('span');
     to.className = 'to-tag';
-    to.textContent = 'إلى: ' + (item.to || 'مجهول');
+    to.textContent = '♡ ' + (item.to || 'مجهول') + ' ♡';
     const time = document.createElement('span');
     time.textContent = pendingCards.has(String(item.id)) ? 'جاري النشر…' : messageDate(item); time.title='بتوقيت السعودية';
     head.appendChild(to); time.className="letter-time";
