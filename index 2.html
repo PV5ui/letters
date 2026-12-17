@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="twitter:card" content="summary">
-<meta property="og:title" content="ذكريات">
+<meta property="og:title" content="رسالة إلى غريب">
 <meta property="og:description" content="ابحث باسمك واقرأ الرسائل العامة الجديدة أو اكتب رسالة.">
-<title>ذكريات | موقف ما أنساه معك</title>
+<title>رسالة إلى غريب | رسائل مجهولة</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400&display=swap">
 <style>
 :root {
@@ -493,14 +493,14 @@ body.light{--bg:#f4efff;--surface:#fff;--surface-hover:#eee8ff;--border:#d8c9f7;
 
 <header class="navbar">
   <div class="nav-right">
-    <span class="brand-dot">✉ ✦ ذكريات</span>
-    <span class="live-stats"><b id="msgCount">…</b> ذكرى متاحة • <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">المتصلون: غير متاح</span></span> • <span id="visitorCount">الزوار منذ تفعيل القياس: غير متاح</span></span>
+    <span class="brand-dot">✉ رسالة إلى غريب</span>
+    <span class="live-stats"><b id="msgCount">14,278</b> رسالة مسجلة سابقًا على الأقل • <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">جاري الاتصال</span></span><br><span id="availableCount">جاري تحميل الرسائل المتاحة</span></span>
 
   </div>
   <div class="nav-left">
     
     <button class="icon-btn" id="themeBtn" type="button" data-action="theme" title="تبديل المظهر">☾</button>
-    <button class="write-nav-btn" type="button" data-action="compose">اكتب ذكرى</button>
+    <button class="write-nav-btn" type="button" data-action="compose">اترك رسالة</button>
   </div>
 </header>
 
@@ -517,16 +517,16 @@ body.light{--bg:#f4efff;--surface:#fff;--surface-hover:#eee8ff;--border:#d8c9f7;
       <path d="M21 78 L54 48" stroke="var(--env-stroke)" stroke-width="1.4" stroke-linecap="round"/>
       <path d="M117 78 L86 48" stroke="var(--env-stroke)" stroke-width="1.4" stroke-linecap="round"/>
     </svg>
-    <h1 class="hero-title"><span class="underline-word">ذكريات</span><br><small style="font-size:1rem">موقف ما أنساه معك</small></h1>
+    <h1 class="hero-title">رسالة إلى <span class="underline-word">غريب</span></h1>
     <p class="hero-sub">بعض المواقف مرّ عليها العمر ولا مرّت من البال</p>
-    <button class="primary-cta" type="button" data-action="compose">اكتب ذكرى</button>
+    <button class="primary-cta" type="button" data-action="compose">اترك رسالة</button>
   </section>
 
   <section class="compose-box" id="composeBox">
     <form id="letterForm">
       <label class="field-label">اسم الشخص المقصود</label>
       <input type="text" id="toInput" maxlength="60" class="input-field" required placeholder="اكتب اسم الشخص...">
-      <label class="field-label">ذكرياتك</label>
+      <label class="field-label">رسالتك</label>
       <textarea id="textInput" maxlength="1500" class="textarea-field" rows="3" required placeholder="اكتب ما في خاطرك بكل صراحة..."></textarea>
       <label class="field-label" for="noteColor">اختاري لون اللوحة</label><select id="noteColor" class="input-field"><option value="0">أصفر 💛</option><option value="1">وردي 🩷</option><option value="2">سماوي 🩵</option><option value="3">أخضر 💚</option><option value="4">بنفسجي 💜</option><option value="5">خوخي 🧡</option></select><div class="compose-actions">
         <button type="button" class="cancel-btn" data-action="close-compose">إلغاء</button>
@@ -666,8 +666,10 @@ function switchTab(tab) {
 function updateCounts(){
  const counter=document.getElementById('msgCount');
  if(!counter)return;
- counter.textContent=getSearchIndex().length.toLocaleString('en-US');
- counter.title='عدد الذكريات المتاحة في المصادر التي تم تحميلها بعد استبعاد السبام والتكرار؛ قد يكون غير مكتمل';
+ counter.textContent=Math.max(14278,lifetimeIds.size,getSearchIndex().length).toLocaleString('en-US');
+ document.getElementById('availableCount').textContent=getSearchIndex().length.toLocaleString('en-US')+' رسالة متاحة بعد الفلترة';
+ updateActivityBadge();
+ counter.title='آخر عدد ظاهر في سجل الموقع السابق أو عدد المعرّفات المسترجعة، أيهما أكبر؛ ليس إجمالي الرسائل السليمة المؤكدة';
 }
 
 let displayLimit = 30;
@@ -1005,9 +1007,31 @@ function recordBlockedAttempt(){
 function publicationRestricted(){return Number(moderationState().until)>Date.now();}
 function blockSpamSubmission(){recordBlockedAttempt();showToast(publicationRestricted()?'تم إيقاف النشر من هذا المتصفح لمدة 24 ساعة بسبب السبام':'الرسالة غير مسموحة بسبب السبام');}
 
+
+function reportedDec17Spam(value){
+ const raw=String(value??''),sig=spamSignature(raw),tokens=wordBag(raw),unique=new Set(tokens);
+ const samples=[
+ 'أنيق عساك بخير توظف سافر بكرا الجريش التأمين راح الرمث صاحبي المدرج اقلط المتوسط الشريط الفندق قبل الشوربة النعناع',
+ 'صلى الضلع الثانية الكأس وسط شحط المطبي إيه شحن الطلي ممتاز الموتر الشبكة المنشفة الله يكتب اللي فيه الخير فصل رد',
+ 'عج علق الشبشب ظل السادة الأهل المنديل طفشان الزمزمية غسل',
+ 'كفو الوقت السروال الشورية اشتغل موتور يا هلا والله ألف مبروك إن شاء الله الإبهام البيج البلوت البلايستيشن الصامولي',
+ 'البشت متى',
+ 'الكوبري الصحراء هالوقت الكأس أسطوري الحليب عقد البنات الكنبة حمس فوق بشر جلس البرجر وين الركنية الموية',
+ 'وش رايك وش عندك الثانية الشاليه الصالة الدقوس اقلط كفو الدهناء المعزب يسار'
+ ];
+ for(const sample of samples){const exact=spamSignature(sample);if(sig===exact)return true;if(wordBag(sample).length>=7&&sig.includes(exact))return true;
+ const vocab=new Set(wordBag(sample));const hits=[...unique].filter(w=>vocab.has(w)).length;
+ if(vocab.size>=7&&hits>=5&&hits/Math.min(vocab.size,Math.max(1,unique.size))>=0.72&&hits/Math.max(1,unique.size)>=0.35)return true;}
+ const clusters=['الجريش التأمين الرمث المدرج المتوسط الشريط الفندق الشوربه النعناع','الضلع الكاس المطبي الطلي الموتر الشبكه المنشفه','الشبشب المنديل الزمزميه السروال الشوريه الابهام البيج البلوت البلايستيشن الصامولي','الكوبري الصحراء الحليب الكنبه البرجر الركنيه المويه الدقوس الدهناء المعزب'].map(x=>new Set(wordBag(x)));
+ const hits=clusters.map(c=>[...unique].filter(w=>c.has(w)).length);
+ if(tokens.length>=8&&hits.some(n=>n>=4))return true;
+ if(tokens.length>=9&&hits.filter(n=>n>=2).length>=2)return true;
+ return false;
+}
+
 const spamCache=new Map();
 function rejectedText(value){const key=String(value??'');if(spamCache.has(key))return spamCache.get(key);const result=computeRejectedText(value);if(spamCache.size>=60000)spamCache.clear();spamCache.set(key,result);return result;}
-function computeRejectedText(value){return reportedDec16Spam(value)||obviousNoise(value)||currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function computeRejectedText(value){return reportedDec17Spam(value)||reportedDec16Spam(value)||obviousNoise(value)||currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
@@ -1167,7 +1191,7 @@ function listenStream() {
         }
       } catch (_) {}
     };
-    stream.onopen=()=>{streamConnected=true;historyFailed=false;};
+    stream.onopen=()=>{streamConnected=true;historyFailed=false;updateActivityBadge();};
     stream.onerror = () => {streamConnected=false;historyFailed=true;fetchLiveHistory(true);};
   } catch (_) {}
 }
@@ -1318,10 +1342,9 @@ async function restoreCache(){
 }
 const statsBase='https://letters2026-d3ea0-default-rtdb.firebaseio.com';
 async function statsFetch(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(statsBase+'/'+path+'.json',{cache:'no-store',...options,signal:controller.signal});if(!response.ok)throw Error('stats unavailable');return await response.json();}finally{clearTimeout(timer);}}
-let statsBusy=false;
-async function refreshVisitorStats(){if(statsBusy||document.hidden)return;statsBusy=true;const online=document.getElementById('onlineLabel'),visitors=document.getElementById('visitorCount'),dot=document.getElementById('presenceDot');try{const uid=String(myUid).replace(/[^a-zA-Z0-9_-]/g,'');if(!uid)throw Error('id');const opts={method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({'.sv':'timestamp'})};const serverTime=await statsFetch('memory_presence_v1/'+uid,opts);const presence=await statsFetch('memory_presence_v1');if(typeof serverTime!=='number')throw Error('timestamp');const active=Object.values(presence||{}).filter(t=>typeof t==='number'&&t>=serverTime-90000&&t<=serverTime+5000).length;online.textContent='المتصلون خلال 90 ثانية: '+active;dot.classList.add('connected');}catch(e){online.textContent='المتصلون: غير متاح';dot.classList.remove('connected');}try{const uid=String(myUid).replace(/[^a-zA-Z0-9_-]/g,'');if(!uid)throw Error('id');await statsFetch('memory_visitors_v1/'+uid,{method:'PUT',headers:{'Content-Type':'application/json'},body:'true'});const all=await statsFetch('memory_visitors_v1?shallow=true'.split('?')[0]);visitors.textContent='المتصفحات منذ تفعيل القياس: '+Object.values(all||{}).filter(v=>v===true).length;}catch(e){visitors.textContent='الزوار منذ تفعيل القياس: غير متاح';}finally{statsBusy=false;}}
+function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');const active=streamConnected||(historyReady&&!historyFailed);dot.classList.toggle('connected',active);label.textContent=active?'الموقع نشط':historyFailed?'تعذر تحديث الرسائل':'جاري الاتصال';}
 function bootLetters(){
- refreshVisitorStats();setInterval(refreshVisitorStats,30000);
+ setInterval(updateActivityBadge,5000);
 
  safeStartupRender();
  listenStream();fetchLiveHistory();
