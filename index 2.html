@@ -640,7 +640,7 @@ let dms = {};
 let activeChatId = null;
 let publicReplies = safeJSON('pv5ui_public_replies_v1',{});
 const openReplyIds = new Set(),closedReplyIds=new Set();
-function rejectedReply(value){const t=String(value??'').trim();return !t||Array.from(t).length>1000||reportedSiteSpam(t)||crossDictionarySpam(t)||repeatedDictionaryPattern(t)||containsBlockedWord(t)||isSpamText(t)||looksRandomArabic(t)||malformedMessage(t);}
+function rejectedReply(value){const t=String(value??'').trim();return !t||rejectedText(t);}
 function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string' || rejectedReply(msg.text))return false;const arr=publicReplies[id] ||= [];if(arr.some(x=>x.id===msg.id)||hasDuplicateReply(id,msg.text,msg.id))return false;arr.push(msg);return true;}
 const replyDrafts=new Map();
 function makeReplyPanel(item){
@@ -1185,20 +1185,7 @@ const priorCampaignEvidence=safeJSON('pv5ui_campaign_evidence_v3',[]);
 if(Array.isArray(priorCampaignEvidence))for(const row of priorCampaignEvidence){if(row&&typeof row.id==='string'&&Number.isFinite(row.t)&&row.score>=0&&row.score<=3)campaignEvidence.set(row.id,row);}
 
 function rememberCampaignEvidence(item){if(!item?.id||!item.text)return;const t=campaignTime(item);if(!t)return;const id=String(item.id);const score=rejectedText(item.text)?3:campaignScore(item.text),weak=weakCampaignText(item.text),old=campaignEvidence.get(id);if(!old||old.t!==t||old.score!==score||old.weak!==weak){campaignEvidence.set(id,{id,t,score,weak});searchVersion++;}}
-function campaignQuarantine(){
- const rows=[...campaignEvidence.values()].sort((a,b)=>a.t-b.t),bad=new Set(),intervals=[];
- // Identify sustained dictionary-spam bursts without relying on recipient names.
- let left=0,confirmed=0;
- for(let i=0;i<rows.length;i++){
- if(rows[i].score>=3)confirmed++;
- while(rows[i].t-rows[left].t>300000){if(rows[left].score>=3)confirmed--;left++;}
- if(confirmed>=2){const a=rows[left].t-60000,b=rows[i].t+60000,last=intervals[intervals.length-1];if(last&&last[1]>=a)last[1]=Math.max(last[1],b);else intervals.push([a,b]);}
- }
- const knownStart=Date.parse('2026-12-16T03:00:00+03:00'),knownEnd=Date.parse('2026-12-16T12:20:00+03:00');
- let k=0;
- for(const row of rows){while(k<intervals.length&&intervals[k][1]<row.t)k++;const burst=k<intervals.length&&row.t>=intervals[k][0]&&row.t<=intervals[k][1];const known=row.t>=knownStart&&row.t<=knownEnd;if(row.score>=3||((burst||known)&&(row.score>=1||row.weak)))bad.add(row.id);}
- return bad;
-}
+function campaignQuarantine(){return new Set();}
 function weakCampaignText(value){
  const w=wordBag(value);
  // Preserve longer coherent-looking messages, and common brief greetings.
@@ -1221,19 +1208,13 @@ function reportedSiteSpam(value){const key=spamSignature(value);const raw=String
 const dictionarySpamGroups=['الشماغ الغترة العقال البنطلون الفروة البرقع الجلابية البالطو الجاكيت التيشيرت','الشكشوكة المقلقل القرصان التميس المعصوب الدقوس الجريش الشاورما اللبنة المعمول الصامولي اللوبى','الموكيت الأباجورة الفريزر المعجون السجادة الترمس القصدير الولاعة النشافة الشامبو المخدة','الكابتن التسلل المهاجم الكيرم البطولة المدرج الملعب الحكم','الدبور العويدي الشاهين الذلول المعزا القطوة النعامة الجربوع الثعبان القنفذ','القيصوم الحبق النفل الرمث الخزامى الطلح الدهناء المشجر الربع الخالي','الرخصة الجمارك الفيزا الجوازات التاكسي المستوصف المعهد القسط'].map(x=>new Set(wordBag(x)));
 function crossDictionarySpam(value){const words=wordBag(value);if(words.length<8)return false;const u=new Set(words);const counts=dictionarySpamGroups.map(g=>[...u].filter(w=>g.has(w)).length);const total=counts.reduce((a,b)=>a+b,0);return counts.filter(x=>x>0).length>=4&&total>=5&&total/u.size>=.32;}
 function broaderDictionarySpam(value){const words=wordBag(value),u=new Set(words);if(words.length<5||words.length>60)return false;const groups=dictionarySpamGroups.map(g=>[...u].filter(w=>g.has(w)).length);const distinct=groups.filter(n=>n>0).length;const total=groups.reduce((a,b)=>a+b,0);const repeated=[...u].filter(w=>(reportedSiteSpamVocabulary.get(w)||0)>=2).length;return (distinct>=3&&total>=4&&total/u.size>=.32)||(distinct>=2&&total>=3&&repeated>=5&&repeated/u.size>=.5);}
-function computeRejectedText(value){return broaderDictionarySpam(value)||reportedSiteSpam(value)||crossDictionarySpam(value)||repeatedDictionaryPattern(value)||campaignScore(value)>=3||randomWordCampaign(value)||reportedDec17Spam(value)||reportedDec16Spam(value)||obviousNoise(value)||currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
-function rejectedName(value){const name=String(value??'').trim();return normalizeRecipient(name).replace(/\s+/g,'')==='ابويمن'||Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
-document.addEventListener('input',event=>{
- const el=event.target;
- if(!el.matches('textarea, #toInput, #dmInput'))return;
- const blocked=el.id==='toInput'?rejectedName(el.value):el.closest('.public-reply-area')?rejectedReply(el.value):rejectedText(el.value);
- el.setCustomValidity('');
- if(blocked)showToast('هذه الكلمة ممنوعة في الموقع');
-});
+function computeRejectedText(value){const t=String(value??'').trim();const w=wordBag(t);return reportedSiteSpam(t)||malformedMessage(t)||matchesReportedSpam(t)||looksRandomArabic(t)||(w.length>=5&&(crossDictionarySpam(t)||repeatedDictionaryPattern(t)||broaderDictionarySpam(t)||randomWordCampaign(t)||reportedDec17Spam(t)||reportedDec16Spam(t)||latestShuffledSpam(t)||scrambledEnglishSpam(t)||newlyReportedSpam(t)||scrambledCampaign(t)||shuffledReportedSpam(t)));}
+function rejectedName(value){return false;}
+document.addEventListener('input',event=>{const el=event.target;if(el.matches('textarea, #toInput, #dmInput'))el.setCustomValidity('');});
 async function publishEvent(payload) {
  const text=payload.item?.text??payload.msg?.text;
  const name=payload.item?.to;
- if((name&&rejectedName(name))||(payload.type==='reply'?rejectedReply(text):rejectedText(text))){showToast('هذه الرسالة غير مسموحة بسبب السبام');return false;}
+ if((name&&rejectedName(name))||(payload.type==='reply'?rejectedReply(text):rejectedText(text))){showToast('الرسالة تبدو عشوائية؛ اكتب رسالة مفهومة');return false;}
  if(payload.type==='letter'&&payload.item){
  const item=payload.item;
  try{
@@ -1407,7 +1388,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   const text = document.getElementById('textInput').value.trim();
   if (!to || !text) {showToast('اكتب الاسم والرسالة أولًا');return;}
   
-  if(rejectedName(to)||rejectedText(text)){showToast('هذه الرسالة غير مسموحة بسبب السبام');return;}
+  if(rejectedName(to)||rejectedText(text)){showToast('الرسالة تبدو عشوائية؛ اكتب رسالة مفهومة');return;}
   if(shuffledKey(text)&&letters.some(x=>shuffledKey(x.text)===shuffledKey(text)&&duplicateTextKey(x.text)!==duplicateTextKey(text))){showToast('النص مكرر بترتيب مختلف');return;}
   if(hasDuplicateLetter(text,pendingSubmission?.key===contentKey({to,text})?pendingSubmission.item.id:undefined)){showToast('هذه الرسالة منشورة مسبقًا');return;}
   const key=contentKey({to,text});
