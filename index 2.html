@@ -483,6 +483,7 @@ body.light .name-search-row input{color:#243e55}
 body.light{--bg:#f4efff;--surface:#fff;--surface-hover:#eee8ff;--border:#d8c9f7;--text:#30264c;--muted:#746789;--accent:#6844ce;--accent-hover:#50318c;--badge-bg:#eee5ff;--env-stroke:#8764d2}body.light{background:radial-gradient(ellipse at top right,#e8d9ff,transparent 45%),#f4f3ff}.container{max-width:850px}.hero-section{padding:30px 10px}.hero-title{font-size:2.7rem}.name-search{border:2px solid #c9b5ff;padding:20px;border-radius:22px}.name-search-title{font-size:1.3rem}body.light #lettersList{background:none}#lettersList .letter-card,body.light #lettersList .letter-card{background:var(--note-color,#e4d5ff);border-color:transparent;--text:#30264c;--muted:#55476b;--border:#75678950;--surface:#ffffff85;--accent:#50318c;--badge-bg:#ffffff80;color:#30264c;font-family:Tahoma,Arial,sans-serif}#lettersList .letter-card .letter-text,#lettersList .letter-card .to-tag,#lettersList .letter-card .letter-time,#lettersList .letter-card .show-more-btn,#lettersList .letter-card .public-reply-text{color:#30264c;font-family:inherit;font-size:1rem}#lettersList .letter-card .to-tag{background:#ffffff80}#lettersList .letter-card .public-reply-area textarea{background:#ffffffb0;color:#30264c}#lettersList .letter-card .public-reply-area textarea::placeholder{color:#746789}</style>
 
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+<link rel="preconnect" href="https://letters2026-d3ea0-default-rtdb.firebaseio.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap"></noscript>
@@ -657,7 +658,7 @@ function makeReplyPanel(item){
  input.addEventListener('input',()=>replyDrafts.set(id,input.value));
  send.className='dm-trigger';send.type='submit';send.textContent='إرسال';send.disabled=!!pending;input.disabled=!!pending;
  form.append(input,send);
- form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedReply(text)){showToast('هذا الرد غير مسموح بسبب السبام');return;}if(hasDuplicateReply(id,text)){showToast('هذا الرد منشور مسبقًا');return;}const msg={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),text};pendingReplies.set(id,msg);replyDrafts.set(id,text);openReplyIds.add(id);closedReplyIds.delete(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);saveLocal();showToast('تم نشر الرد');}}catch(e){showToast('تعذر إرسال الرد؛ نصك محفوظ');console.warn(e);}finally{pendingReplies.delete(id);renderLetters();}};
+ form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedReply(text)){showToast('هذا الرد غير مسموح بسبب السبام');return;}if(hasDuplicateReply(id,text)){showToast('هذا الرد منشور مسبقًا');return;}const msg={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),text};pendingReplies.set(id,msg);replyDrafts.set(id,text);openReplyIds.add(id);closedReplyIds.delete(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);scheduleCacheSave();showToast('تم نشر الرد');}}catch(e){showToast('تعذر إرسال الرد؛ نصك محفوظ');console.warn(e);}finally{pendingReplies.delete(id);renderLetters();}};
  area.append(form);panel.append(area);return panel;
 }
 
@@ -788,6 +789,7 @@ let pendingSubmission=null;
 const pendingCards=new Map();
 const pendingReplies=new Map();
 let historyReady = false;
+let freshFeedReady=false, freshFeedFailed=false, recentBusy=false;
 let historyFailed = false;
 const expandedLetters = new Set();
 const normalizeRecipient = value => String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
@@ -806,6 +808,8 @@ function messageDate(item){
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   if(document.activeElement?.matches('#lettersList .public-reply-area textarea')&&!document.activeElement.disabled)return;
+  if(document.activeElement?.matches('#lettersList .public-reply-area button')&&!document.activeElement.disabled)return;
+  if(!freshFeedReady&&!pendingCards.size){list.hidden=false;list.innerHTML='';const status=document.createElement('div');status.className='empty-state';status.textContent=freshFeedFailed?'تعذر جلب أحدث الرسائل، جاري إعادة الاتصال…':'جاري جلب أحدث الرسائل…';list.append(status);return;}
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
   list.hidden=false;
@@ -1292,8 +1296,9 @@ async function recoverOldLetters(){
           else if(data.to&&data.text&&Number(envelope.time)>0&&Number(envelope.time)*1000<Date.parse('2026-12-17T00:00:00+03:00'))items.push({...data,id:data.id||envelope.id,serverTs:envelope.time});
         }catch(e){}});
       }
+      if(source.firebase){items.sort((a,b)=>(Number(b?.ts)||0)-(Number(a?.ts)||0));if(!items.length){freshFeedReady=true;freshFeedFailed=false;historyReady=true;}}
       let changed=false;
-      for(let i=0;i<items.length;i+=100){for(const item of items.slice(i,i+100)){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;}if(i===0&&changed)safeStartupRender();await new Promise(resolve=>setTimeout(resolve,16));}
+      for(let i=0;i<items.length;i+=100){for(const item of items.slice(i,i+100)){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;}if(source.firebase&&!freshFeedReady&&i===0){freshFeedReady=true;freshFeedFailed=false;historyReady=true;safeStartupRender();}await new Promise(resolve=>setTimeout(resolve,12));}
       if(changed)queueArchiveRefresh();
     }catch(e){failures++;}finally{clearTimeout(timer);}
   }));
@@ -1422,7 +1427,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   if (!published && !knownLetterIds.has(String(item.id))) {try{renderLetters();}finally{openCompose();}return;}
   pendingSubmission=null;
   mergeLetter(item);
-  saveLocal();
+  scheduleCacheSave();
   renderLetters();
   this.reset();
   closeCompose();
@@ -1523,7 +1528,7 @@ async function restoreCache(){
  for(const items of batches){
   for(let i=0;i<items.length;i+=100){
    for(const item of items.slice(i,i+100)){try{if(item&&item.id)mergeLetter(item);}catch(e){}}
-   if(i===0)safeStartupRender();
+   if(i===0&&freshFeedReady)safeStartupRender();
    await new Promise(resolve=>setTimeout(resolve,16));
   }
  }
@@ -1533,22 +1538,25 @@ const statsBase='https://letters2026-d3ea0-default-rtdb.firebaseio.com';
 async function statsFetch(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(statsBase+'/'+path+'.json',{cache:'no-store',...options,signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status+' '+(await response.text()).slice(0,120));return await response.json();}finally{clearTimeout(timer);}}
 function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');const active=streamConnected||(historyReady&&!historyFailed);dot.classList.toggle('connected',active);label.textContent=active?'الموقع نشط':historyFailed?'تعذر تحديث الرسائل':'جاري الاتصال';}
 let repliesBusy=false;
-async function syncPublicReplies(){if(repliesBusy)return;repliesBusy=true;try{let changed=false;const sources=await Promise.allSettled([statsFetch('publicReplies'),statsFetch('helween_replies')]);for(let i=0;i<sources.length;i++){if(sources[i].status!=='fulfilled')continue;for(const [key,rows] of Object.entries(sources[i].value||{})){if(i===1&&!key.startsWith('letters_')&&!key.startsWith('lettershex_'))continue;let id=key;if(i===1){if(key.startsWith('lettershex_')){try{id=new TextDecoder().decode(Uint8Array.from(key.slice(11).match(/.{2}/g)||[],v=>parseInt(v,16)));}catch(_){continue;}}else id=key.slice(8);}for(const [rid,msg] of Object.entries(rows||{})){if(!msg||typeof msg.text!=='string')continue;changed=mergeReply(id,{...msg,id:msg.id||rid})||changed;}}}if(changed){saveLocal();queueArchiveRefresh();}}finally{repliesBusy=false;}}
+async function syncPublicReplies(){if(repliesBusy)return;repliesBusy=true;try{let changed=false;const sources=await Promise.allSettled([statsFetch('publicReplies'),statsFetch('helween_replies')]);for(let i=0;i<sources.length;i++){if(sources[i].status!=='fulfilled')continue;for(const [key,rows] of Object.entries(sources[i].value||{})){if(i===1&&!key.startsWith('letters_')&&!key.startsWith('lettershex_'))continue;let id=key;if(i===1){if(key.startsWith('lettershex_')){try{id=new TextDecoder().decode(Uint8Array.from(key.slice(11).match(/.{2}/g)||[],v=>parseInt(v,16)));}catch(_){continue;}}else id=key.slice(8);}for(const [rid,msg] of Object.entries(rows||{})){if(!msg||typeof msg.text!=='string')continue;changed=mergeReply(id,{...msg,id:msg.id||rid})||changed;}}}if(changed){queueArchiveRefresh();}}finally{repliesBusy=false;}}
+async function refreshRecentLetters(){if(recentBusy)return;recentBusy=true;try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);let data;try{const response=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120&_='+Date.now(),{cache:'no-store',signal:controller.signal});if(!response.ok){const retry=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120',{cache:'no-store',signal:controller.signal});if(!retry.ok)throw Error('recent feed '+retry.status);data=await retry.json();}else data=await response.json();}finally{clearTimeout(timer);}const items=Object.entries(data||{}).map(([id,v])=>v&&typeof v==='object'?{...v,id:v.id||id}:null).filter(Boolean).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));let changed=false;for(const item of items)changed=mergeLetter(item)||changed;const first=!freshFeedReady;freshFeedReady=true;freshFeedFailed=false;historyReady=true;historyFailed=false;if(first||changed)renderLetters();}catch(e){if(!freshFeedReady){freshFeedFailed=true;renderLetters();}}finally{recentBusy=false;}}
 function bootLetters(){
- syncPublicReplies();setInterval(()=>{if(!document.hidden)syncPublicReplies();},5000);
+ refreshRecentLetters();setInterval(()=>{if(!document.hidden)refreshRecentLetters();},4000);
+ setTimeout(syncPublicReplies,1200);setInterval(()=>{if(!document.hidden)syncPublicReplies();},7000);
  setInterval(updateActivityBadge,5000);
 
  safeStartupRender();
- listenStream();fetchLiveHistory();
- restoreCache().catch(e=>console.error('Cache recovery',e)).finally(()=>setTimeout(recoverOldLetters,1000));
+ listenStream();
+ setTimeout(()=>{fetchLiveHistory();recoverOldLetters();},1800);
+ setTimeout(()=>restoreCache().catch(e=>console.error('Cache recovery',e)),3500);
  setTimeout(()=>{syncLifetime();setInterval(()=>{if(!document.hidden&&pendingLifetime.size)syncLifetime();},60000);},10000);
 }
 requestAnimationFrame(()=>setTimeout(bootLetters,0));
 window.addEventListener('online', ()=>{listenStream();fetchLiveHistory(true);recoverOldLetters();});
 setInterval(()=>{if(!document.hidden&&!streamConnected)fetchLiveHistory(true);},10000);
 setInterval(()=>{if(!document.hidden)fetchLiveHistory(true);},45000);
-window.addEventListener('pageshow', event=>{if(event.persisted){fetchLiveHistory();recoverOldLetters();}});
-document.addEventListener('visibilitychange', () => { if(!document.hidden){if(!streamConnected){listenStream();fetchLiveHistory(true);}if(archiveRetryNeeded)recoverOldLetters();} });
+window.addEventListener('pageshow', event=>{if(event.persisted){refreshRecentLetters();fetchLiveHistory(true);}});
+document.addEventListener('visibilitychange', () => { if(!document.hidden){refreshRecentLetters();if(!streamConnected){listenStream();fetchLiveHistory(true);}if(archiveRetryNeeded)recoverOldLetters();} });
 setInterval(()=>{if(!document.hidden)recoverOldLetters();},30000);
 // Live updates are handled by EventSource; avoid repeated history downloads.
 
