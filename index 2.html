@@ -509,7 +509,7 @@ body.light{--bg:#f0f4fa;--surface:#fff;--text:#17243a;--muted:#65738a;--border:#
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ رسالة إلى غريب</span>
-    <span class="live-stats"><span class="stat-pill">✉ <b id="msgCount">66,000</b> رسالة</span> <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">جاري الاتصال</span></span></span>
+    <span class="live-stats"><span class="stat-pill">✉ <b id="msgCount">66,000</b> رسالة</span> <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">جاري الاتصال</span> <b id="realOnlineCount">— متصلين</b></span></span>
 
   </div>
   <div class="nav-left">
@@ -1502,6 +1502,24 @@ setInterval(()=>{if(!document.hidden)recoverOldLetters();},30000);
 
 
 
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getDatabase,ref,onValue,set,onDisconnect,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+const app=initializeApp({apiKey:"AIzaSyDaabdgJFAYGxz71gF-11JVxFx2wMzqJ7A",authDomain:"letters2026-d3ea0.firebaseapp.com",databaseURL:"https://letters2026-d3ea0-default-rtdb.firebaseio.com",projectId:"letters2026-d3ea0",appId:"1:493949308177:web:36a4a289e69467b5b190b0"});
+const auth=getAuth(app),db=getDatabase(app),label=document.getElementById("realOnlineCount");
+try{
+ await auth.authStateReady();
+ const user=auth.currentUser||(await signInAnonymously(auth)).user;
+ const own=ref(db,"presence/"+user.uid);
+ let timer,connected=false,offset=0,entries={};
+ const draw=()=>{label.textContent=connected?Object.values(entries).filter(t=>typeof t==="number"&&t>=Date.now()+offset-60000).length.toLocaleString("en-US")+" متصلين":"— متصلين";};
+ onValue(ref(db,".info/serverTimeOffset"),snap=>{offset=snap.val()||0;});
+ onValue(ref(db,"presence"),snap=>{entries=snap.val()||{};draw();},()=>{label.textContent="العدد غير متاح";});
+ onValue(ref(db,".info/connected"),async snap=>{connected=snap.val()===true;clearInterval(timer);draw();if(!connected)return;try{await onDisconnect(own).remove();await set(own,serverTimestamp());timer=setInterval(()=>set(own,serverTimestamp()).catch(()=>{}),20000);}catch(e){label.textContent="العدد غير متاح";}});
+ setInterval(draw,10000);
+}catch(e){label.textContent="العدد غير متاح";}
 </script>
 </body>
 </html>
