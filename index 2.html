@@ -502,7 +502,10 @@ body.light{--bg:#f0f4fa;--surface:#fff;--text:#17243a;--muted:#65738a;--border:#
 .name-search-row input{flex:1;min-width:0}
 .search-submit{border:0;border-radius:12px;background:#38678e;color:white;font:inherit;padding:12px 20px;cursor:pointer}
 </style><style>body.light{background:#fffaf5;--bg:#fffaf5;--surface:#fff;--accent:#835b49;--text:#392c27;--border:#e7d9cf;--muted:#78685f}.hero-title{font-size:clamp(2rem,7vw,3.2rem)}.name-search{border:1px solid #e7d9cf;border-radius:16px;padding:14px}#lettersList .letter-card,body.light #lettersList .letter-card{border-radius:12px;padding:14px;box-shadow:0 2px 8px #392c270a;content-visibility:visible}#lettersList .public-reply-panel{border-top:1px solid #392c2724}#lettersList summary.public-reply-toggle{background:#ffffffa0;color:#392c27;border:1px solid #392c2733;min-height:36px}#lettersList .public-reply-text{background:#ffffff75;padding:9px;border-radius:8px;margin:6px 0}#lettersList .public-reply-area textarea{border-radius:9px}#lettersList .public-reply-area form button{min-height:40px}</style>
-</head>
+<style>
+body,body.light{--bg:#fff8f6;--surface:#fff;--surface-hover:#fbe3e9;--border:#f0dce2;--text:#492b39;--muted:#a65e79;--accent:#a23f65;--accent-hover:#8e3457;--badge-bg:#fbe3e9;--env-stroke:#a23f65;background:#fff8f6;color:#492b39;font-family:system-ui,sans-serif}
+.navbar{position:static;max-width:680px;width:100%;margin:0 auto;padding:24px 24px 0;background:transparent;border:0;box-shadow:none;flex-wrap:wrap;gap:12px}.nav-right{flex:1;flex-wrap:wrap}.brand-dot{font-weight:700;color:#492b39}.nav-left{gap:6px}.nav-left #themeBtn{display:none}.write-nav-btn,.primary-cta,.search-submit,#lettersList .public-reply-area form button{background:#a23f65;color:white;border:0;border-radius:16px;box-shadow:none;padding:14px;font:inherit;cursor:pointer}.live-stats{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.live-stats .stat-pill,#onlineWrap{background:#fff;border:1px solid #f0dce2;border-radius:30px;padding:9px 12px;font-size:13px;color:#a23f65}.live-stats b{color:inherit}#presenceDot{background:#2eaa68;box-shadow:none;animation:none}#presenceDot.connected{background:#2eaa68;box-shadow:none;animation:none}.container{max-width:680px;width:100%;padding:24px;margin:auto}.hero-section{align-items:center;text-align:center;padding:24px 0;margin:0}.helween-pill{background:#fbe3e9;padding:8px 14px;border-radius:30px;color:#9a4263;font-size:14px}.hero-section .hero-title{font-family:system-ui,sans-serif;font-size:clamp(38px,9vw,64px);letter-spacing:-2px;line-height:1.25;color:#a23f65;margin:25px 0 12px;font-weight:700}.hero-sub{color:#492b39;line-height:1.9;font-size:16px;max-width:none}.name-search,.compose-box{background:#fff;border:1px solid #f0dce2;border-radius:24px;padding:20px;margin:14px 0;box-shadow:0 8px 30px #ad52700a}.name-search-title,.field-label{color:#a23f65;font-weight:700}.input-field,.textarea-field,.name-search-row input{font:inherit;font-size:16px;background:white;color:#492b39;border:1px solid #ecd1da;border-radius:16px;padding:14px}.name-search-row{background:white;border-color:#ecd1da;border-radius:16px}.name-search-row input{min-width:0}#lettersList{display:flex;flex-direction:column;gap:0;background:none;padding:0}#lettersList .public-column{width:100%;gap:0}#lettersList .letter-card,body.light #lettersList .letter-card{background:white;color:#492b39;--text:#492b39;--muted:#a65e79;--surface:#fff8f6;--accent:#a23f65;--border:#f0dce2;--badge-bg:#fbe3e9;border:1px solid #f0dce2;border-radius:24px;padding:20px;margin:7px 0;box-shadow:0 8px 30px #ad52700a;font-family:system-ui,sans-serif;min-height:0}#lettersList .letter-card .letter-text{color:#492b39;font:inherit;line-height:1.9}#lettersList .letter-card .to-tag{font:inherit;font-weight:700;color:#a23f65;background:none;padding:0;font-size:1.1rem}#lettersList .letter-card .letter-time,#lettersList .letter-card .show-more-btn{color:#a65e79;font-family:inherit;font-size:13px}#lettersList .public-reply-panel{border-top:1px solid #f0dce2;margin-top:12px;padding-top:10px}#lettersList summary.public-reply-toggle{background:#fbe3e9;color:#a23f65;border:0;border-radius:30px}#lettersList .letter-card .public-reply-text{background:#fff8f6;color:#492b39;border:0;border-radius:12px;padding:8px;margin:6px 0;font:inherit}#lettersList .letter-card .public-reply-area textarea{background:white;color:#492b39;border:1px solid #ecd1da;border-radius:16px}#lettersList .letter-card .public-reply-area textarea::placeholder{color:#a65e79}.footer{color:#a65e79;text-align:center;font-size:12px}.load-more{background:#a23f65;color:#fff;border:0;border-radius:16px}@media(max-width:480px){.container{padding:16px}.navbar{padding:16px 16px 0}.hero-section .hero-title{font-size:40px}.name-search,.compose-box{padding:16px}}
+</style></head>
 <body class="light">
 
 <div class="toast" id="toast">تم نشر رسالتك للجميع</div>
@@ -510,7 +513,7 @@ body.light{--bg:#f0f4fa;--surface:#fff;--text:#17243a;--muted:#65738a;--border:#
 <header class="navbar">
   <div class="nav-right">
     <span class="brand-dot">✉ رسالة إلى غريب</span>
-    <span class="live-stats"><span class="stat-pill">✉ <b id="msgCount">66,000</b> رسالة</span> <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">جاري الاتصال</span> <b id="realOnlineCount">— متصلين</b></span></span>
+    <span class="live-stats"><span class="stat-pill">✉ <b id="msgCount">66,000</b> رسالة</span> <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">جاري الاتصال</span></span></span>
 
   </div>
   <div class="nav-left">
@@ -527,13 +530,8 @@ body.light{--bg:#f0f4fa;--surface:#fff;--text:#17243a;--muted:#65738a;--border:#
   
   
   <section class="hero-section" id="heroSec">
-    <svg class="envelope-art" viewBox="0 0 140 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M18 24 C17 20, 21 17, 26 17 L114 18 C119 18, 123 21, 122 26 L120 74 C120 79, 116 82, 111 82 L24 81 C19 81, 16 77, 16 72 Z" stroke="var(--env-stroke)" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M20 21 L68 53 C70 54.5, 72 54.5, 74 53 L119 21" stroke="var(--env-stroke)" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M21 78 L54 48" stroke="var(--env-stroke)" stroke-width="1.4" stroke-linecap="round"/>
-      <path d="M117 78 L86 48" stroke="var(--env-stroke)" stroke-width="1.4" stroke-linecap="round"/>
-    </svg>
-    <h1 class="hero-title">رسالة إلى <span class="underline-word">غريب</span></h1>
+    <span class="helween-pill">لأن بعض الرسائل لا تُنسى ♡</span>
+    <h1 class="hero-title">رسالة إلى غريب ♡</h1>
     <p class="hero-sub">بعض المواقف مرّ عليها العمر ولا مرّت من البال</p>
     <button class="primary-cta" type="button" data-action="compose">اترك رسالة</button>
   </section>
@@ -544,7 +542,7 @@ body.light{--bg:#f0f4fa;--surface:#fff;--text:#17243a;--muted:#65738a;--border:#
       <input type="text" id="toInput" maxlength="60" class="input-field" required placeholder="اكتب اسم الشخص...">
       <label class="field-label">رسالتك</label>
       <textarea id="textInput" maxlength="1500" class="textarea-field" rows="3" required placeholder="اكتب ما في خاطرك بكل صراحة..."></textarea>
-      <label class="field-label" for="noteColor">اختاري لون اللوحة</label><select id="noteColor" class="input-field"><option value="0">أصفر 💛</option><option value="1">وردي 🩷</option><option value="2">سماوي 🩵</option><option value="3">أخضر 💚</option><option value="4">بنفسجي 💜</option><option value="5">خوخي 🧡</option></select><div class="compose-actions">
+      <label class="field-label" for="noteColor" hidden>اختاري لون اللوحة</label><select id="noteColor" class="input-field" hidden style="display:none"><option value="0">أصفر 💛</option><option value="1">وردي 🩷</option><option value="2">سماوي 🩵</option><option value="3">أخضر 💚</option><option value="4">بنفسجي 💜</option><option value="5">خوخي 🧡</option></select><div class="compose-actions">
         <button type="button" class="cancel-btn" data-action="close-compose">إلغاء</button>
         <button type="submit" class="primary-cta" style="padding:9px 20px;font-size:0.88rem">إرسال للجميع ✉</button>
       </div>
@@ -796,7 +794,7 @@ function renderLetters(filter = '') {
     list.appendChild(empty);
     return;
   }
-  const columns = [document.createElement('div'),document.createElement('div')];
+  const columns = [document.createElement('div')];
   columns.forEach(col=>{col.className='public-column';list.appendChild(col);});
   visible.slice(0, limit).forEach((item,index) => {
     const card = document.createElement('article');
@@ -829,7 +827,7 @@ function renderLetters(filter = '') {
     }
     card.appendChild(time);
     if(!pendingCards.has(String(item.id)))card.append(makeReplyPanel(item));
-    columns[index%2].appendChild(card);
+    columns[0].appendChild(card);
   });
   if (visible.length > limit) { const more = document.createElement('button'); more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 30; renderLetters(filter); }; list.appendChild(more); }
 }
@@ -1510,23 +1508,6 @@ setInterval(()=>{if(!document.hidden)recoverOldLetters();},30000);
 
 
 </script>
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {getDatabase,ref,onValue,set,onDisconnect,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
-const app=initializeApp({apiKey:"AIzaSyDaabdgJFAYGxz71gF-11JVxFx2wMzqJ7A",authDomain:"letters2026-d3ea0.firebaseapp.com",databaseURL:"https://letters2026-d3ea0-default-rtdb.firebaseio.com",projectId:"letters2026-d3ea0",appId:"1:493949308177:web:36a4a289e69467b5b190b0"});
-const auth=getAuth(app),db=getDatabase(app),label=document.getElementById("realOnlineCount");
-try{
- await auth.authStateReady();
- const user=auth.currentUser||(await signInAnonymously(auth)).user;
- const own=ref(db,"presence/"+user.uid);
- let timer,connected=false,offset=0,entries={};
- const draw=()=>{label.textContent=connected?Object.values(entries).filter(t=>typeof t==="number"&&t>=Date.now()+offset-60000).length.toLocaleString("en-US")+" متصلين":"— متصلين";};
- onValue(ref(db,".info/serverTimeOffset"),snap=>{offset=snap.val()||0;});
- onValue(ref(db,"presence"),snap=>{entries=snap.val()||{};draw();},()=>{label.textContent="العدد غير متاح";});
- onValue(ref(db,".info/connected"),async snap=>{connected=snap.val()===true;clearInterval(timer);draw();if(!connected)return;try{await onDisconnect(own).remove();await set(own,serverTimestamp());timer=setInterval(()=>set(own,serverTimestamp()).catch(()=>{}),20000);}catch(e){label.textContent="العدد غير متاح";}});
- setInterval(draw,10000);
-}catch(e){label.textContent="العدد غير متاح";}
-</script>
+
 </body>
 </html>
