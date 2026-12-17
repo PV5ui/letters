@@ -668,10 +668,10 @@ function switchTab(tab) {
 function updateCounts(){
  const counter=document.getElementById('msgCount');
  if(!counter)return;
- counter.textContent=Math.max(14278,lifetimeIds.size,getSearchIndex().length).toLocaleString('en-US');
+ counter.textContent=getSearchIndex().length.toLocaleString('en-US');
  document.getElementById('availableCount').textContent=getSearchIndex().length.toLocaleString('en-US')+' رسالة متاحة بعد الفلترة';
  updateActivityBadge();
- counter.title='آخر عدد ظاهر في سجل الموقع السابق أو عدد المعرّفات المسترجعة، أيهما أكبر؛ ليس إجمالي الرسائل السليمة المؤكدة';
+ counter.title='عدد المنشورات العامة المسترجعة بعد الفلترة وإزالة التكرار؛ قد يزيد مع اكتمال الاسترجاع';
 }
 
 let displayLimit = 30;
@@ -683,7 +683,7 @@ function getSearchIndex(){
  const used=new Set(),bags=new Map(),quarantine=campaignQuarantine();
  const bagCache=new Map();const bagFor=item=>{if(!bagCache.has(item))bagCache.set(item,shuffledKey(item.text));return bagCache.get(item);};
  for(const item of letters){if(quarantine.has(String(item.id))||rejectedText(item.text)||rejectedName(item.to))continue;const bag=bagFor(item);if(!bag)continue;const variants=bags.get(bag)||new Set();variants.add(duplicateTextKey(item.text));bags.set(bag,variants);}
- indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=duplicateTextKey(item.text);if(quarantine.has(String(item.id))||rejectedName(item.to)||rejectedText(item.text)||used.has(key)||(bags.get(bagFor(item))?.size||0)>1)return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
+ indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=JSON.stringify([normalizeRecipient(item.to),duplicateTextKey(item.text)]);if(quarantine.has(String(item.id))||rejectedName(item.to)||rejectedText(item.text)||used.has(key)||(bags.get(bagFor(item))?.size||0)>1)return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
  exactNameIndex=new Map();for(const row of indexedLetters){const bucket=exactNameIndex.get(row.name);if(bucket)bucket.push(row);else exactNameIndex.set(row.name,[row]);}
  indexedVersion=searchVersion;return indexedLetters;
 }
@@ -764,9 +764,9 @@ function renderLetters(filter = '') {
   const allRows=getSearchIndex();
   const matches=query?(exactNameIndex.get(query)||[]):allRows.filter(row=>!weakCampaignText(row.item.text)||campaignScore(row.item.text)===0&&wordBag(row.item.text).filter(w=>campaignVocabulary.has(w)).length===0);
   const pending=Array.from(pendingCards.values()).filter(item=>!query||normalizeRecipient(item.to)===query);
-  const unique=[...pending,...(pendingCards.size?matches.filter(row=>!pendingCards.has(String(row.item.id))):matches).slice(0,query?undefined:displayLimit+1).map(row=>row.item)];
+  const unique=[...pending,...(pendingCards.size?matches.filter(row=>!pendingCards.has(String(row.item.id))):matches).slice(0,displayLimit+1).map(row=>row.item)];
   const totalMatches=pendingCards.size?pending.length+matches.filter(row=>!pendingCards.has(String(row.item.id))).length:matches.length;
-  const limit=query?totalMatches:displayLimit;
+  const limit=displayLimit;
   document.getElementById('searchStatus').textContent=query?('النتائج: '+totalMatches+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
   const visible = unique.slice(0,limit+1);
   updateCounts();
