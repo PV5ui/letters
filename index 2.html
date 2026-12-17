@@ -1198,11 +1198,18 @@ async function publishEvent(payload) {
  showToast('تعذر حفظ الرسالة في قاعدة البيانات؛ حاول مرة أخرى');return false;
  }
  }
- if(payload.type==='reply'&&payload.msg){try{await statsFetch('publicReplies/'+encodeURIComponent(String(payload.chatId))+'/'+encodeURIComponent(String(payload.msg.id)),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload.msg)});return true;}catch(e){/* legacy transport fallback */}}
+ if(payload.type==='reply'&&payload.msg){
+ const id=String(payload.chatId),msg=payload.msg;
+ const path='helween_replies/letters_'+encodeURIComponent(id)+'/'+encodeURIComponent(msg.id);
+ const record={text:msg.text,createdAt:{'.sv':'timestamp'}};
+ try{await statsFetch(path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)});return true;}
+ catch(e){try{const saved=await statsFetch(path);if(saved?.text===msg.text)return true;}catch(_){}}
+ try{await statsFetch('publicReplies/'+encodeURIComponent(id)+'/'+encodeURIComponent(msg.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg)});return true;}catch(e){console.warn('Reply database write failed',e);}
+ }
  const message=JSON.stringify(payload);
  if(new Blob([message]).size>3900){showToast('الرد طويل جدًا');return false;}
  try{const response=await fetch(API,{method:'POST',body:message,headers:{'Content-Type':'text/plain;charset=UTF-8'}});if(response.ok)return true;}catch(e){}
- showToast('تعذر نشر الرد؛ حاول مرة أخرى');return false;
+ showToast('تعذر حفظ الرد في قاعدة البيانات أو خدمة الردود؛ النص محفوظ في الخانة');return false;
 }
 async function confirmPublished(id){
   const controller=typeof AbortController==='function'?new AbortController():null;
@@ -1482,12 +1489,12 @@ async function restoreCache(){
  safeStartupRender();
 }
 const statsBase='https://letters2026-d3ea0-default-rtdb.firebaseio.com';
-async function statsFetch(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(statsBase+'/'+path+'.json',{cache:'no-store',...options,signal:controller.signal});if(!response.ok)throw Error('stats unavailable');return await response.json();}finally{clearTimeout(timer);}}
+async function statsFetch(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(statsBase+'/'+path+'.json',{cache:'no-store',...options,signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status+' '+(await response.text()).slice(0,120));return await response.json();}finally{clearTimeout(timer);}}
 function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');const active=streamConnected||(historyReady&&!historyFailed);dot.classList.toggle('connected',active);label.textContent=active?'الموقع نشط':historyFailed?'تعذر تحديث الرسائل':'جاري الاتصال';}
 let repliesBusy=false;
-async function syncPublicReplies(){if(repliesBusy)return;repliesBusy=true;try{const data=await statsFetch('publicReplies');let changed=false;for(const [id,rows] of Object.entries(data||{})){for(const msg of Object.values(rows||{})){changed=mergeReply(id,msg)||changed;}}if(changed){saveLocal();queueArchiveRefresh();}}catch(e){}finally{repliesBusy=false;}}
+async function syncPublicReplies(){if(repliesBusy)return;repliesBusy=true;try{let changed=false;const sources=await Promise.allSettled([statsFetch('publicReplies'),statsFetch('helween_replies')]);for(let i=0;i<sources.length;i++){if(sources[i].status!=='fulfilled')continue;for(const [key,rows] of Object.entries(sources[i].value||{})){if(i===1&&!key.startsWith('letters_'))continue;const id=i===1?key.slice(8):key;for(const [rid,msg] of Object.entries(rows||{})){if(!msg||typeof msg.text!=='string')continue;changed=mergeReply(id,{...msg,id:msg.id||rid})||changed;}}}if(changed){saveLocal();queueArchiveRefresh();}}finally{repliesBusy=false;}}
 function bootLetters(){
- syncPublicReplies();setInterval(()=>{if(!document.hidden)syncPublicReplies();},12000);
+ syncPublicReplies();setInterval(()=>{if(!document.hidden)syncPublicReplies();},5000);
  setInterval(updateActivityBadge,5000);
 
  safeStartupRender();
