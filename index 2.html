@@ -678,10 +678,10 @@ let indexedLetters=[];
 let exactNameIndex=new Map();
 function getSearchIndex(){
  if(indexedVersion===searchVersion)return indexedLetters;
- const used=new Set(),bags=new Map();
+ const used=new Set(),bags=new Map(),quarantine=campaignQuarantine();
  const bagCache=new Map();const bagFor=item=>{if(!bagCache.has(item))bagCache.set(item,shuffledKey(item.text));return bagCache.get(item);};
- for(const item of letters){if(rejectedText(item.text)||rejectedName(item.to))continue;const bag=bagFor(item);if(!bag)continue;const variants=bags.get(bag)||new Set();variants.add(duplicateTextKey(item.text));bags.set(bag,variants);}
- indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=duplicateTextKey(item.text);if(rejectedName(item.to)||rejectedText(item.text)||used.has(key)||(bags.get(bagFor(item))?.size||0)>1)return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
+ for(const item of letters){if(quarantine.has(String(item.id))||rejectedText(item.text)||rejectedName(item.to))continue;const bag=bagFor(item);if(!bag)continue;const variants=bags.get(bag)||new Set();variants.add(duplicateTextKey(item.text));bags.set(bag,variants);}
+ indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=duplicateTextKey(item.text);if(quarantine.has(String(item.id))||rejectedName(item.to)||rejectedText(item.text)||used.has(key)||(bags.get(bagFor(item))?.size||0)>1)return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
  exactNameIndex=new Map();for(const row of indexedLetters){const bucket=exactNameIndex.get(row.name);if(bucket)bucket.push(row);else exactNameIndex.set(row.name,[row]);}
  indexedVersion=searchVersion;return indexedLetters;
 }
@@ -1001,7 +1001,7 @@ function recordBlockedAttempt(){
  if(!Array.isArray(state.attempts))state.attempts=[];
  state.attempts=state.attempts.filter(t=>Number.isFinite(t)&&now-t<3600000);
  state.attempts.push(now);
- if(state.attempts.length>=3)state.until=now+86400000;
+ if(state.attempts.length>=2)state.until=now+86400000;
  safeSet(moderationKey,JSON.stringify(state));
 }
 function publicationRestricted(){return Number(moderationState().until)>Date.now();}
@@ -1061,9 +1061,54 @@ function randomWordCampaign(value){
  return false;
 }
 
+
+const campaignSamples=[
+'المرقوق الوقت طيب المفرود رطوبة قسم اللاعب فديتك الحنيذ السحور سأل خالتي لصق الله يخليك الفريزر',
+'اليمامة الهامور يا مسهل السطح صح المغاسل الإصبع جفاف المكتب سحب اخوك',
+'تعادل الرحلة العنابي الضرس يعطيك العافية الدجاجة اليوم الوجه الله يسعدك الاستمارة جفاف البيت بيتك الجربوع السوبرمار',
+'لو سمحت برد القصدير صباح الخير وينك بسيطة دايم وشوله الله يسعدك غلط الطلح الناعم الأخضر سبحان الله التيس',
+'سجد لعب علق مريض',
+'الضرس جدتي العصر مدري الأبيض أرحب غير الهلة آسف الموية بارك المركى أفا العلبة',
+'صغير الجدي الشباب الإلغاء أحسن الله عزاك الوادي أرحب الحر القيصوم ماشي الحال',
+'الغسالة في أمان الله الشطرنج السكري أبد الرصيف الإرسال حط خطير البيك نظم الزبدة القميص',
+'الفاول دير بالك الأرض اليد ضيف إن شاء الله جميل الله يكتب الخير',
+'توصل بالسلامة الناشف المكسور عوافي أبغى الله يسهل قدم الصبار تصبح على خير وش الجديد الطويل القنفذ الخزامى استأذن',
+'معليش ترقى الأنوار جلس لبس المسك رن عقد الله يسلمك السمكة الحارة المدخل',
+'بيض الله وجهك رسب النظيف سم وسخ السوق عزى كيف الأمور صباح النور الناعم وش لونك',
+'الضرس جاوب الحلى طلع حصل خير الله يسعدك',
+'قطع بسيطة لبس المساحات علق شد حيلك الورق بارد في أمان الله العقال هادي شحن الصابون ما عليه',
+'يسار نسى نسى المضيفة الإبهام ما عليك الشريط لا حول ولا قوة إلا بالله البطولة البلوت شرب غرف الخبز منتج دافي الجنز'
+];
+const campaignVocabulary=new Set(('المرقوق المفرود الحنيذ الفريزر اليمامة الهامور المغاسل الإصبع جفاف الاستمارة الجربوع السوبرمار القصدير الطلح التيس الضرس المركى العلبة القيصوم الغسالة الشطرنج الرصيف الزبدة القميص الفاول الصبار القنفذ الخزامى الأنوار المسك السمكة المدخل المساحات العقال الصابون المضيفة الإبهام الشريط البطولة البلوت الجنز الجريش التميس البنطلون البنزين المحفظة المكيف الكلينكس المراية الشبشب المنشفة الثعبان الموكيت الصامولي السبيطي الدقوس الفريون الدهناء المنديل الزمزمية الكوبري الركنية البشت').split(' ').map(spamSignature));
+const campaignSignatures=campaignSamples.map(x=>({key:spamSignature(x),words:new Set(wordBag(x))}));
+function campaignScore(value){
+ const words=wordBag(value),u=new Set(words),key=spamSignature(value);
+ if(campaignSignatures.some(x=>key===x.key||key.includes(x.key)))return 3;
+ for(const x of campaignSignatures){const hits=[...u].filter(w=>x.words.has(w)).length;if(hits>=5&&hits/x.words.size>=.65&&hits/Math.max(1,u.size)>=.35)return 3;}
+ const hits=[...u].filter(w=>campaignVocabulary.has(w)).length;
+ if(words.length>=7&&hits>=5&&hits/words.length>=.27)return 3;
+ if(words.length>=6&&hits>=2)return 1;
+ return 0;
+}
+function campaignTime(item){
+ for(const raw of [item.serverTs,item.ts,item.timestamp,item.createdAt]){if(raw==null||raw==='')continue;let t=Number(raw);if(!Number.isFinite(t))t=Date.parse(raw);if(t>=1e9&&t<1e11)t*=1000;if(Number.isFinite(t)&&t>1e12)return t;}
+ const m=String(item.id||'').match(/^l_(\d{13})_/);return m?Number(m[1]):0;
+}
+const campaignEvidence=new Map();
+function rememberCampaignEvidence(item){if(!item?.id||!item.text)return;const t=campaignTime(item);if(!t)return;const id=String(item.id);if(!campaignEvidence.has(id)){campaignEvidence.set(id,{id,t,score:campaignScore(item.text)});searchVersion++;}}
+function campaignQuarantine(){
+ const rows=[...campaignEvidence.values()].sort((a,b)=>a.t-b.t),bad=new Set();
+ for(let i=0,left=0,confirmed=0;i<rows.length;i++){
+ if(rows[i].score>=3)confirmed++;
+ while(rows[i].t-rows[left].t>90000){if(rows[left].score>=3)confirmed--;left++;}
+ if(confirmed>=3){for(let j=left;j<=i;j++)if(rows[j].score>=1)bad.add(rows[j].id);}
+ }
+ return bad;
+}
+
 const spamCache=new Map();
 function rejectedText(value){const key=String(value??'');if(spamCache.has(key))return spamCache.get(key);const result=computeRejectedText(value);if(spamCache.size>=60000)spamCache.clear();spamCache.set(key,result);return result;}
-function computeRejectedText(value){return randomWordCampaign(value)||reportedDec17Spam(value)||reportedDec16Spam(value)||obviousNoise(value)||currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function computeRejectedText(value){return campaignScore(value)>=3||randomWordCampaign(value)||reportedDec17Spam(value)||reportedDec16Spam(value)||obviousNoise(value)||currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
@@ -1146,6 +1191,7 @@ async function recoverOldLetters(){
   renderLetters();
 }
 function mergeLetter(item) {
+  if(item&&!item.sample&&!item.deleted)rememberCampaignEvidence(item);
   if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);
   if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
   const id = String(item.id);
