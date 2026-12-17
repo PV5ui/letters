@@ -1,0 +1,39 @@
+{
+  "helween_v1": {
+    "posts": {
+      ".read": true,
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['id','name','beauty','hint','createdAt']) && newData.child('id').val() === $id && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 30 && newData.child('beauty').isString() && newData.child('beauty').val().length >= 10 && newData.child('beauty').val().length <= 500 && newData.child('hint').isString() && newData.child('hint').val().length <= 100 && newData.child('createdAt').isNumber()",
+        "id": {
+          ".validate": "newData.isString()"
+        },
+        "name": {
+          ".validate": "newData.isString()"
+        },
+        "beauty": {
+          ".validate": "newData.isString()"
+        },
+        "hint": {
+          ".validate": "newData.isString()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "archive": {
+      ".read": true,
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['id','name','beauty','hint','createdAt']) && newData.child('id').val() === $id && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 30 && newData.child('beauty').isString() && newData.child('beauty').val().length >= 10 && newData.child('beauty').val().length <= 500 && newData.child('hint').isString() && newData.child('hint').val().length <= 100 && newData.child('createdAt').isNumber()",
+        "$other": {
+          ".validate": "$other === 'id' || $other === 'name' || $other === 'beauty' || $other === 'hint' || $other === 'createdAt'"
+        }
+      }
+    }
+  }
+}
