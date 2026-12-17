@@ -624,6 +624,7 @@ if (!myUid) {
 
 function saveLocal() {
   const quarantined=campaignQuarantine();
+  safeSet('pv5ui_campaign_evidence_v3',JSON.stringify([...campaignEvidence.values()].filter(x=>x.score>=3).slice(-20000)));
   safeSet(STORAGE_KEY, JSON.stringify(letters.filter(item=>!rejectedText(item.text)&&!quarantined.has(String(item.id)))));
   safeSet(DM_KEY, JSON.stringify(dms));
   safeSet('pv5ui_public_replies_v1',JSON.stringify(publicReplies));
@@ -1126,29 +1127,33 @@ function campaignTime(item){
  const m=String(item.id||'').match(/^l_(\d{13})_/);return m?Number(m[1]):0;
 }
 const campaignEvidence=new Map();
-function rememberCampaignEvidence(item){if(!item?.id||!item.text)return;const t=campaignTime(item);if(!t)return;const id=String(item.id);if(!campaignEvidence.has(id)){campaignEvidence.set(id,{id,t,score:campaignScore(item.text),weak:weakCampaignText(item.text)});searchVersion++;}}
+const priorCampaignEvidence=safeJSON('pv5ui_campaign_evidence_v3',[]);
+if(Array.isArray(priorCampaignEvidence))for(const row of priorCampaignEvidence){if(row&&typeof row.id==='string'&&Number.isFinite(row.t)&&row.score>=0&&row.score<=3)campaignEvidence.set(row.id,row);}
+
+function rememberCampaignEvidence(item){if(!item?.id||!item.text)return;const t=campaignTime(item);if(!t)return;const id=String(item.id);const score=campaignScore(item.text),weak=weakCampaignText(item.text),old=campaignEvidence.get(id);if(!old||old.t!==t||old.score!==score||old.weak!==weak){campaignEvidence.set(id,{id,t,score,weak});searchVersion++;}}
 function campaignQuarantine(){
  const rows=[...campaignEvidence.values()].sort((a,b)=>a.t-b.t),bad=new Set(),intervals=[];
- // Confirm sustained bursts by several independently recognized spam messages.
+ // Identify sustained dictionary-spam bursts without relying on recipient names.
  let left=0,confirmed=0;
  for(let i=0;i<rows.length;i++){
  if(rows[i].score>=3)confirmed++;
- while(rows[i].t-rows[left].t>180000){if(rows[left].score>=3)confirmed--;left++;}
- if(confirmed>=3){const a=rows[left].t-20000,b=rows[i].t+20000,last=intervals[intervals.length-1];if(last&&last[1]>=a)last[1]=Math.max(last[1],b);else intervals.push([a,b]);}
+ while(rows[i].t-rows[left].t>300000){if(rows[left].score>=3)confirmed--;left++;}
+ if(confirmed>=2){const a=rows[left].t-60000,b=rows[i].t+60000,last=intervals[intervals.length-1];if(last&&last[1]>=a)last[1]=Math.max(last[1],b);else intervals.push([a,b]);}
  }
+ const knownStart=Date.parse('2026-12-16T08:45:00+03:00'),knownEnd=Date.parse('2026-12-16T12:20:00+03:00');
  let k=0;
- for(const row of rows){while(k<intervals.length&&intervals[k][1]<row.t)k++;if(k<intervals.length&&row.t>=intervals[k][0]&&row.t<=intervals[k][1]&&(row.score>=1||row.weak))bad.add(row.id);}
+ for(const row of rows){while(k<intervals.length&&intervals[k][1]<row.t)k++;const burst=k<intervals.length&&row.t>=intervals[k][0]&&row.t<=intervals[k][1];const known=row.t>=knownStart&&row.t<=knownEnd;if(row.score>=3||((burst||known)&&(row.score>=1||row.weak)))bad.add(row.id);}
  return bad;
 }
 function weakCampaignText(value){
  const w=wordBag(value);
  // Preserve longer coherent-looking messages, and common brief greetings.
- if(w.length<2||w.length>22)return false;
+ if(w.length<2||w.length>38)return false;
  const coherent=/(اشتقت|احبك|وحشتني|تتذكر|تذكرين|اتذكرك|سامحني|فقدتك|اعذرني|اتمنى لك|ما نسيت|كنت احب|كل عام|صباح الخير|مساء الخير|الله يسعدك)/u;
  if(w.length<=6&&coherent.test(String(value)))return false;
  if(w.length>=7&&/(اشتقت|احبك|وحشتني|تتذكر|تذكرين|اتذكرك|سامحني|فقدتك|اعذرني|ما نسيت)/u.test(String(value)))return false;
  const hits=w.filter(x=>campaignVocabulary.has(x)).length;
- return hits>=1||(w.length>=5&&!/(انا|انتي|انت|كنت|كنا|معك|عليك|فيك|بيننا|قلبي|حبيبي|حبيبتي)/u.test(String(value)));
+ return hits>=1||(w.length>=4&&!/(انا|انتي|انت|كنت|كنا|معك|عليك|فيك|بيننا|قلبي|حبيبي|حبيبتي)/u.test(String(value)));
 }
 
 
@@ -1165,6 +1170,7 @@ document.addEventListener('input',event=>{
 });
 async function publishEvent(payload) {
  if(publicationRestricted()){showToast('النشر موقوف من هذا المتصفح مؤقتًا');return false;}
+ if(Date.now()-Number(safeGet('pv5ui_last_publication_v1')||0)<20000){showToast('يمكنك النشر مرة كل 20 ثانية');return false;}
  if([payload.item?.to,payload.msg?.alias].some(rejectedName)||[payload.item?.text,payload.msg?.text].some(rejectedText)){blockSpamSubmission();return false;}
 
   const message=JSON.stringify(payload);
@@ -1175,13 +1181,13 @@ async function publishEvent(payload) {
     const response=await fetch(API,{
       method:'POST',body:message,headers:{'Content-Type':'text/plain;charset=UTF-8'},signal:controller?controller.signal:undefined
     });
-    if(response.ok){if(payload.type==='letter'&&payload.item){try{await statsFetch('letters/'+encodeURIComponent(String(payload.item.id)),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload.item)});}catch(e){console.warn('Permanent storage unavailable',e);}}return true;}
+    if(response.ok){safeSet('pv5ui_last_publication_v1',String(Date.now()));if(payload.type==='letter'&&payload.item){try{await statsFetch('letters/'+encodeURIComponent(String(payload.item.id)),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload.item)});}catch(e){console.warn('Permanent storage unavailable',e);}}return true;}
     if(response.status===429){showToast('خدمة الرسائل مزدحمة (429)؛ حاول لاحقًا');return false;}
     showToast('رفضت خدمة النشر الطلب ('+response.status+')');
     return false;
   }catch(error){
     const confirmed=await confirmPublished(payload.item?.id || payload.msg?.id);
-    if(confirmed)return true;
+    if(confirmed){safeSet('pv5ui_last_publication_v1',String(Date.now()));return true;}
     showToast('تعذر تأكيد النشر من الخدمة؛ رسالتك لم تُمسح');
     return false;
   }finally{clearTimeout(timer);}
