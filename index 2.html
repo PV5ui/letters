@@ -1029,9 +1029,41 @@ function reportedDec17Spam(value){
  return false;
 }
 
+
+function randomWordCampaign(value){
+ const sig=spamSignature(value),tokens=wordBag(value),unique=new Set(tokens);
+ const samples=[
+ 'اشتغل البنطلون البنزين الشهر التميس الغالي الرخيص الجريش',
+ 'الرأس خطط المراية لصق المحفظة المكيف الجيب الكلينكس الطريق الله يسعدك متين صح وزع',
+ 'فرحان آسف بالله جدتي الخيار بالله الحين ساق الله كريم',
+ 'المثلث هواء وقع الإشارة عطشان المخبر الخشم البيالة الأرنب دب المقهى مدري شال سمع كل شي',
+ 'الوالدة صدق الجدار الفيش المنشفة الثعبان الشنط القنفذ يا الغالي الكوفي المكسور معلش حذف العجل الخاتم يا لطيف قصير أبدا الكبسة الموكيت',
+ 'قدم السنة حسب الله يسهل لحظة الوجه',
+ 'البشر تغدى المصدي مستحيل الجدي دعا النملة عمي جاري أفطر يا عمري يا سلام البعوضة نعمين أمورك طيبة أخوك الكشتة',
+ 'التسلل السبيطي الجواز الصامولي جر وش السالفة'
+ ];
+ for(const sample of samples){
+  const key=spamSignature(sample);
+  if(sig===key||sig.includes(key))return true;
+  const vocab=new Set(wordBag(sample)),hits=[...unique].filter(w=>vocab.has(w)).length;
+  if(hits>=5&&hits/vocab.size>=.65&&hits/Math.max(1,unique.size)>=.4)return true;
+ }
+ const groups=[
+ 'البنطلون السروال البنزين الموتر المكيف الفريون الفيش الشبكة الكلينكس الشريط المنشفة المنديل المحفظة المراية الجيب الخاتم الموكيت الشبشب الشنط',
+ 'الجريش التميس الكبسة الشوربة النعناع الصامولي البرجر الدقوس الحليب الخيار البيالة الكوفي الكأس الطلي',
+ 'الثعبان القنفذ النملة البعوضة الأرنب الجدي الرمث الدهناء الخشم الكوبري المثلث المدرج الجدار الشباك الزمزمية',
+ 'البلايستيشن البلوت الإبهام البيج السبيطي التسلل الجواز المخبر المصدي المكسور الشاليه الفندق الركنية الكنبة البشت'
+ ].map(g=>new Set(wordBag(g)));
+ const hits=groups.map(g=>[...unique].filter(w=>g.has(w)).length);
+ const total=hits.reduce((a,b)=>a+b,0);
+ if(tokens.length>=7&&total>=5&&hits.filter(n=>n>0).length>=2&&total/tokens.length>=.35)return true;
+ if(tokens.length>=10&&total>=6&&total/tokens.length>=.3)return true;
+ return false;
+}
+
 const spamCache=new Map();
 function rejectedText(value){const key=String(value??'');if(spamCache.has(key))return spamCache.get(key);const result=computeRejectedText(value);if(spamCache.size>=60000)spamCache.clear();spamCache.set(key,result);return result;}
-function computeRejectedText(value){return reportedDec17Spam(value)||reportedDec16Spam(value)||obviousNoise(value)||currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function computeRejectedText(value){return randomWordCampaign(value)||reportedDec17Spam(value)||reportedDec16Spam(value)||obviousNoise(value)||currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
