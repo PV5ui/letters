@@ -558,11 +558,7 @@ body .input-field,body .textarea-field{background:var(--surface);color:var(--tex
 body .navbar{background:transparent}
 </style>
 
-<style id="name-autocomplete-style">
-#nameSuggestions[hidden]{display:none!important}
-#nameSuggestions{display:flex;flex-wrap:wrap;gap:7px;max-height:220px;overflow:auto;margin-top:9px;padding:5px;overscroll-behavior:contain}
-#nameSuggestions button{background:#dceaf6;color:#153858;border:1px solid #9ebbd4;border-radius:12px;padding:8px 13px;font:inherit;font-size:17px;cursor:pointer;touch-action:manipulation}
-</style>
+
 <style id="navy-neat-headings">
 body::before,body::after{animation:none;background:none;content:none}
 #floatingLetters{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
@@ -574,6 +570,12 @@ body #nameSearchForm .name-search-title,body.light #nameSearchForm .name-search-
 body #nameSearchForm{padding:10px 12px;border-radius:16px}
 body #heroSec .stranger-invitation{font-size:clamp(22px,5.5vw,27px);color:#dceafb}
 body #heroSec .centered-compose{font-size:22px;min-height:40px}
+</style>
+<style id="recipient-input-navy">
+body #toInput,body.light #toInput{background:#e6eff8;color:#153858;font-family:"Amiri","Geeza Pro",serif;font-size:22px;font-weight:400;border:1px solid #9bb8d2}
+body #toInput::placeholder{color:#426582;opacity:1;font-family:"Amiri","Geeza Pro",serif}
+body #searchInput,body.light #searchInput{font-family:"Amiri","Geeza Pro",serif;font-size:20px;background:#e6eff8;color:#153858;border-radius:8px;padding-inline:10px}
+body #searchInput::placeholder{color:#426582;opacity:1}
 </style>
 </head>
 <body class="light">
@@ -630,7 +632,7 @@ body #heroSec .centered-compose{font-size:22px;min-height:40px}
         <button class="search-submit" type="submit">بحث</button><button type="button" id="clearNameSearch" aria-label="مسح البحث" hidden>×</button>
         
       </div>
-      <div id="nameSuggestions" aria-label="الأسماء المقترحة" hidden></div>
+      
       <small id="searchStatus" role="status" aria-live="polite"></small>
     </form>
     <p class="hero-sub" style="text-align:center;margin:12px 0">يمكن فيه أحد للحين يتذكرك 🤍</p><div class="msg-list" id="lettersList"></div>
@@ -860,10 +862,9 @@ function renderLetters(filter = '') {
   document.getElementById('clearNameSearch').hidden=!query;
   list.hidden=false;
   const allRows=getSearchIndex();
-  if(document.activeElement===document.getElementById("searchInput"))showNameSuggestions();
   const quarantineNow=campaignQuarantine();
-   const matches=(query?(exactNameIndex.get(query)||[]):allRows).filter(row=>!quarantineNow.has(String(row.item.id))&&!rejectedText(row.item.text));
-  const pending=Array.from(pendingCards.values()).filter(item=>!query||normalizeRecipient(item.to)===query);
+   const matches=(query?allRows.filter(row=>row.name.startsWith(query)):allRows).filter(row=>!quarantineNow.has(String(row.item.id))&&!rejectedText(row.item.text));
+  const pending=Array.from(pendingCards.values()).filter(item=>!query||normalizeRecipient(item.to).startsWith(query));
   const unique=[...pending,...(pendingCards.size?matches.filter(row=>!pendingCards.has(String(row.item.id))):matches).slice(0,displayLimit+1).map(row=>row.item)];
   const totalMatches=pendingCards.size?pending.length+matches.filter(row=>!pendingCards.has(String(row.item.id))).length:matches.length;
   const limit=displayLimit;
@@ -1485,29 +1486,6 @@ searchField.addEventListener('compositionend',refreshNameSearch);
 searchField.addEventListener('change',refreshNameSearch);
 searchField.addEventListener('search',refreshNameSearch);
 document.getElementById('nameSearchForm').addEventListener('submit',event=>{event.preventDefault();renderLetters();});
-let suggestionVersion=-2, suggestionNames=[];
-const nameSuggestions=document.getElementById('nameSuggestions');
-let suggestionsDismissed=false;
-function showNameSuggestions(){
- const q=normalizeRecipient(searchField.value);
- if(!q||suggestionsDismissed||document.activeElement!==searchField){nameSuggestions.hidden=true;return;}
- getSearchIndex();
- if(suggestionVersion!==indexedVersion){
-  suggestionNames=Array.from(exactNameIndex,([key,rows])=>({key,label:String(rows[0].item.to||key).trim()})).filter(x=>x.key).sort((a,b)=>a.label.localeCompare(b.label,'ar'));
-  suggestionVersion=indexedVersion;
- }
- const matches=suggestionNames.filter(x=>x.key.startsWith(q));
- nameSuggestions.replaceChildren();
- const frag=document.createDocumentFragment();
- for(const x of matches){const b=document.createElement('button');b.type='button';b.textContent=x.label;b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>{searchField.value=x.label;suggestionsDismissed=true;nameSuggestions.hidden=true;lastSearchValue=searchField.value;displayLimit=12;renderLetters();});frag.appendChild(b);}
- nameSuggestions.appendChild(frag);nameSuggestions.hidden=!matches.length;
-}
-searchField.addEventListener('input',()=>{suggestionsDismissed=false;showNameSuggestions();});
-searchField.addEventListener('focus',()=>{suggestionsDismissed=false;showNameSuggestions();});
-searchField.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'){suggestionsDismissed=true;nameSuggestions.hidden=true;}});
-document.addEventListener('pointerdown',e=>{if(!document.getElementById('nameSearchForm').contains(e.target)){suggestionsDismissed=true;nameSuggestions.hidden=true;}});
-document.getElementById('nameSearchForm').addEventListener('submit',()=>{suggestionsDismissed=true;nameSuggestions.hidden=true;});
-
 function openChat(id, name) {
   activeChatId = id;
   document.getElementById('chatTitle').textContent = 'محادثة بخصوص: ' + name;
