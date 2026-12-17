@@ -639,7 +639,7 @@ if (!myUid) {
 
 function saveLocal() {
   const quarantined=campaignQuarantine();
-  safeSet('pv5ui_campaign_evidence_v3',JSON.stringify([...campaignEvidence.values()].filter(x=>x.score>=3).slice(-20000)));
+  safeSet('pv5ui_campaign_evidence_v3',JSON.stringify([...campaignEvidence.values()].filter(x=>x.score>=1||x.weak).slice(-20000)));
   safeSet(STORAGE_KEY, JSON.stringify(letters.filter(item=>!rejectedText(item.text)&&!quarantined.has(String(item.id)))));
   safeSet(DM_KEY, JSON.stringify(dms));
   safeSet('pv5ui_public_replies_v1',JSON.stringify(publicReplies));
@@ -778,7 +778,8 @@ function renderLetters(filter = '') {
   document.getElementById('clearNameSearch').hidden=!query;
   list.hidden=false;
   const allRows=getSearchIndex();
-  const matches=query?(exactNameIndex.get(query)||[]):allRows;
+  const quarantineNow=campaignQuarantine();
+   const matches=(query?(exactNameIndex.get(query)||[]):allRows).filter(row=>!quarantineNow.has(String(row.item.id))&&!rejectedText(row.item.text));
   const pending=Array.from(pendingCards.values()).filter(item=>!query||normalizeRecipient(item.to)===query);
   const unique=[...pending,...(pendingCards.size?matches.filter(row=>!pendingCards.has(String(row.item.id))):matches).slice(0,displayLimit+1).map(row=>row.item)];
   const totalMatches=pendingCards.size?pending.length+matches.filter(row=>!pendingCards.has(String(row.item.id))).length:matches.length;
@@ -1146,7 +1147,7 @@ const campaignEvidence=new Map();
 const priorCampaignEvidence=safeJSON('pv5ui_campaign_evidence_v3',[]);
 if(Array.isArray(priorCampaignEvidence))for(const row of priorCampaignEvidence){if(row&&typeof row.id==='string'&&Number.isFinite(row.t)&&row.score>=0&&row.score<=3)campaignEvidence.set(row.id,row);}
 
-function rememberCampaignEvidence(item){if(!item?.id||!item.text)return;const t=campaignTime(item);if(!t)return;const id=String(item.id);const score=(reportedSiteSpam(item.text)||crossDictionarySpam(item.text)||randomWordCampaign(item.text))?3:campaignScore(item.text),weak=weakCampaignText(item.text),old=campaignEvidence.get(id);if(!old||old.t!==t||old.score!==score||old.weak!==weak){campaignEvidence.set(id,{id,t,score,weak});searchVersion++;}}
+function rememberCampaignEvidence(item){if(!item?.id||!item.text)return;const t=campaignTime(item);if(!t)return;const id=String(item.id);const score=rejectedText(item.text)?3:campaignScore(item.text),weak=weakCampaignText(item.text),old=campaignEvidence.get(id);if(!old||old.t!==t||old.score!==score||old.weak!==weak){campaignEvidence.set(id,{id,t,score,weak});searchVersion++;}}
 function campaignQuarantine(){
  const rows=[...campaignEvidence.values()].sort((a,b)=>a.t-b.t),bad=new Set(),intervals=[];
  // Identify sustained dictionary-spam bursts without relying on recipient names.
@@ -1156,7 +1157,7 @@ function campaignQuarantine(){
  while(rows[i].t-rows[left].t>300000){if(rows[left].score>=3)confirmed--;left++;}
  if(confirmed>=2){const a=rows[left].t-60000,b=rows[i].t+60000,last=intervals[intervals.length-1];if(last&&last[1]>=a)last[1]=Math.max(last[1],b);else intervals.push([a,b]);}
  }
- const knownStart=Date.parse('2026-12-16T08:45:00+03:00'),knownEnd=Date.parse('2026-12-16T12:20:00+03:00');
+ const knownStart=Date.parse('2026-12-16T03:00:00+03:00'),knownEnd=Date.parse('2026-12-16T12:20:00+03:00');
  let k=0;
  for(const row of rows){while(k<intervals.length&&intervals[k][1]<row.t)k++;const burst=k<intervals.length&&row.t>=intervals[k][0]&&row.t<=intervals[k][1];const known=row.t>=knownStart&&row.t<=knownEnd;if(row.score>=3||((burst||known)&&(row.score>=1||row.weak)))bad.add(row.id);}
  return bad;
@@ -1182,7 +1183,8 @@ function repeatedDictionaryPattern(value){const words=wordBag(value),u=new Set(w
 function reportedSiteSpam(value){const key=spamSignature(value);if(!reportedSiteSpamKeys)reportedSiteSpamKeys=reportedSiteSpamSamples.map(spamSignature);if(reportedSiteSpamKeys.some((k,i)=>key===k||([6,8,11,17,18,20,25,33,35,43,44].includes(i)&&key.startsWith(k))))return true;const words=String(value??'').normalize('NFKC').match(/\p{L}+/gu)||[];if(words.length<7)return false;const bag=new Set(words.map(spamSignature));return reportedSiteSpamSamples.some(sample=>{const ref=new Set((sample.match(/\p{L}+/gu)||[]).map(spamSignature));if(ref.size<7)return false;let overlap=0;for(const w of bag)if(ref.has(w))overlap++;return overlap>=7&&overlap/ref.size>=.8&&overlap/bag.size>=.8;});}
 const dictionarySpamGroups=['الشماغ الغترة العقال البنطلون الفروة البرقع الجلابية البالطو الجاكيت التيشيرت','الشكشوكة المقلقل القرصان التميس المعصوب الدقوس الجريش الشاورما اللبنة المعمول الصامولي اللوبى','الموكيت الأباجورة الفريزر المعجون السجادة الترمس القصدير الولاعة النشافة الشامبو المخدة','الكابتن التسلل المهاجم الكيرم البطولة المدرج الملعب الحكم','الدبور العويدي الشاهين الذلول المعزا القطوة النعامة الجربوع الثعبان القنفذ','القيصوم الحبق النفل الرمث الخزامى الطلح الدهناء المشجر الربع الخالي','الرخصة الجمارك الفيزا الجوازات التاكسي المستوصف المعهد القسط'].map(x=>new Set(wordBag(x)));
 function crossDictionarySpam(value){const words=wordBag(value);if(words.length<8)return false;const u=new Set(words);const counts=dictionarySpamGroups.map(g=>[...u].filter(w=>g.has(w)).length);const total=counts.reduce((a,b)=>a+b,0);return counts.filter(x=>x>0).length>=4&&total>=5&&total/u.size>=.32;}
-function computeRejectedText(value){return reportedSiteSpam(value)||crossDictionarySpam(value)||repeatedDictionaryPattern(value)||campaignScore(value)>=3||randomWordCampaign(value)||reportedDec17Spam(value)||reportedDec16Spam(value)||obviousNoise(value)||currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
+function broaderDictionarySpam(value){const words=wordBag(value),u=new Set(words);if(words.length<5||words.length>60)return false;const groups=dictionarySpamGroups.map(g=>[...u].filter(w=>g.has(w)).length);const distinct=groups.filter(n=>n>0).length;const total=groups.reduce((a,b)=>a+b,0);const repeated=[...u].filter(w=>(reportedSiteSpamVocabulary.get(w)||0)>=2).length;return (distinct>=3&&total>=4&&total/u.size>=.32)||(distinct>=2&&total>=3&&repeated>=5&&repeated/u.size>=.5);}
+function computeRejectedText(value){return broaderDictionarySpam(value)||reportedSiteSpam(value)||crossDictionarySpam(value)||repeatedDictionaryPattern(value)||campaignScore(value)>=3||randomWordCampaign(value)||reportedDec17Spam(value)||reportedDec16Spam(value)||obviousNoise(value)||currentSpamBatch(value)||latestShuffledSpam(value)||scrambledEnglishSpam(value)||newlyReportedSpam(value)||scrambledCampaign(value)||shuffledReportedSpam(value)||malformedMessage(value)||matchesReportedSpam(value)||containsBlockedWord(value)||isSpamText(value)||looksRandomArabic(value)||Array.from(String(value??'')).length>1500;}
 function rejectedName(value){const name=String(value??'').trim();return Array.from(name).length>60||name.split(/\s+/).length>6||rejectedText(name);}
 document.addEventListener('input',event=>{
  const el=event.target;
