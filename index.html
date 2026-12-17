@@ -505,6 +505,17 @@ body.light{--bg:#f0f4fa;--surface:#fff;--text:#17243a;--muted:#65738a;--border:#
 <style>
 body,body.light{--bg:#fff8f6;--surface:#fff;--surface-hover:#fbe3e9;--border:#f0dce2;--text:#492b39;--muted:#a65e79;--accent:#a23f65;--accent-hover:#8e3457;--badge-bg:#fbe3e9;--env-stroke:#a23f65;background:#fff8f6;color:#492b39;font-family:system-ui,sans-serif}
 .navbar{position:static;max-width:680px;width:100%;margin:0 auto;padding:24px 24px 0;background:transparent;border:0;box-shadow:none;flex-wrap:wrap;gap:12px}.nav-right{flex:1;flex-wrap:wrap}.brand-dot{font-weight:700;color:#492b39}.nav-left{gap:6px}.nav-left #themeBtn{display:none}.write-nav-btn,.primary-cta,.search-submit,#lettersList .public-reply-area form button{background:#a23f65;color:white;border:0;border-radius:16px;box-shadow:none;padding:14px;font:inherit;cursor:pointer}.live-stats{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.live-stats .stat-pill,#onlineWrap{background:#fff;border:1px solid #f0dce2;border-radius:30px;padding:9px 12px;font-size:13px;color:#a23f65}.live-stats b{color:inherit}#presenceDot{background:#2eaa68;box-shadow:none;animation:none}#presenceDot.connected{background:#2eaa68;box-shadow:none;animation:none}.container{max-width:680px;width:100%;padding:24px;margin:auto}.hero-section{align-items:center;text-align:center;padding:24px 0;margin:0}.helween-pill{background:#fbe3e9;padding:8px 14px;border-radius:30px;color:#9a4263;font-size:14px}.hero-section .hero-title{font-family:system-ui,sans-serif;font-size:clamp(38px,9vw,64px);letter-spacing:-2px;line-height:1.25;color:#a23f65;margin:25px 0 12px;font-weight:700}.hero-sub{color:#492b39;line-height:1.9;font-size:16px;max-width:none}.name-search,.compose-box{background:#fff;border:1px solid #f0dce2;border-radius:24px;padding:20px;margin:14px 0;box-shadow:0 8px 30px #ad52700a}.name-search-title,.field-label{color:#a23f65;font-weight:700}.input-field,.textarea-field,.name-search-row input{font:inherit;font-size:16px;background:white;color:#492b39;border:1px solid #ecd1da;border-radius:16px;padding:14px}.name-search-row{background:white;border-color:#ecd1da;border-radius:16px}.name-search-row input{min-width:0}#lettersList{display:flex;flex-direction:column;gap:0;background:none;padding:0}#lettersList .public-column{width:100%;gap:0}#lettersList .letter-card,body.light #lettersList .letter-card{background:white;color:#492b39;--text:#492b39;--muted:#a65e79;--surface:#fff8f6;--accent:#a23f65;--border:#f0dce2;--badge-bg:#fbe3e9;border:1px solid #f0dce2;border-radius:24px;padding:20px;margin:7px 0;box-shadow:0 8px 30px #ad52700a;font-family:system-ui,sans-serif;min-height:0}#lettersList .letter-card .letter-text{color:#492b39;font:inherit;line-height:1.9}#lettersList .letter-card .to-tag{font:inherit;font-weight:700;color:#a23f65;background:none;padding:0;font-size:1.1rem}#lettersList .letter-card .letter-time,#lettersList .letter-card .show-more-btn{color:#a65e79;font-family:inherit;font-size:13px}#lettersList .public-reply-panel{border-top:1px solid #f0dce2;margin-top:12px;padding-top:10px}#lettersList summary.public-reply-toggle{background:#fbe3e9;color:#a23f65;border:0;border-radius:30px}#lettersList .letter-card .public-reply-text{background:#fff8f6;color:#492b39;border:0;border-radius:12px;padding:8px;margin:6px 0;font:inherit}#lettersList .letter-card .public-reply-area textarea{background:white;color:#492b39;border:1px solid #ecd1da;border-radius:16px}#lettersList .letter-card .public-reply-area textarea::placeholder{color:#a65e79}.footer{color:#a65e79;text-align:center;font-size:12px}.load-more{background:#a23f65;color:#fff;border:0;border-radius:16px}@media(max-width:480px){.container{padding:16px}.navbar{padding:16px 16px 0}.hero-section .hero-title{font-size:40px}.name-search,.compose-box{padding:16px}}
+</style><style>
+#lettersList .letter-card,body.light #lettersList .letter-card{background:var(--note-color,#fce1e9);border:1px solid #392c2720;border-radius:20px;padding:22px;box-shadow:0 3px 12px #492b390a;--text:#392c39;--muted:#685965;--border:#392c2724;--accent:#77513f;color:#392c39}
+#lettersList .letter-card .letter-text{font-family:"Amiri","Geeza Pro",serif;font-weight:400;font-size:clamp(1.35rem,5vw,1.65rem);line-height:1.85;letter-spacing:normal;color:#392c39;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+#lettersList .letter-card .to-tag{font-family:"Amiri","Geeza Pro",serif;font-weight:400;font-size:1.4rem;color:#493640}
+#lettersList .letter-card .letter-time{font-family:"Amiri","Geeza Pro",serif;font-size:1.05rem;line-height:1.75;color:#685965;white-space:pre-line;text-align:right;display:block;border-top:1px solid #392c2724;padding-top:12px;margin-top:14px}
+#lettersList .letter-card .show-more-btn{align-self:flex-start;font-family:"Amiri","Geeza Pro",serif;font-size:1.15rem;color:#77513f;border:1px solid #77513f70;background:#ffffff40;border-radius:10px;padding:4px 14px;margin:8px 0;line-height:1.6}
+#lettersList .public-reply-panel{border-top:0;padding-top:4px;margin-top:6px}
+#lettersList summary.public-reply-toggle{font-family:"Amiri","Geeza Pro",serif;font-size:1.1rem;background:#ffffff50;color:#685965;border:1px solid #392c2724;padding:7px 18px}
+#lettersList .letter-card .public-reply-text{font-family:"Amiri","Geeza Pro",serif;font-size:1.15rem;color:#392c39;background:#ffffff65}
+#noteColor{display:block;width:100%;margin:6px 0 12px;background:#fff;color:#492b39}
+@media(max-width:480px){#lettersList .letter-card,body.light #lettersList .letter-card{padding:18px}}
 </style></head>
 <body class="light">
 
@@ -542,7 +553,7 @@ body,body.light{--bg:#fff8f6;--surface:#fff;--surface-hover:#fbe3e9;--border:#f0
       <input type="text" id="toInput" maxlength="60" class="input-field" required placeholder="اكتب اسم الشخص...">
       <label class="field-label">رسالتك</label>
       <textarea id="textInput" maxlength="1500" class="textarea-field" rows="3" required placeholder="اكتب ما في خاطرك بكل صراحة..."></textarea>
-      <label class="field-label" for="noteColor" hidden>اختاري لون اللوحة</label><select id="noteColor" class="input-field" hidden style="display:none"><option value="0">أصفر 💛</option><option value="1">وردي 🩷</option><option value="2">سماوي 🩵</option><option value="3">أخضر 💚</option><option value="4">بنفسجي 💜</option><option value="5">خوخي 🧡</option></select><div class="compose-actions">
+      <label class="field-label" for="noteColor">اختر لون رسالتك</label><select id="noteColor" class="input-field"><option value="0">أصفر 💛</option><option value="1">وردي 🩷</option><option value="2">سماوي 🩵</option><option value="3">أخضر 💚</option><option value="4">بنفسجي 💜</option><option value="5">خوخي 🧡</option></select><div class="compose-actions">
         <button type="button" class="cancel-btn" data-action="close-compose">إلغاء</button>
         <button type="submit" class="primary-cta" style="padding:9px 20px;font-size:0.88rem">إرسال للجميع ✉</button>
       </div>
@@ -617,7 +628,7 @@ function makeReplyPanel(item){
  const toggle=document.createElement('summary');toggle.className='public-reply-toggle';
  const replyKeys=new Set();const replies=(publicReplies[id]||[]).filter(reply=>{const key=duplicateTextKey(reply.text);if(rejectedReply(reply.text)||replyKeys.has(key))return false;replyKeys.add(key);return true;});
  const pending=pendingReplies.get(id);
- toggle.textContent='رد '+(replies.length?'('+replies.length+') ':'')+'⌄';
+ toggle.textContent='الردود ('+replies.length+') ⌄';
  panel.append(toggle);toggle.addEventListener('click',()=>{if(panel.open){openReplyIds.delete(id);closedReplyIds.add(id);}else{openReplyIds.add(id);closedReplyIds.delete(id);}});
  const area=document.createElement('div');area.className='public-reply-area';
  for(const reply of replies){const p=document.createElement('p');p.className='public-reply-text';p.textContent=reply.text;area.append(p);}
@@ -761,14 +772,16 @@ let historyReady = false;
 let historyFailed = false;
 const expandedLetters = new Set();
 const normalizeRecipient = value => String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
-const dateFormatter=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+const dateFormatter=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',weekday:'long',year:'numeric',month:'long',day:'numeric'});
+const clockFormatter=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+function sentDate(n){const d=new Date(n);return 'أُرسلت: '+dateFormatter.format(d)+'\n'+clockFormatter.format(d);}
 function messageDate(item){
  for(const raw of [item.ts,item.timestamp,item.createdAt,item.date,item.publishedAt,item.serverTs]){
   if(raw===null||raw===undefined||raw==='')continue;
   let n=Number(raw);if(Number.isFinite(n)){if(n>=1000000000&&n<100000000000)n*=1000;}else if(typeof raw==='string'&&/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw))n=Date.parse(raw);else continue;
-  if(Number.isFinite(n)&&n>=946684800000&&n<=Date.now()+300000)return dateFormatter.format(new Date(n));
+  if(Number.isFinite(n)&&n>=946684800000&&n<=Date.now()+300000)return sentDate(n);
  }
- const m=String(item.id||'').match(/^l_(\d{13})_/);if(m&&Number(m[1])<=Date.now()+300000)return dateFormatter.format(new Date(Number(m[1])));
+ const m=String(item.id||'').match(/^l_(\d{13})_/);if(m&&Number(m[1])<=Date.now()+300000)return sentDate(Number(m[1]));
  return 'التاريخ والوقت غير محفوظين';
 }
 function renderLetters(filter = '') {
@@ -800,7 +813,7 @@ function renderLetters(filter = '') {
   visible.slice(0, limit).forEach((item,index) => {
     const card = document.createElement('article');
     card.className = 'letter-card';
-    card.style.setProperty('--note-color', ['#ffe49f','#ffd5e9','#ccecff','#cef4df','#e4d5ff','#ffd9c7'][Number.isInteger(item.color)&&item.color>=0&&item.color<6?item.color:[...String(item.id)].reduce((n,c)=>n+c.charCodeAt(0),0)%6]);
+    card.style.setProperty('--note-color', ['#fff1cb','#fce1e9','#dbeef9','#dcefe3','#ebe1fa','#ffe4d5'][Number.isInteger(item.color)&&item.color>=0&&item.color<6?item.color:[...String(item.id)].reduce((n,c)=>n+c.charCodeAt(0),0)%6]);
     card.setAttribute('data-recipient', item.to || '');
     const head = document.createElement('div');
     head.className = 'letter-header';
@@ -822,7 +835,7 @@ function renderLetters(filter = '') {
     if(long){
       const more=document.createElement('button');
       more.type='button';more.className='show-more-btn';
-      const sync=()=>{const open=expandedLetters.has(id);body.textContent=open?full:preview;more.textContent=open?'إظهار أقل':'أظهر المزيد';more.setAttribute('aria-expanded',String(open));};
+      const sync=()=>{const open=expandedLetters.has(id);body.textContent=open?full:preview;more.textContent=open?'إظهار أقل':'عرض المزيد';more.setAttribute('aria-expanded',String(open));};
       more.onclick=()=>{if(expandedLetters.has(id))expandedLetters.delete(id);else expandedLetters.add(id);sync();};
       sync();card.appendChild(more);
     }
