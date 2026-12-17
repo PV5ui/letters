@@ -668,10 +668,10 @@ function switchTab(tab) {
 function updateCounts(){
  const counter=document.getElementById('msgCount');
  if(!counter)return;
- counter.textContent=getSearchIndex().length.toLocaleString('en-US');
+ counter.textContent=Math.max(lifetimeIds.size,getSearchIndex().length).toLocaleString('en-US');
  document.getElementById('availableCount').textContent=getSearchIndex().length.toLocaleString('en-US')+' رسالة متاحة بعد الفلترة';
  updateActivityBadge();
- counter.title='عدد المنشورات العامة المسترجعة بعد الفلترة وإزالة التكرار؛ قد يزيد مع اكتمال الاسترجاع';
+ counter.title='عدد معرّفات الرسائل التاريخية المعروفة، بما فيها الرسائل غير المتاحة أو المستبعدة؛ ليس إجماليًا مؤكدًا';
 }
 
 let displayLimit = 30;
