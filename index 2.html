@@ -630,7 +630,10 @@ function safeJSON(k,fallback){try{return JSON.parse(safeGet(k)) || fallback}catc
 const TOPIC = 'pv5ui_letters_public_room_2026_v3';
 const STORAGE_KEY = 'pv5ui_letters_cache_v3';
 const DM_KEY = 'pv5ui_dms_cache_v3';
-const COUNTER_BASE = 0;
+const COUNTER_BASE = 66000;
+const COUNTER_START = 1797515262674;
+const countedNewIds=new Set();
+function countNewLetterId(id){const m=String(id).match(/^l_(\d{13})_/);if(m&&Number(m[1])>=COUNTER_START&&Number(m[1])<=Date.now()+300000)countedNewIds.add(String(id));}
 const API='https://ntfy.sh/'+TOPIC;
 
 const archiveCount = 0;
@@ -715,10 +718,10 @@ function switchTab(tab) {
 function updateCounts(){
  const counter=document.getElementById('msgCount');
  if(!counter)return;
- counter.textContent=Math.max(66000,lifetimeIds.size,getSearchIndex().length).toLocaleString('en-US');
+ counter.textContent=(COUNTER_BASE+countedNewIds.size).toLocaleString('en-US');
 
  updateActivityBadge();
- counter.title='الإجمالي التاريخي بحسب إحصاء مالكة الموقع: 66,000 على الأقل';
+ counter.title='عداد تراكمي: 66,000 قيمة بداية يحددها مالك الموقع، ثم المنشورات الجديدة المحفوظة';
 }
 
 let displayLimit = 12;
@@ -1298,6 +1301,7 @@ function mergeLetter(item) {
   if (knownLetterIds.has(id)){const old=letterById.get(id);if(old&&!old.serverTs&&item.serverTs){old.serverTs=item.serverTs;return true;}return false;}
   if(rejectedName(item.to)||rejectedText(item.text))return false;
   knownLetterIds.add(id);
+  countNewLetterId(id);
   letterById.set(id,item);
   const key=contentKey(item);
   seenContent.add(key);
@@ -1523,7 +1527,7 @@ async function statsFetch(path,options={}){const controller=new AbortController(
 function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');const active=streamConnected||(historyReady&&!historyFailed);dot.classList.toggle('connected',active);label.textContent=active?'الموقع نشط':historyFailed?'تعذر تحديث الرسائل':'جاري الاتصال';}
 let repliesBusy=false;
 async function syncPublicReplies(){if(repliesBusy)return;repliesBusy=true;try{let changed=false;const sources=await Promise.allSettled([statsFetch('publicReplies'),statsFetch('helween_replies')]);for(let i=0;i<sources.length;i++){if(sources[i].status!=='fulfilled')continue;for(const [key,rows] of Object.entries(sources[i].value||{})){if(i===1&&!key.startsWith('letters_')&&!key.startsWith('lettershex_'))continue;let id=key;if(i===1){if(key.startsWith('lettershex_')){try{id=new TextDecoder().decode(Uint8Array.from(key.slice(11).match(/.{2}/g)||[],v=>parseInt(v,16)));}catch(_){continue;}}else id=key.slice(8);}for(const [rid,msg] of Object.entries(rows||{})){if(!msg||typeof msg.text!=='string')continue;changed=mergeReply(id,{...msg,id:msg.id||rid})||changed;}}}if(changed){queueArchiveRefresh();}}finally{repliesBusy=false;}}
-async function refreshRecentLetters(){if(recentBusy)return;recentBusy=true;try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);let data;try{const response=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120&_='+Date.now(),{cache:'no-store',signal:controller.signal});if(!response.ok){const retry=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120',{cache:'no-store',signal:controller.signal});if(!retry.ok)throw Error('recent feed '+retry.status);data=await retry.json();}else data=await response.json();}finally{clearTimeout(timer);}const items=Object.entries(data||{}).map(([id,v])=>v&&typeof v==='object'?{...v,id:v.id||id}:null).filter(Boolean).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));let changed=false;for(const item of items)changed=mergeLetter(item)||changed;const first=!freshFeedReady;freshFeedReady=true;freshFeedFailed=false;historyReady=true;historyFailed=false;if(first||changed)renderLetters();}catch(e){if(!freshFeedReady){freshFeedFailed=true;renderLetters();}}finally{recentBusy=false;}}
+async function refreshRecentLetters(){if(recentBusy)return;recentBusy=true;try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);let data;try{const response=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120&_='+Date.now(),{cache:'no-store',signal:controller.signal});if(!response.ok){const retry=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120',{cache:'no-store',signal:controller.signal});if(!retry.ok)throw Error('recent feed '+retry.status);data=await retry.json();}else data=await response.json();}finally{clearTimeout(timer);}const items=Object.entries(data||{}).map(([id,v])=>v&&typeof v==='object'?{...v,id:v.id||id}:null).filter(Boolean).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));let changed=false;for(const item of items){if(item&&!item.deleted&&!item.sample&&item.to&&item.text&&!rejectedText(item.text))countNewLetterId(item.id);changed=mergeLetter(item)||changed;}const first=!freshFeedReady;freshFeedReady=true;freshFeedFailed=false;historyReady=true;historyFailed=false;if(first||changed)renderLetters();else updateCounts();}catch(e){if(!freshFeedReady){freshFeedFailed=true;renderLetters();}}finally{recentBusy=false;}}
 function bootLetters(){
  refreshRecentLetters();setInterval(()=>{if(!document.hidden)refreshRecentLetters();},4000);
  setTimeout(syncPublicReplies,1200);setInterval(()=>{if(!document.hidden)syncPublicReplies();},7000);
