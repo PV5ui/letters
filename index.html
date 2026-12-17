@@ -734,7 +734,7 @@ function getSearchIndex(){
  const used=new Set(),bags=new Map(),quarantine=campaignQuarantine();
  const bagCache=new Map();const bagFor=item=>{if(!bagCache.has(item))bagCache.set(item,shuffledKey(item.text));return bagCache.get(item);};
  for(const item of letters){if(withdrawnLetter(item)||quarantine.has(String(item.id))||rejectedText(item.text)||rejectedName(item.to))continue;const bag=bagFor(item);if(!bag)continue;const variants=bags.get(bag)||new Set();variants.add(duplicateTextKey(item.text));bags.set(bag,variants);}
- indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=JSON.stringify([normalizeRecipient(item.to),duplicateTextKey(item.text)]);if(withdrawnLetter(item)||quarantine.has(String(item.id))||rejectedName(item.to)||rejectedText(item.text)||used.has(key)||(bags.get(bagFor(item))?.size||0)>1)return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
+ indexedLetters=letters.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).filter(item=>{const key=JSON.stringify([normalizeRecipient(item.to),duplicateTextKey(item.text)]);if(withdrawnLetter(item)||quarantine.has(String(item.id))||rejectedName(item.to)||rejectedText(item.text)||(bags.get(bagFor(item))?.size||0)>1)return false;used.add(key);return true;}).map(item=>({item,name:normalizeRecipient(item.to)}));
  exactNameIndex=new Map();for(const row of indexedLetters){const bucket=exactNameIndex.get(row.name);if(bucket)bucket.push(row);else exactNameIndex.set(row.name,[row]);}
  indexedVersion=searchVersion;return indexedLetters;
 }
@@ -1394,7 +1394,7 @@ document.getElementById('letterForm').addEventListener('submit', async function(
   
   if(rejectedName(to)||rejectedText(text)){showToast('الرسالة تبدو عشوائية؛ اكتب رسالة مفهومة');return;}
   if(shuffledKey(text)&&letters.some(x=>shuffledKey(x.text)===shuffledKey(text)&&duplicateTextKey(x.text)!==duplicateTextKey(text))){showToast('النص مكرر بترتيب مختلف');return;}
-  if(hasDuplicateLetter(text,pendingSubmission?.key===contentKey({to,text})?pendingSubmission.item.id:undefined)){showToast('هذه الرسالة منشورة مسبقًا');return;}
+
   const key=contentKey({to,text});
   // Separate intentional submissions from retransmission of the same ID.
   if(!pendingSubmission||pendingSubmission.key!==key){pendingSubmission={key,item:{id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),to,text,color:Number(document.getElementById('noteColor').value),time:'الآن',ts:Date.now()}};}
