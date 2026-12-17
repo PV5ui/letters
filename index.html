@@ -536,7 +536,7 @@ html,body{max-width:100%;overflow-x:hidden}
 #lettersList>.load-more,#lettersList>.empty-state{grid-column:1/-1;width:100%;margin:6px 0}
 @media(min-width:850px){#lettersList,#lettersList:has(>.load-more){grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}#lettersList>.letter-card,body.light #lettersList>.letter-card{padding:18px;min-height:240px}}
 @media(max-width:480px){#lettersList>.letter-card,body.light #lettersList>.letter-card{padding:12px 10px;border-radius:13px}#lettersList,#lettersList:has(>.load-more){gap:8px}.container{padding-inline:8px}.navbar{padding-inline:8px}}
-</style></head>
+</style><style>#heroSec{text-align:center;display:flex;flex-direction:column;align-items:center}#heroSec .stranger-invitation{font-size:16px;margin:4px 0 5px;line-height:1.4;color:var(--text)}#heroSec .centered-compose{display:inline-flex!important;align-items:center;justify-content:center;min-width:150px;min-height:40px;padding:7px 24px;font-size:15px;margin:0 auto 5px;border-radius:12px;touch-action:manipulation}#heroSec .hero-title{text-align:center}</style></head>
 <body class="light">
 
 <div class="toast" id="toast">تم نشر رسالتك للجميع</div>
@@ -550,7 +550,7 @@ html,body{max-width:100%;overflow-x:hidden}
   <div class="nav-left">
     
     <button class="icon-btn" id="themeBtn" type="button" data-action="theme" title="تبديل المظهر">☾</button>
-    <button class="write-nav-btn" type="button" data-action="compose">اترك رسالة</button>
+
   </div>
 </header>
 
@@ -564,7 +564,8 @@ html,body{max-width:100%;overflow-x:hidden}
     <span class="helween-pill">لأن بعض الرسائل لا تُنسى ♡</span>
     <h1 class="hero-title">رسالة إلى غريب ♡</h1>
     <p class="hero-sub">بعض المواقف مرّ عليها العمر ولا مرّت من البال</p>
-    <button class="primary-cta" type="button" data-action="compose">اترك رسالة</button>
+    <p class="stranger-invitation">غريب ترك لك رسالة</p>
+    <button class="primary-cta centered-compose" type="button" data-action="compose">اترك رسالة</button>
   </section>
 
   <section class="compose-box" id="composeBox">
