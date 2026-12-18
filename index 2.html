@@ -940,19 +940,25 @@ function letterTimestamp(item){
 function messageDate(item){const n=letterTimestamp(item);return n?sentDate(n):'التاريخ والوقت غير محفوظين';
 }
 const reportBusy=new Set();
+function reportNotice(message){
+ let el=document.getElementById('reportNoticeV2');
+ if(!el){el=document.createElement('div');el.id='reportNoticeV2';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:88vw;box-sizing:border-box;background:#173b64;color:white;padding:14px 18px;border-radius:14px;z-index:2147483647;font:15px/1.7 Tahoma,Arial,sans-serif;text-align:center;box-shadow:0 6px 24px #0004;pointer-events:none';document.body.appendChild(el);}
+ el.textContent=message;el.hidden=false;clearTimeout(el.hideTimer);el.hideTimer=setTimeout(()=>{el.hidden=true;},4500);
+}
 async function reportPublicLetter(item){
- const id=String(item.id||'');if(!/^[a-zA-Z0-9_-]{3,120}$/.test(id)||reportBusy.has(id))return;
+ const id=String(item?.id||'');
+ if(!/^[a-zA-Z0-9_-]{3,120}$/.test(id)){reportNotice('تعذر تحديد الرسالة للإبلاغ');return;}
  const key='letter_report_v1_'+id;
- if(safeJSON(key,false)){showToast('تم استقبال بلاغك وسيتم دراسته.');return;}
-
- reportBusy.add(id);
+ if(safeJSON(key,false)){reportNotice('تم استقبال بلاغك وسيتم دراسته.');return;}
+ if(reportBusy.has(id)){reportNotice('جاري إرسال بلاغك…');return;}
+ reportBusy.add(id);reportNotice('جاري إرسال بلاغك…');
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
  try{
  const url='https://letters2026-d3ea0-default-rtdb.firebaseio.com/letter_reports_v1/'+encodeURIComponent(id)+'.json';
- const response=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId:id}),signal:AbortSignal.timeout(10000)});
- if(!response.ok)throw Error('report failed');
- safeSet(key,'true');
- showToast('تم استقبال بلاغك وسيتم دراسته.');
- }catch(e){showToast('تعذر إرسال البلاغ حاليًا، حاول مرة أخرى');}finally{reportBusy.delete(id);}
+ const response=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId:id}),signal:controller.signal});
+ if(!response.ok)throw Error('report failed '+response.status);
+ safeSet(key,'true');reportNotice('تم استقبال بلاغك وسيتم دراسته.');
+ }catch(e){reportNotice('تعذر إرسال البلاغ حاليًا، حاول مرة أخرى.');console.warn('Report submission',e);}finally{clearTimeout(timer);reportBusy.delete(id);}
 }
 
 function renderLetters(filter = '') {
