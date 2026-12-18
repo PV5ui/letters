@@ -622,7 +622,7 @@ button,input,textarea,summary{touch-action:manipulation}
 <header class="navbar">
   <div class="nav-right">
     <div class="brand-support-line"><span class="brand-dot">✉ رسالة إلى غريب</span><a class="developer-support-box" href="https://www.instagram.com/tro610_/" rel="noopener noreferrer" aria-label="أرسل اقتراحك لدعم مطور الموقع على الإنستقرام @tro610_"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span>أرسل اقتراحك لدعم المطور<small>@tro610_</small></span></a></div>
-    <span class="live-stats"><span class="stat-pill">✉ <b id="msgCount">99,000</b> رسالة</span> <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">المتصلون الآن: —</span></span></span>
+    <span class="live-stats"><span class="stat-pill">✉ <b id="msgCount">99,000</b> رسالة</span> <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">جاري الاتصال</span></span></span>
 
   </div>
   <div class="nav-left">
@@ -1686,7 +1686,7 @@ async function restoreCache(){
 const statsBase='https://letters2026-d3ea0-default-rtdb.firebaseio.com';
 async function statsFetch(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(statsBase+'/'+path+'.json',{cache:'no-store',...options,signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status+' '+(await response.text()).slice(0,120));return await response.json();}finally{clearTimeout(timer);}}
 let presenceBusy=false,presenceCount=null,presenceUpdated=0,presenceClient=null,presenceError='',presenceEntries=null,presenceOffset=0;
-function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');if(!dot||!label)return;const valid=presenceCount!==null&&Date.now()-presenceUpdated<90000;const active=valid||streamConnected||(freshFeedReady&&!freshFeedFailed);dot.classList.toggle('connected',active);label.textContent=valid?'المتصلون الآن: '+presenceCount.toLocaleString('en-US'):active?'الموقع نشط':'جاري الاتصال';}
+function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');if(!dot||!label)return;const active=streamConnected||(freshFeedReady&&!freshFeedFailed);dot.classList.toggle('connected',active);label.textContent=active?'الموقع نشط':'جاري الاتصال';}
 function drawPresence(){if(!presenceEntries)return;const now=Date.now()+presenceOffset;presenceCount=Object.values(presenceEntries).filter(t=>typeof t==='number'&&t>=now-60000&&t<=now+5000).length;presenceUpdated=Date.now();updateActivityBadge();}
 async function getPresenceClient(){
  if(presenceClient)return presenceClient;
@@ -1735,7 +1735,7 @@ function connectRecentFeed(){
 function bootLetters(){
  refreshRecentLetters();connectRecentFeed();setInterval(()=>{if(!document.hidden){connectRecentFeed();refreshRecentLetters();}},10000);
  setTimeout(syncPublicReplies,3500);setInterval(()=>{if(!document.hidden)syncPublicReplies();},45000);
- refreshPresence();setInterval(refreshPresence,25000);setInterval(updateActivityBadge,5000);
+ updateActivityBadge();setInterval(updateActivityBadge,5000);
 
  safeStartupRender();
  listenStream();
