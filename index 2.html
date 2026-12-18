@@ -939,13 +939,20 @@ function letterTimestamp(item){
 }
 function messageDate(item){const n=letterTimestamp(item);return n?sentDate(n):'التاريخ والوقت غير محفوظين';
 }
-function reportPublicLetter(item){
- const report='بلاغ عن رسالة في موقع رسالة إلى غريب\nإلى: '+String(item.to||'')+'\nالرسالة: '+String(item.text||'')+'\n'+messageDate(item)+'\nمعرف الرسالة: '+String(item.id||'');
- const url='https://twitter.com/messages/compose?recipient_id=1017173113015013377';
- function fallbackCopy(){const field=document.createElement('textarea');field.value=report;field.style.cssText='position:fixed;top:0;left:0;opacity:0;';document.body.appendChild(field);field.focus();field.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}field.remove();return ok;}
- let copied;
- try{copied=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(report).then(()=>true,()=>fallbackCopy()):Promise.resolve(fallbackCopy());}catch(_){copied=Promise.resolve(fallbackCopy());}
- copied.then(ok=>{if(ok){showToast('تم نسخ البلاغ؛ الصقه في خاص صاحبة الموقع');window.location.href=url;}else{window.prompt('انسخ نص البلاغ ثم أرسله إلى @PV15u',report);window.location.href=url;}});
+const reportBusy=new Set();
+async function reportPublicLetter(item){
+ const id=String(item.id||'');if(!/^[a-zA-Z0-9_-]{3,120}$/.test(id)||reportBusy.has(id))return;
+ const key='letter_report_v1_'+id;
+ if(safeJSON(key,false)){showToast('سبق إرسال بلاغك عن هذه الرسالة');return;}
+ if(!window.confirm('هل تريد الإبلاغ عن هذه الرسالة؟'))return;
+ reportBusy.add(id);
+ try{
+ const url='https://letters2026-d3ea0-default-rtdb.firebaseio.com/letter_reports_v1/'+encodeURIComponent(id)+'.json';
+ const response=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId:id}),signal:AbortSignal.timeout(10000)});
+ if(!response.ok)throw Error('report failed');
+ safeSet(key,'true');
+ window.alert('تم استلام بلاغك بنجاح. سيتم مراجعة الرسالة واتخاذ الإجراء المناسب. شكرًا لحرصك على بيئة الموقع.');
+ }catch(e){showToast('تعذر إرسال البلاغ حاليًا، حاول مرة أخرى');}finally{reportBusy.delete(id);}
 }
 
 function renderLetters(filter = '') {
@@ -1004,7 +1011,7 @@ function renderLetters(filter = '') {
       sync();card.appendChild(more);
     }
     card.appendChild(time);
-    const reportBtn=document.createElement('button');reportBtn.type='button';reportBtn.className='letter-report-btn';reportBtn.textContent='إبلاغ ⚠️';reportBtn.setAttribute('aria-label','إبلاغ عن هذه الرسالة عبر تويتر');reportBtn.onclick=()=>reportPublicLetter(item);card.appendChild(reportBtn);
+    const reportBtn=document.createElement('button');reportBtn.type='button';reportBtn.className='letter-report-btn';reportBtn.textContent='إبلاغ ⚠️';reportBtn.setAttribute('aria-label','إبلاغ عن هذه الرسالة');reportBtn.onclick=()=>reportPublicLetter(item);card.appendChild(reportBtn);
     if(!pendingCards.has(String(item.id)))card.append(makeReplyPanel(item));
     fragment.appendChild(card);
   });
