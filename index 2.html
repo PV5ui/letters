@@ -600,6 +600,11 @@ html.entry-notice-open,html.entry-notice-open body{overflow:hidden!important}
 #lettersList *,#composeBox *,#nameSearchForm *{transition:none}
 button,input,textarea,summary{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){#floatingLetters span{animation:none!important}}
+
+#onlineWrap #presenceDot{width:10px;height:10px;background:#8493a2;box-shadow:none;animation:none}
+#onlineWrap #presenceDot.connected{background:#20ff73;box-shadow:0 0 8px 3px #20ff73,0 0 18px 5px #20ff7399;animation:strongPresenceGlow 1.35s ease-in-out infinite}
+@keyframes strongPresenceGlow{0%,100%{box-shadow:0 0 7px 2px #20ff73,0 0 13px 4px #20ff7388}50%{box-shadow:0 0 12px 4px #20ff73,0 0 23px 7px #20ff73aa}}
+@media(prefers-reduced-motion:reduce){#onlineWrap #presenceDot.connected{animation:none}}
 </style></head>
 <body class="light"><div id="entryNotice" role="dialog" aria-modal="true" aria-labelledby="entryNoticeTitle">
 <div class="notice-panel">
@@ -612,7 +617,7 @@ button,input,textarea,summary{touch-action:manipulation}
 <p>سيتم رصد المخالفات وإزالة المحتوى المخالف، وقد تُتخذ الإجراءات النظامية بحق المسيئين وفق الأنظمة المعمول بها.</p>
 <p><strong>في حال استمرار إساءة استخدام الموقع، سيتم إغلاقه.</strong></p>
 <p class="notice-foot">بضغطك على «موافق» فإنك تتعهد بالالتزام بضوابط الاستخدام.</p>
-<button type="button" class="notice-accept" id="entryNoticeAccept">موافق وأتعهد بالالتزام</button><section id="reopenNotice" hidden><h2>تم إعادة فتح الموقع</h2><p style="font-family:Amiri,serif;font-size:23px;line-height:1.8">تم إعادة فتح الموقع فقط ساعة كاملة وسيتم إغلاقه للراحة<br>ابحثوا عن حبايبكم سريعًا فالوقت يمضي كالرياح</p><button type="button" class="notice-accept" id="reopenContinue">دخول الموقع</button></section>
+<button type="button" class="notice-accept" id="entryNoticeAccept">موافق وأتعهد بالالتزام</button>
 
 </div></div>
 <div id="floatingLetters" aria-hidden="true"><span style="--x:5%;--y:12%;--w:55px;--t:4.2s;--delay:-0s;--tilt:-15deg"></span><span style="--x:80%;--y:8%;--w:75px;--t:5.1s;--delay:-0.61s;--tilt:18deg"></span><span style="--x:44%;--y:20%;--w:43px;--t:3.8s;--delay:-1.22s;--tilt:-15deg"></span><span style="--x:92%;--y:32%;--w:58px;--t:4.6s;--delay:-1.83s;--tilt:18deg"></span><span style="--x:10%;--y:43%;--w:73px;--t:5.4s;--delay:-2.44s;--tilt:-15deg"></span><span style="--x:65%;--y:46%;--w:48px;--t:4.1s;--delay:-3.05s;--tilt:18deg"></span><span style="--x:24%;--y:64%;--w:60px;--t:4.8s;--delay:-3.66s;--tilt:-15deg"></span><span style="--x:90%;--y:72%;--w:77px;--t:5.3s;--delay:-4.27s;--tilt:18deg"></span><span style="--x:5%;--y:87%;--w:48px;--t:3.9s;--delay:-4.88s;--tilt:-15deg"></span><span style="--x:56%;--y:92%;--w:66px;--t:4.5s;--delay:-5.49s;--tilt:18deg"></span></div>
@@ -1765,7 +1770,7 @@ setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},6
  function lockPage(){for(const el of document.body.children){if(el===notice||/^(SCRIPT|STYLE|LINK)$/.test(el.tagName)||el.hasAttribute('inert'))continue;el.setAttribute('inert','');locked.push(el);}}
  lockPage();
  const observer=new MutationObserver(lockPage);observer.observe(document.body,{childList:true});
- const reopening=document.getElementById('reopenNotice'),next=document.getElementById('reopenContinue');accept.addEventListener('click',function(){for(const el of Array.from(reopening.parentElement.children))if(el!==reopening)el.hidden=true;reopening.hidden=false;next.focus();});next.addEventListener('click',function(){observer.disconnect();for(const el of locked)el.removeAttribute('inert');notice.hidden=true;document.documentElement.classList.remove('entry-notice-open');});
+ accept.addEventListener('click',function(){observer.disconnect();for(const el of locked)el.removeAttribute('inert');notice.hidden=true;document.documentElement.classList.remove('entry-notice-open');});
  accept.focus({preventScroll:true});
 })();
 </script>
