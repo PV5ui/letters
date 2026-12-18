@@ -948,22 +948,19 @@ function reportNotice(message){
 async function reportPublicLetter(item){
  const id=String(item?.id||'');
  if(!/^[a-zA-Z0-9_-]{3,120}$/.test(id)){reportNotice('تعذر تحديد الرسالة للإبلاغ');return;}
- const key='letter_report_v1_'+id;
+ const key='letter_report_confirmed_v2_'+id;
  if(safeJSON(key,false)){reportNotice('تم استقبال بلاغك وسيتم دراسته.');return;}
  if(reportBusy.has(id)){reportNotice('جاري إرسال بلاغك…');return;}
  reportBusy.add(id);reportNotice('جاري إرسال بلاغك…');
- const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
  try{
  const url='https://letters2026-d3ea0-default-rtdb.firebaseio.com/letter_reports_v1/'+encodeURIComponent(id)+'.json';
- let saved=false;
- try{const response=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId:id}),signal:controller.signal});saved=response.ok;}catch(_){}
- if(!saved){
- const fallback=new AbortController(),deadline=setTimeout(()=>fallback.abort(),8000);
- try{const response=await fetch('https://ntfy.sh/pv5ui_letters_room_v4',{method:'POST',body:JSON.stringify({type:'moderation_report',messageId:id}),signal:fallback.signal});saved=response.ok;}finally{clearTimeout(deadline);}
- }
- if(!saved)throw Error('report failed');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+ try{
+ const response=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId:id}),signal:controller.signal});
+ if(!response.ok){const check=await fetch(url,{cache:'no-store',signal:controller.signal});if(!check.ok||(await check.json())?.messageId!==id)throw Error('Report rejected');}
+ }finally{clearTimeout(timer);}
  safeSet(key,'true');reportNotice('تم استقبال بلاغك وسيتم دراسته.');
- }catch(e){reportNotice('تعذر إرسال البلاغ حاليًا، حاول مرة أخرى.');console.warn('Report submission',e);}finally{clearTimeout(timer);reportBusy.delete(id);}
+ }catch(e){reportNotice('تعذر إرسال البلاغ حاليًا، حاول مرة أخرى.');console.warn('Report submission',e);}finally{reportBusy.delete(id);}
 }
 
 function renderLetters(filter = '') {
@@ -1688,15 +1685,27 @@ async function restoreCache(){
 }
 const statsBase='https://letters2026-d3ea0-default-rtdb.firebaseio.com';
 async function statsFetch(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(statsBase+'/'+path+'.json',{cache:'no-store',...options,signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status+' '+(await response.text()).slice(0,120));return await response.json();}finally{clearTimeout(timer);}}
-const presenceSession=(()=>{const k='letters_presence_session_v1';let id=safeGet(k);if(!/^[a-f0-9]{32}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');safeSet(k,id);}return id;})();
-let presenceBusy=false,presenceCount=null,presenceUpdated=0;
+let presenceBusy=false,presenceCount=null,presenceUpdated=0,presenceClient=null;
 function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');const valid=presenceCount!==null&&Date.now()-presenceUpdated<90000;dot.classList.toggle('connected',valid);label.textContent=valid?'المتصلون الآن: '+presenceCount.toLocaleString('en-US'):'المتصلون الآن: غير متاح';}
+async function getPresenceClient(){
+ if(presenceClient)return presenceClient;
+ const root='https://www.gstatic.com/firebasejs/13.5.1/';
+ presenceClient=(async()=>{
+ const [appMod,authMod,dbMod]=await Promise.all([import(root+'firebase-app.js'),import(root+'firebase-auth.js'),import(root+'firebase-database.js')]);
+ const app=appMod.getApps().find(x=>x.name==='letters-presence')||appMod.initializeApp({apiKey:"AIzaSyDaabdgJFAYGxz71gF-11JVxFx2wMzqJ7A",authDomain:"letters2026-d3ea0.firebaseapp.com",databaseURL:statsBase,projectId:"letters2026-d3ea0",appId:"1:493949308177:web:36a4a289e69467b5b190b0"},'letters-presence');
+ const auth=authMod.getAuth(app);await auth.authStateReady();const user=auth.currentUser||(await authMod.signInAnonymously(auth)).user;
+ const db=dbMod.getDatabase(app);const own=dbMod.ref(db,'presence/'+user.uid);
+ return {db,own,mod:dbMod};
+ })().catch(e=>{presenceClient=null;throw e;});return presenceClient;
+}
 async function refreshPresence(){
  if(presenceBusy||document.hidden)return;presenceBusy=true;
  try{
- await statsFetch('letters_presence_v1/'+presenceSession,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({'.sv':'timestamp'})});
- const cutoff=Date.now()-70000;
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);try{const res=await fetch(statsBase+'/letters_presence_v1.json?orderBy='+encodeURIComponent('"$value"')+'&startAt='+cutoff,{cache:'no-store',signal:ctrl.signal});if(!res.ok)throw Error('presence unavailable');const rows=await res.json();presenceCount=Object.entries(rows||{}).filter(([k,t])=>/^[a-f0-9]{32}$/.test(k)&&typeof t==='number'&&t>=cutoff&&t<=Date.now()+60000).length;presenceUpdated=Date.now();}finally{clearTimeout(timer);}
+ const {db,own,mod}=await getPresenceClient();
+ await mod.set(own,mod.serverTimestamp());
+ const cutoff=Date.now()-60000;
+ const snapshot=await mod.get(mod.query(mod.ref(db,'presence'),mod.orderByValue(),mod.startAt(cutoff)));
+ presenceCount=Object.values(snapshot.val()||{}).filter(t=>typeof t==='number'&&t>=cutoff&&t<=Date.now()+60000).length;presenceUpdated=Date.now();
  }catch(e){console.warn('Presence unavailable',e);}finally{presenceBusy=false;updateActivityBadge();}
 }
 
