@@ -882,8 +882,7 @@ function renderLetters(filter = '') {
   document.getElementById('clearNameSearch').hidden=!query;
   list.hidden=false;
   const allRows=getSearchIndex();
-  const quarantineNow=campaignQuarantine();
-   const matches=(query?allRows.filter(row=>row.name.startsWith(query)):allRows).filter(row=>!withdrawnLetter(row.item)&&(restoredRecipient(row.item)||!quarantineNow.has(String(row.item.id)))&&!rejectedName(row.item.to)&&!restoredTextRejected(row.item));
+  const matches=query?allRows.filter(row=>row.name.startsWith(query)):allRows;
   const pending=Array.from(pendingCards.values()).filter(item=>!withdrawnLetter(item)&&!rejectedName(item.to)&&!rejectedText(item.text)&&(!query||normalizeRecipient(item.to).startsWith(query)));
   const unique=[...pending,...(pendingCards.size?matches.filter(row=>!pendingCards.has(String(row.item.id))):matches).slice(0,displayLimit+1).map(row=>row.item)];
   const totalMatches=pendingCards.size?pending.length+matches.filter(row=>!pendingCards.has(String(row.item.id))).length:matches.length;
@@ -1594,8 +1593,27 @@ function updateActivityBadge(){const dot=document.getElementById('presenceDot'),
 let repliesBusy=false;
 async function syncPublicReplies(){if(repliesBusy)return;repliesBusy=true;try{let changed=false;const sources=await Promise.allSettled([statsFetch('publicReplies'),statsFetch('helween_replies')]);for(let i=0;i<sources.length;i++){if(sources[i].status!=='fulfilled')continue;for(const [key,rows] of Object.entries(sources[i].value||{})){if(i===1&&!key.startsWith('letters_')&&!key.startsWith('lettershex_'))continue;let id=key;if(i===1){if(key.startsWith('lettershex_')){try{id=new TextDecoder().decode(Uint8Array.from(key.slice(11).match(/.{2}/g)||[],v=>parseInt(v,16)));}catch(_){continue;}}else id=key.slice(8);}for(const [rid,msg] of Object.entries(rows||{})){if(!msg||typeof msg.text!=='string')continue;changed=mergeReply(id,{...msg,id:msg.id||rid})||changed;}}}if(changed){queueArchiveRefresh();}}finally{repliesBusy=false;}}
 async function refreshRecentLetters(){if(recentBusy)return;recentBusy=true;try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);let data;try{const response=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120&_='+Date.now(),{cache:'no-store',signal:controller.signal});if(!response.ok){const retry=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120',{cache:'no-store',signal:controller.signal});if(!retry.ok)throw Error('recent feed '+retry.status);data=await retry.json();}else data=await response.json();}finally{clearTimeout(timer);}const items=Object.entries(data||{}).map(([id,v])=>v&&typeof v==='object'?{...v,id:v.id||id}:null).filter(Boolean).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));let changed=false;for(const item of items){if(item&&!item.deleted&&!item.sample&&item.to&&item.text&&!rejectedText(item.text))countNewLetterId(item.id);changed=mergeLetter(item)||changed;}const first=!freshFeedReady;freshFeedReady=true;freshFeedFailed=false;historyReady=true;historyFailed=false;if(first||changed)renderLetters();else updateCounts();}catch(e){if(!freshFeedReady){freshFeedFailed=true;renderLetters();}}finally{recentBusy=false;}}
+let firebaseLive=null;
+function connectRecentFeed(){
+ if(firebaseLive || typeof EventSource==='undefined')return;
+ const source=new EventSource(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120');
+ firebaseLive=source;
+ const receive=event=>{
+  try{
+   const packet=JSON.parse(event.data), path=packet.path||'/', data=packet.data;
+   if(!data || typeof data!=='object')return;
+   const entries=path==='/'?Object.entries(data):path.split('/').length===2?[[path.slice(1),data]]:[];
+   let changed=false;
+   for(const [id,value] of entries){if(value&&value.to&&value.text)changed=mergeLetter({...value,id:value.id||id})||changed;}
+   const first=!freshFeedReady;freshFeedReady=true;freshFeedFailed=false;historyReady=true;historyFailed=false;
+   if(first||changed)queueArchiveRefresh();
+  }catch(e){console.warn('Live feed event',e);}
+ };
+ source.addEventListener('put',receive);source.addEventListener('patch',receive);
+ for(const type of ['cancel','auth_revoked'])source.addEventListener(type,()=>{source.close();if(firebaseLive===source)firebaseLive=null;});
+}
 function bootLetters(){
- refreshRecentLetters();setInterval(()=>{if(!document.hidden)refreshRecentLetters();},4000);
+ refreshRecentLetters();connectRecentFeed();setInterval(()=>{if(!document.hidden){connectRecentFeed();refreshRecentLetters();}},4000);
  setTimeout(syncPublicReplies,1200);setInterval(()=>{if(!document.hidden)syncPublicReplies();},7000);
  setInterval(updateActivityBadge,5000);
 
@@ -1606,7 +1624,7 @@ function bootLetters(){
  setTimeout(()=>{syncLifetime();setInterval(()=>{if(!document.hidden&&pendingLifetime.size)syncLifetime();},60000);},10000);
 }
 requestAnimationFrame(()=>setTimeout(bootLetters,0));
-window.addEventListener('online', ()=>{listenStream();fetchLiveHistory(true);recoverOldLetters();});
+window.addEventListener('online', ()=>{connectRecentFeed();refreshRecentLetters();listenStream();fetchLiveHistory(true);recoverOldLetters();});
 setInterval(()=>{if(!document.hidden&&!streamConnected)fetchLiveHistory(true);},10000);
 setInterval(()=>{if(!document.hidden)fetchLiveHistory(true);},45000);
 window.addEventListener('pageshow', event=>{if(event.persisted){refreshRecentLetters();fetchLiveHistory(true);}});
