@@ -613,7 +613,7 @@ button,input,textarea,summary{touch-action:manipulation}
 <p><strong>في حال استمرار إساءة استخدام الموقع، سيتم إغلاقه.</strong></p>
 <p class="notice-foot">بضغطك على «موافق» فإنك تتعهد بالالتزام بضوابط الاستخدام.</p>
 <button type="button" class="notice-accept" id="entryNoticeAccept">موافق وأتعهد بالالتزام</button>
-<section id="giftNotice" hidden aria-labelledby="giftNoticeTitle"><h2 id="giftNoticeTitle">تنبيه هام قبل الدخول</h2><p>قبل أحبكي، أموت فيكي، شفتك قبل ٢٠ سنة وللحين ما نسيتك، والكلام هذا كله، أهدوا صاحبة الموقع.</p><p>يُمنع منعًا باتًا التهاون في الهدية وتقديم الأعذار الواهية مثل «وربي عايشة على المكافأة» و«والله عاطل».</p><p><strong>مو عذر، تسلفوا وأهدوها.</strong></p><a class="notice-accept" style="display:block;box-sizing:border-box;text-decoration:none" href="https://likecard.com/" target="_blank" rel="noopener noreferrer">شراء قسيمة من لايك كارد</a><a class="notice-accept" style="display:block;box-sizing:border-box;text-decoration:none;background:#fff;color:#244d75;border:1px solid #244d75" href="https://twitter.com/messages/compose?recipient_id=1017173113015013377" target="_blank" rel="noopener noreferrer">تستاهل صاحبة الموقع – إرسال الهدية بالخاص</a><p class="notice-foot">وشكرًا لكم على حسن تعاونكم.</p><button type="button" class="notice-accept" id="giftContinue">متابعة تصفح الموقع</button></section>
+
 </div></div>
 <div id="floatingLetters" aria-hidden="true"><span style="--x:5%;--y:12%;--w:55px;--t:4.2s;--delay:-0s;--tilt:-15deg"></span><span style="--x:80%;--y:8%;--w:75px;--t:5.1s;--delay:-0.61s;--tilt:18deg"></span><span style="--x:44%;--y:20%;--w:43px;--t:3.8s;--delay:-1.22s;--tilt:-15deg"></span><span style="--x:92%;--y:32%;--w:58px;--t:4.6s;--delay:-1.83s;--tilt:18deg"></span><span style="--x:10%;--y:43%;--w:73px;--t:5.4s;--delay:-2.44s;--tilt:-15deg"></span><span style="--x:65%;--y:46%;--w:48px;--t:4.1s;--delay:-3.05s;--tilt:18deg"></span><span style="--x:24%;--y:64%;--w:60px;--t:4.8s;--delay:-3.66s;--tilt:-15deg"></span><span style="--x:90%;--y:72%;--w:77px;--t:5.3s;--delay:-4.27s;--tilt:18deg"></span><span style="--x:5%;--y:87%;--w:48px;--t:3.9s;--delay:-4.88s;--tilt:-15deg"></span><span style="--x:56%;--y:92%;--w:66px;--t:4.5s;--delay:-5.49s;--tilt:18deg"></span></div>
 
@@ -1723,7 +1723,7 @@ setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},6
  function lockPage(){for(const el of document.body.children){if(el===notice||/^(SCRIPT|STYLE|LINK)$/.test(el.tagName)||el.hasAttribute('inert'))continue;el.setAttribute('inert','');locked.push(el);}}
  lockPage();
  const observer=new MutationObserver(lockPage);observer.observe(document.body,{childList:true});
- const gift=document.getElementById('giftNotice'),next=document.getElementById('giftContinue');accept.addEventListener('click',function(){for(const el of Array.from(gift.parentElement.children)){if(el!==gift)el.hidden=true;}gift.hidden=false;notice.setAttribute('aria-labelledby','giftNoticeTitle');next.focus({preventScroll:true});});next.addEventListener('click',function(){observer.disconnect();for(const el of locked)el.removeAttribute('inert');notice.hidden=true;document.documentElement.classList.remove('entry-notice-open');});
+ accept.addEventListener('click',function(){observer.disconnect();for(const el of locked)el.removeAttribute('inert');notice.hidden=true;document.documentElement.classList.remove('entry-notice-open');});
  accept.focus({preventScroll:true});
 })();
 </script>
