@@ -591,6 +591,9 @@ html.entry-notice-open,html.entry-notice-open body{overflow:hidden!important}
 #entryNotice .notice-warning{color:#a53636;font-weight:bold;border-top:1px solid #e6eaf0;padding-top:12px}
 #entryNotice .notice-accept{width:100%;border:0;border-radius:12px;background:#244d75;color:#fff;font:inherit;font-weight:bold;padding:12px;cursor:pointer;margin-top:8px;touch-action:manipulation}
 #entryNotice .notice-accept:focus-visible{outline:3px solid #87b8e4;outline-offset:3px}
+</style><style>
+#lettersList .letter-report-btn{align-self:flex-start;background:transparent;color:#8b3948;border:1px solid #8b39484d;border-radius:8px;font:12px Tahoma,Arial,sans-serif;line-height:1.4;padding:6px 10px;margin:5px 0;cursor:pointer;min-height:30px}
+#lettersList .letter-report-btn:hover{background:#8b394812}
 </style></head>
 <body class="light"><div id="entryNotice" role="dialog" aria-modal="true" aria-labelledby="entryNoticeTitle">
 <div class="notice-panel">
@@ -912,6 +915,15 @@ function letterTimestamp(item){
 }
 function messageDate(item){const n=letterTimestamp(item);return n?sentDate(n):'التاريخ والوقت غير محفوظين';
 }
+function reportPublicLetter(item){
+ const report='بلاغ عن رسالة في موقع رسالة إلى غريب\nإلى: '+String(item.to||'')+'\nالرسالة: '+String(item.text||'')+'\n'+messageDate(item)+'\nمعرف الرسالة: '+String(item.id||'');
+ const url='https://twitter.com/messages/compose?recipient_id=1017173113015013377';
+ function fallbackCopy(){const field=document.createElement('textarea');field.value=report;field.style.cssText='position:fixed;top:0;left:0;opacity:0;';document.body.appendChild(field);field.focus();field.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}field.remove();return ok;}
+ let copied;
+ try{copied=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(report).then(()=>true,()=>fallbackCopy()):Promise.resolve(fallbackCopy());}catch(_){copied=Promise.resolve(fallbackCopy());}
+ copied.then(ok=>{if(ok){showToast('تم نسخ البلاغ؛ الصقه في خاص صاحبة الموقع');window.location.href=url;}else{window.prompt('انسخ نص البلاغ ثم أرسله إلى @PV15u',report);window.location.href=url;}});
+}
+
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   if(document.activeElement?.matches('#lettersList .public-reply-area textarea')&&!document.activeElement.disabled)return;
@@ -968,6 +980,7 @@ function renderLetters(filter = '') {
       sync();card.appendChild(more);
     }
     card.appendChild(time);
+    const reportBtn=document.createElement('button');reportBtn.type='button';reportBtn.className='letter-report-btn';reportBtn.textContent='إبلاغ ⚠️';reportBtn.setAttribute('aria-label','إبلاغ عن هذه الرسالة عبر تويتر');reportBtn.onclick=()=>reportPublicLetter(item);card.appendChild(reportBtn);
     if(!pendingCards.has(String(item.id)))card.append(makeReplyPanel(item));
     list.appendChild(card);
   });
