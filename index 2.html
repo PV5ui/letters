@@ -621,7 +621,7 @@ button,input,textarea,summary{touch-action:manipulation}
 <header class="navbar">
   <div class="nav-right">
     <div class="brand-support-line"><span class="brand-dot">✉ رسالة إلى غريب</span><a class="developer-support-box" href="https://www.instagram.com/tro610_/" rel="noopener noreferrer" aria-label="أرسل اقتراحك لدعم مطور الموقع على الإنستقرام @tro610_"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span>أرسل اقتراحك لدعم المطور<small>@tro610_</small></span></a></div>
-    <span class="live-stats"><span class="stat-pill">✉ <b id="msgCount">77,000</b> رسالة (عداد تقديري)</span> <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">جاري الاتصال</span></span></span>
+    <span class="live-stats"><span class="stat-pill">✉ <b id="msgCount">99,000</b> رسالة</span> <span id="onlineWrap"><span id="presenceDot" aria-hidden="true"></span><span id="onlineLabel">جاري الاتصال</span></span></span>
 
   </div>
   <div class="nav-left">
@@ -710,7 +710,7 @@ const TOPIC = 'pv5ui_letters_public_room_2026_v3';
 const STORAGE_KEY = 'pv5ui_letters_cache_v3';
 const DM_KEY = 'pv5ui_dms_cache_v3';
 const confirmedLetterIds=new Set();
-const DISPLAY_COUNTER_BASE=77000;
+const DISPLAY_COUNTER_BASE=99000;
 const DISPLAY_COUNTER_START=1797613920000;
 const displayNewIds=new Set();
 let counterReady=false;
@@ -830,7 +830,7 @@ function updateCounts(){
  counter.textContent=(DISPLAY_COUNTER_BASE+displayNewIds.size).toLocaleString('en-US');
 
  updateActivityBadge();
- counter.title='عداد تقديري يبدأ من 77,000 ويضاف إليه عدد الرسائل الجديدة المسجلة بعد نقطة البداية';
+ counter.title='قيمة بداية للعرض: 99,000، تضاف إليها الرسائل الجديدة المسجلة بعد نقطة البداية';
 }
 
 let displayLimit = 12;
