@@ -594,9 +594,9 @@ html.entry-notice-open,html.entry-notice-open body{overflow:hidden!important}
 </style><style>
 #ownerUrgentBanner{position:relative;width:100%;height:46px;overflow:hidden;background:#963e50;color:#fff;flex-shrink:0;direction:ltr;font:15px Tahoma,Arial,sans-serif;z-index:100}
 #ownerUrgentBanner[hidden]{display:none!important}
-#ownerUrgentText{position:absolute;right:0;top:0;height:100%;display:flex;align-items:center;gap:8px;white-space:nowrap;width:max-content;direction:rtl;unicode-bidi:isolate;will-change:transform}
+#ownerUrgentText{position:absolute;left:0;right:auto;top:0;height:100%;display:flex;align-items:center;gap:8px;white-space:nowrap;width:max-content;direction:rtl;unicode-bidi:isolate;will-change:transform;transform:translateX(calc(100vw - 100%))}
 #ownerUrgentText a{color:#fff;text-decoration:underline;font-weight:bold;direction:ltr;unicode-bidi:isolate}
-@media(prefers-reduced-motion:reduce){#ownerUrgentBanner{height:auto;padding:10px}#ownerUrgentText{position:static;white-space:normal;width:auto;display:block;line-height:1.8;text-align:center}}
+@media(prefers-reduced-motion:reduce){#ownerUrgentBanner{height:auto;padding:10px}#ownerUrgentText{position:static;transform:none;white-space:normal;width:auto;display:block;line-height:1.8;text-align:center}}
 </style></head>
 <body class="light"><div id="ownerUrgentBanner" hidden role="region" aria-label="تنبيه من صاحبة الموقع"><div id="ownerUrgentText"><span>تنبيه من صاحبة الموقع إلى الجميع: اتقوا الله، في حال إساءة استخدام الموقع سيتم إغلاقه! يُمنع تبادل حسابات التواصل الاجتماعي، والتشهير بالأشخاص، وفضح أسرارهم، ونشر الإساءات والألفاظ الخادشة. احترموا خصوصية الآخرين، ولا تجعلوا الموقع وسيلة لأذيتهم. وتابعوني بتويتر:</span> <a href="https://x.com/PV15u" target="_blank" rel="noopener noreferrer">@PV15u</a></div></div><div id="entryNotice" role="dialog" aria-modal="true" aria-labelledby="entryNoticeTitle">
 <div class="notice-panel">
@@ -1687,7 +1687,7 @@ setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},6
 const banner=document.getElementById('ownerUrgentBanner'),line=document.getElementById('ownerUrgentText'),accept=document.getElementById('entryNoticeAccept');let started=false;
 function start(){if(started)return;started=true;banner.hidden=false;
 if(matchMedia('(prefers-reduced-motion: reduce)').matches){return;}
-requestAnimationFrame(()=>{const distance=line.scrollWidth+12;const duration=Math.max(18000,distance/48*1000);const motion=line.animate([{transform:'translateX(0px)',offset:0},{transform:'translateX(0px)',offset:Math.min(0.12,1800/duration)},{transform:'translateX('+distance+'px)',offset:1}],{duration,easing:'linear',iterations:Infinity});banner.addEventListener('pointerenter',()=>motion.pause());banner.addEventListener('pointerleave',()=>motion.play());banner.addEventListener('focusin',()=>motion.pause());banner.addEventListener('focusout',()=>motion.play());});
+requestAnimationFrame(()=>{const width=line.getBoundingClientRect().width,viewport=banner.clientWidth;const startX=viewport-width-12,endX=12;const travel=Math.max(0,endX-startX);const duration=4000+travel/48*1000;const motion=line.animate([{transform:'translateX('+startX+'px)',offset:0},{transform:'translateX('+startX+'px)',offset:2000/duration},{transform:'translateX('+endX+'px)',offset:1-2000/duration},{transform:'translateX('+endX+'px)',offset:1}],{duration,easing:'linear',iterations:Infinity});banner.addEventListener('pointerenter',()=>motion.pause());banner.addEventListener('pointerleave',()=>motion.play());banner.addEventListener('focusin',()=>motion.pause());banner.addEventListener('focusout',()=>motion.play());});
 }
 if(accept&&!document.getElementById('entryNotice').hidden)accept.addEventListener('click',start,{once:true});else start();
 })();
