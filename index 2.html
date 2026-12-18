@@ -1685,28 +1685,29 @@ async function restoreCache(){
 }
 const statsBase='https://letters2026-d3ea0-default-rtdb.firebaseio.com';
 async function statsFetch(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(statsBase+'/'+path+'.json',{cache:'no-store',...options,signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status+' '+(await response.text()).slice(0,120));return await response.json();}finally{clearTimeout(timer);}}
-let presenceBusy=false,presenceCount=null,presenceUpdated=0,presenceClient=null;
-function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');const valid=presenceCount!==null&&Date.now()-presenceUpdated<90000;dot.classList.toggle('connected',valid);label.textContent=valid?'المتصلون الآن: '+presenceCount.toLocaleString('en-US'):'المتصلون الآن: غير متاح';}
+let presenceBusy=false,presenceCount=null,presenceUpdated=0,presenceClient=null,presenceError='',presenceEntries=null,presenceOffset=0;
+function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');if(!dot||!label)return;const valid=presenceCount!==null&&Date.now()-presenceUpdated<90000;dot.classList.toggle('connected',valid);label.textContent=valid?'المتصلون الآن: '+presenceCount.toLocaleString('en-US'):'المتصلون الآن: '+(presenceError||'جاري الاتصال');}
+function drawPresence(){if(!presenceEntries)return;const now=Date.now()+presenceOffset;presenceCount=Object.values(presenceEntries).filter(t=>typeof t==='number'&&t>=now-60000&&t<=now+5000).length;presenceUpdated=Date.now();updateActivityBadge();}
 async function getPresenceClient(){
  if(presenceClient)return presenceClient;
  const root='https://www.gstatic.com/firebasejs/13.5.1/';
  presenceClient=(async()=>{
- const [appMod,authMod,dbMod]=await Promise.all([import(root+'firebase-app.js'),import(root+'firebase-auth.js'),import(root+'firebase-database.js')]);
+ const [appMod,authMod,mod]=await Promise.all([import(root+'firebase-app.js'),import(root+'firebase-auth.js'),import(root+'firebase-database.js')]);
  const app=appMod.getApps().find(x=>x.name==='letters-presence')||appMod.initializeApp({apiKey:"AIzaSyDaabdgJFAYGxz71gF-11JVxFx2wMzqJ7A",authDomain:"letters2026-d3ea0.firebaseapp.com",databaseURL:statsBase,projectId:"letters2026-d3ea0",appId:"1:493949308177:web:36a4a289e69467b5b190b0"},'letters-presence');
- const auth=authMod.getAuth(app);await auth.authStateReady();const user=auth.currentUser||(await authMod.signInAnonymously(auth)).user;
- const db=dbMod.getDatabase(app);const own=dbMod.ref(db,'presence/'+user.uid);
- return {db,own,mod:dbMod};
+ let auth;try{auth=authMod.initializeAuth(app,{persistence:authMod.inMemoryPersistence});}catch(e){auth=authMod.getAuth(app);}
+ const user=auth.currentUser||(await authMod.signInAnonymously(auth)).user;
+ const db=mod.getDatabase(app),own=mod.ref(db,'presence/'+user.uid);
+ mod.onValue(mod.ref(db,'.info/serverTimeOffset'),snap=>{presenceOffset=Number(snap.val())||0;drawPresence();});
+ mod.onValue(mod.ref(db,'presence'),snap=>{presenceEntries=snap.val()||{};presenceError='';drawPresence();},e=>{presenceError='صلاحية القراءة مرفوضة';presenceEntries=null;presenceCount=null;updateActivityBadge();console.warn(e);});
+ mod.onValue(mod.ref(db,'.info/connected'),snap=>{if(snap.val()===true){mod.onDisconnect(own).remove().catch(()=>{});mod.set(own,mod.serverTimestamp()).catch(e=>{presenceError='صلاحية التسجيل مرفوضة';updateActivityBadge();console.warn(e);});}});
+ return {db,own,mod};
  })().catch(e=>{presenceClient=null;throw e;});return presenceClient;
 }
 async function refreshPresence(){
  if(presenceBusy||document.hidden)return;presenceBusy=true;
- try{
- const {db,own,mod}=await getPresenceClient();
- await mod.set(own,mod.serverTimestamp());
- const cutoff=Date.now()-60000;
- const snapshot=await mod.get(mod.query(mod.ref(db,'presence'),mod.orderByValue(),mod.startAt(cutoff)));
- presenceCount=Object.values(snapshot.val()||{}).filter(t=>typeof t==='number'&&t>=cutoff&&t<=Date.now()+60000).length;presenceUpdated=Date.now();
- }catch(e){console.warn('Presence unavailable',e);}finally{presenceBusy=false;updateActivityBadge();}
+ try{const {own,mod}=await getPresenceClient();await mod.set(own,mod.serverTimestamp());drawPresence();}
+ catch(e){presenceError=e.code==='auth/operation-not-allowed'?'الدخول المجهول غير مفعل':e.code==='auth/network-request-failed'?'تعذر الاتصال':'تعذر التسجيل';console.warn('Presence unavailable',e);}
+ finally{presenceBusy=false;updateActivityBadge();}
 }
 
 let repliesBusy=false;
