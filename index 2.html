@@ -848,7 +848,7 @@ function restoredTextRejected(item){return rejectedText(item.text);}
 const indexRowCache=new WeakMap();
 function getSearchIndex(){
  if(indexedVersion===searchVersion)return indexedLetters;
- const bags=new Map(),rows=[];
+ const rows=[];
  for(const item of letters){
   let row=indexRowCache.get(item);
   if(!row||row.ts!==item.ts||row.serverTs!==item.serverTs||row.text!==item.text||row.to!==item.to){
@@ -858,7 +858,7 @@ function getSearchIndex(){
   }
   if(row.blocked)continue;
   rows.push(row);
-  if(row.bag){let variants=bags.get(row.bag);if(!variants)bags.set(row.bag,variants=new Set());variants.add(row.key);}
+
  }
  indexedLetters=rows.sort((a,b)=>b.time-a.time);
  exactNameIndex=new Map();for(const row of indexedLetters){let bucket=exactNameIndex.get(row.name);if(!bucket)exactNameIndex.set(row.name,bucket=[]);bucket.push(row);}
@@ -943,15 +943,15 @@ const reportBusy=new Set();
 async function reportPublicLetter(item){
  const id=String(item.id||'');if(!/^[a-zA-Z0-9_-]{3,120}$/.test(id)||reportBusy.has(id))return;
  const key='letter_report_v1_'+id;
- if(safeJSON(key,false)){showToast('سبق إرسال بلاغك عن هذه الرسالة');return;}
- if(!window.confirm('هل تريد الإبلاغ عن هذه الرسالة؟'))return;
+ if(safeJSON(key,false)){showToast('تم استقبال بلاغك وسيتم دراسته.');return;}
+
  reportBusy.add(id);
  try{
  const url='https://letters2026-d3ea0-default-rtdb.firebaseio.com/letter_reports_v1/'+encodeURIComponent(id)+'.json';
  const response=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId:id}),signal:AbortSignal.timeout(10000)});
  if(!response.ok)throw Error('report failed');
  safeSet(key,'true');
- window.alert('تم استلام بلاغك بنجاح. سيتم مراجعة الرسالة واتخاذ الإجراء المناسب. شكرًا لحرصك على بيئة الموقع.');
+ showToast('تم استقبال بلاغك وسيتم دراسته.');
  }catch(e){showToast('تعذر إرسال البلاغ حاليًا، حاول مرة أخرى');}finally{reportBusy.delete(id);}
 }
 
@@ -959,7 +959,7 @@ function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
   if(document.activeElement?.matches('#lettersList .public-reply-area textarea')&&!document.activeElement.disabled)return;
   if(document.activeElement?.matches('#lettersList .public-reply-area button')&&!document.activeElement.disabled)return;
-  if(!freshFeedReady&&!pendingCards.size){list.hidden=false;list.innerHTML='';const status=document.createElement('div');status.className='empty-state';status.textContent=freshFeedFailed?'تعذر جلب أحدث الرسائل، جاري إعادة الاتصال…':'جاري جلب أحدث الرسائل…';list.append(status);return;}
+  if(!freshFeedReady&&!pendingCards.size&&!letters.length){list.hidden=false;list.innerHTML='';const status=document.createElement('div');status.className='empty-state';status.textContent=freshFeedFailed?'تعذر جلب أحدث الرسائل، جاري إعادة الاتصال…':'جاري جلب أحدث الرسائل…';list.append(status);return;}
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
   list.hidden=false;
@@ -1669,7 +1669,7 @@ async function restoreCache(){
  for(const items of batches){
   for(let i=0;i<items.length;i+=100){
    for(const item of items.slice(i,i+100)){try{if(item&&item.id)mergeLetter(item);}catch(e){}}
-   if(i===0&&freshFeedReady)safeStartupRender();
+   if(i===0)safeStartupRender();
    await new Promise(resolve=>setTimeout(resolve,16));
   }
  }
@@ -1701,14 +1701,14 @@ function connectRecentFeed(){
  for(const type of ['cancel','auth_revoked'])source.addEventListener(type,()=>{source.close();if(firebaseLive===source)firebaseLive=null;});
 }
 function bootLetters(){
- refreshRecentLetters();connectRecentFeed();setInterval(()=>{if(!document.hidden){connectRecentFeed();refreshRecentLetters();}},4000);
- setTimeout(syncPublicReplies,1200);setInterval(()=>{if(!document.hidden)syncPublicReplies();},20000);
+ refreshRecentLetters();connectRecentFeed();setInterval(()=>{if(!document.hidden){connectRecentFeed();refreshRecentLetters();}},10000);
+ setTimeout(syncPublicReplies,3500);setInterval(()=>{if(!document.hidden)syncPublicReplies();},45000);
  setInterval(updateActivityBadge,5000);
 
  safeStartupRender();
  listenStream();
  setTimeout(()=>{fetchLiveHistory();recoverOldLetters();},1800);
- setTimeout(()=>{restoreCache().catch(e=>console.error('Cache recovery',e));},12000);
+ setTimeout(()=>{restoreCache().catch(e=>console.error('Cache recovery',e));},100);
  setTimeout(()=>{syncLifetime();setInterval(()=>{if(!document.hidden)syncLifetime();},60000);},10000);
 }
 requestAnimationFrame(()=>setTimeout(bootLetters,0));
