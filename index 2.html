@@ -955,8 +955,13 @@ async function reportPublicLetter(item){
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
  try{
  const url='https://letters2026-d3ea0-default-rtdb.firebaseio.com/letter_reports_v1/'+encodeURIComponent(id)+'.json';
- const response=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId:id}),signal:controller.signal});
- if(!response.ok)throw Error('report failed '+response.status);
+ let saved=false;
+ try{const response=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId:id}),signal:controller.signal});saved=response.ok;}catch(_){}
+ if(!saved){
+ const fallback=new AbortController(),deadline=setTimeout(()=>fallback.abort(),8000);
+ try{const response=await fetch('https://ntfy.sh/pv5ui_letters_room_v4',{method:'POST',body:JSON.stringify({type:'moderation_report',messageId:id}),signal:fallback.signal});saved=response.ok;}finally{clearTimeout(deadline);}
+ }
+ if(!saved)throw Error('report failed');
  safeSet(key,'true');reportNotice('تم استقبال بلاغك وسيتم دراسته.');
  }catch(e){reportNotice('تعذر إرسال البلاغ حاليًا، حاول مرة أخرى.');console.warn('Report submission',e);}finally{clearTimeout(timer);reportBusy.delete(id);}
 }
@@ -1683,16 +1688,16 @@ async function restoreCache(){
 }
 const statsBase='https://letters2026-d3ea0-default-rtdb.firebaseio.com';
 async function statsFetch(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(statsBase+'/'+path+'.json',{cache:'no-store',...options,signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status+' '+(await response.text()).slice(0,120));return await response.json();}finally{clearTimeout(timer);}}
-const presenceSession=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+const presenceSession=(()=>{const k='letters_presence_session_v1';let id=safeGet(k);if(!/^[a-f0-9]{32}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');safeSet(k,id);}return id;})();
 let presenceBusy=false,presenceCount=null,presenceUpdated=0;
-function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');const valid=presenceCount!==null&&Date.now()-presenceUpdated<90000;dot.classList.toggle('connected',valid);label.textContent=valid?'المتصلون الآن: '+presenceCount.toLocaleString('en-US'):'المتصلون الآن: —';}
+function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');const valid=presenceCount!==null&&Date.now()-presenceUpdated<90000;dot.classList.toggle('connected',valid);label.textContent=valid?'المتصلون الآن: '+presenceCount.toLocaleString('en-US'):'المتصلون الآن: غير متاح';}
 async function refreshPresence(){
  if(presenceBusy||document.hidden)return;presenceBusy=true;
  try{
  await statsFetch('letters_presence_v1/'+presenceSession,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({'.sv':'timestamp'})});
  const cutoff=Date.now()-70000;
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);try{const res=await fetch(statsBase+'/letters_presence_v1.json?orderBy='+encodeURIComponent('"$value"')+'&startAt='+cutoff,{cache:'no-store',signal:ctrl.signal});if(!res.ok)throw Error('presence unavailable');const rows=await res.json();presenceCount=Object.entries(rows||{}).filter(([k,t])=>/^[a-f0-9]{32}$/.test(k)&&typeof t==='number'&&t>=cutoff&&t<=Date.now()+60000).length;presenceUpdated=Date.now();}finally{clearTimeout(timer);}
- }catch(e){}finally{presenceBusy=false;updateActivityBadge();}
+ }catch(e){console.warn('Presence unavailable',e);}finally{presenceBusy=false;updateActivityBadge();}
 }
 
 let repliesBusy=false;
