@@ -609,7 +609,7 @@ button,input,textarea,summary{touch-action:manipulation}
 #lettersList>button.load-more{position:relative;z-index:5;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer;min-height:48px;user-select:none;-webkit-user-select:none;grid-column:1/-1;width:100%}
 
 body,body.light{background-attachment:scroll!important;background-color:#0e1e32!important}#floatingLetters{transform:translateZ(0);contain:strict}#floatingLetters span{animation-duration:calc(var(--t) * 2)!important}html.letters-scrolling #floatingLetters span,html.letters-scrolling #presenceDot{animation-play-state:paused!important}#lettersList>.letter-card{content-visibility:auto;contain-intrinsic-size:auto 260px;box-shadow:none!important}#lettersList>.letter-card *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}@media(max-width:600px){#floatingLetters span:nth-child(n+7){display:none}#lettersList>.letter-card{content-visibility:visible;contain:layout style paint;contain-intrinsic-size:none}}
-</style><style id="light-scroll-final">#floatingLetters span{animation:none!important;will-change:auto!important}#lettersList>.letter-card{content-visibility:auto!important;contain-intrinsic-size:auto 260px!important;contain:layout style paint;box-shadow:none!important}#lettersList details.public-reply-panel:not([open])>.public-reply-area{display:none!important}#lettersList .public-reply-panel[open]>.public-reply-area{display:block!important}</style></head>
+</style><style id="light-scroll-final">#floatingLetters span{animation:none!important;will-change:auto!important}#lettersList>.letter-card{content-visibility:auto!important;contain-intrinsic-size:auto 260px!important;contain:layout style paint;box-shadow:none!important}#lettersList details.public-reply-panel:not([open])>.public-reply-area{display:none!important}#lettersList .public-reply-panel[open]>.public-reply-area{display:block!important}</style><style id="stable-ios-paint">#lettersList>.letter-card,body.light #lettersList>.letter-card{content-visibility:visible!important;contain:none!important;contain-intrinsic-size:none!important;transform:none!important;will-change:auto!important;box-shadow:none!important}#floatingLetters{transform:none!important;contain:none!important}#floatingLetters span{animation:none!important;will-change:auto!important}#lettersList{overflow:visible!important;scroll-behavior:auto!important}#lettersList .public-reply-area{content-visibility:visible!important;contain:none!important}#lettersList .public-reply-area textarea{font-size:16px!important;touch-action:manipulation}#lettersList button,#lettersList summary{touch-action:manipulation}html{scroll-behavior:auto!important}</style></head>
 <body class="light"><div id="entryNotice" role="dialog" aria-modal="true" aria-labelledby="entryNoticeTitle">
 <div class="notice-panel">
 <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#a53636" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M12 8v4m0 4h.01"/></svg>
@@ -766,30 +766,30 @@ function makeReplyPanel(item){
  const id=String(item.id), panel=document.createElement('details');
  panel.className='public-reply-panel';panel.dataset.revision=String(replyRevisions.get(id)||0);panel.open=openReplyIds.has(id);
  const toggle=document.createElement('summary');toggle.className='public-reply-toggle';
- const replies=(publicReplies[id]||[]).filter(reply=>!rejectedReply(reply.text));
+ const replies=publicReplies[id]||[];
  const pending=pendingReplies.get(id);
  toggle.textContent='الردود ('+replies.length+') ⌄';
  panel.append(toggle);toggle.addEventListener('click',()=>{if(panel.open){openReplyIds.delete(id);closedReplyIds.add(id);}else{openReplyIds.add(id);closedReplyIds.delete(id);}});
  const area=document.createElement('div');area.className='public-reply-area';
  const populate=()=>{if(area.dataset.ready)return;area.dataset.ready='1';
  const participants=new Map();
- const visibleReplies=[...replies].sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0)||String(a.id).localeCompare(String(b.id)));
+ const visibleReplies=replies.filter(reply=>!rejectedReply(reply.text)).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0)||String(a.id).localeCompare(String(b.id)));
  if(pending&&!replies.some(r=>r.id===pending.id))visibleReplies.push(pending);
- for(const reply of visibleReplies){
+ const replyList=document.createElement('div');area.append(replyList);let replyLimit=30;function paintReplies(){replyList.replaceChildren();participants.clear();const offset=Math.max(0,visibleReplies.length-replyLimit);if(offset){const older=document.createElement('button');older.type='button';older.textContent='عرض الردود السابقة';older.onclick=()=>{replyLimit+=30;paintReplies();};replyList.append(older);}for(let i=0;i<visibleReplies.length;i++){const reply=visibleReplies[i];
  const p=document.createElement('p');p.className='public-reply-text';
  const label=document.createElement('strong');label.className='reply-author-label';
  const isOwner=!!item.threadAuthor&&item.threadAuthor===reply.threadAuthor;
  if(isOwner){label.textContent='صاحب الرسالة :';label.classList.add('reply-owner-label');}
  else{const key=reply.threadAuthor||('legacy:'+reply.id);if(!participants.has(key))participants.set(key,participants.size+1);label.textContent='مجهول '+participants.get(key).toLocaleString('ar-SA',{useGrouping:false});}
- p.append(label,document.createTextNode(reply.text));area.append(p);
- }
+ if(i>=offset){p.append(label,document.createTextNode(reply.text));replyList.append(p);}
+ }}paintReplies();
  const form=document.createElement('form'),input=document.createElement('textarea'),send=document.createElement('button');
  input.className='textarea-field';input.placeholder='اكتب ردك دون حسابات أو أسماء كاملة أو إساءة...';input.rows=2;input.maxLength=1000;input.required=true;input.value=replyDrafts.get(id)||'';
  input.addEventListener('input',()=>replyDrafts.set(id,input.value));
  send.className='dm-trigger';send.type='submit';send.textContent='إرسال';send.disabled=!!pending;input.disabled=!!pending;
  form.append(input,send);
- form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedReply(text)){showToast('الرد غير مسموح: يمنع نشر الحسابات والأرقام والأسماء الكاملة والإساءات');return;}const msg={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),text,createdAt:Date.now(),threadAuthor:await threadAuthor(id).catch(()=>null)};if(pendingReplies.has(id))return;pendingReplies.set(id,msg);replyRevisions.set(id,(replyRevisions.get(id)||0)+1);replyDrafts.set(id,text);openReplyIds.add(id);closedReplyIds.delete(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);scheduleCacheSave();showToast('تم نشر الرد');}}catch(e){showToast('تعذر إرسال الرد؛ نصك محفوظ');console.warn(e);}finally{pendingReplies.delete(id);replyRevisions.set(id,(replyRevisions.get(id)||0)+1);renderLetters();}};
- area.append(form);};panel.append(area);if(panel.open)populate();panel.addEventListener('toggle',()=>{if(panel.open)populate();});return panel;
+ form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedReply(text)){showToast('الرد غير مسموح: يمنع نشر الحسابات والأرقام والأسماء الكاملة والإساءات');return;}const msg={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),text,createdAt:Date.now(),threadAuthor:await threadAuthor(id).catch(()=>null)};if(pendingReplies.has(id))return;pendingReplies.set(id,msg);replyRevisions.set(id,(replyRevisions.get(id)||0)+1);replyDrafts.set(id,text);openReplyIds.add(id);closedReplyIds.delete(id);send.disabled=true;input.disabled=true;let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);scheduleCacheSave();showToast('تم نشر الرد');}}catch(e){showToast('تعذر إرسال الرد؛ نصك محفوظ');console.warn(e);}finally{pendingReplies.delete(id);replyRevisions.set(id,(replyRevisions.get(id)||0)+1);if(ok)input.value='';send.disabled=false;input.disabled=false;const replacement=makeReplyPanel(item);replacement.open=true;panel.replaceWith(replacement);}};
+ area.append(form);};panel.append(area);if(panel.open)populate();toggle.addEventListener('click',()=>{if(!panel.open)populate();});panel.addEventListener('toggle',()=>{if(panel.open)populate();});return panel;
 }
 
 let myUid = safeGet('pv5ui_uid');
@@ -1465,13 +1465,13 @@ async function recoverOldLetters(){
       }
       if(source.firebase){for(const item of items){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))countNewLetterId(item.id);}counterReady=true;items=items.filter(Boolean);items.sort((a,b)=>letterTimestamp(b)-letterTimestamp(a));if(!items.length){freshFeedReady=true;freshFeedFailed=false;historyReady=true;}}
       let changed=false;
-      for(let i=0;i<items.length;i+=100){for(const item of items.slice(i,i+100)){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;}if(source.firebase&&!freshFeedReady&&i===0){freshFeedReady=true;freshFeedFailed=false;historyReady=true;safeStartupRender();}await new Promise(resolve=>setTimeout(resolve,12));}
+      for(let i=0;i<items.length;i+=25){for(const item of items.slice(i,i+25)){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;}if(source.firebase&&!freshFeedReady&&i===0){freshFeedReady=true;freshFeedFailed=false;historyReady=true;safeStartupRender();}await new Promise(resolve=>setTimeout(resolve,20));}
       if(changed)queueArchiveRefresh();
     }catch(e){failures++;}finally{clearTimeout(timer);}
   }));
   archiveRetryNeeded=failures>0;
   archiveBusy=false;
-  renderLetters();
+  queueArchiveRefresh();
 }
 function mergeLetter(item) {
   if(withdrawnLetter(item))return false;
@@ -1523,7 +1523,7 @@ async function fetchLiveHistory(recentOnly=false) {
     }
     historyReady = true; historyFailed = false; historyBusy = false;
     if (changed) queueArchiveRefresh();
-    else renderLetters();
+    else queueArchiveRefresh();
     if (activeChatId) renderChatMessages();
   } catch (_) {
     historyFailed = true; historyBusy = false;
@@ -1756,12 +1756,12 @@ function connectRecentFeed(){
 }
 function bootLetters(){
  refreshRecentLetters();connectRecentFeed();setInterval(()=>{if(!document.hidden){connectRecentFeed();refreshRecentLetters();}},10000);
- setTimeout(syncPublicReplies,8000);setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea'))syncPublicReplies();},90000);
+ setTimeout(syncPublicReplies,12000);setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea'))syncPublicReplies();},90000);
  updateActivityBadge();setInterval(updateActivityBadge,5000);
 
  safeStartupRender();
  listenStream();
- setTimeout(()=>{fetchLiveHistory();recoverOldLetters();},1800);
+ setTimeout(()=>{recoverOldLetters();},1800);
  setTimeout(()=>{restoreCache().catch(e=>console.error('Cache recovery',e));},100);
  setTimeout(()=>{syncLifetime();setInterval(()=>{if(!document.hidden)syncLifetime();},60000);},10000);
 }
