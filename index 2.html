@@ -607,6 +607,8 @@ button,input,textarea,summary{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){#onlineWrap #presenceDot.connected{animation:none}}
 
 #lettersList>button.load-more{position:relative;z-index:5;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer;min-height:48px;user-select:none;-webkit-user-select:none;grid-column:1/-1;width:100%}
+
+body,body.light{background-attachment:scroll!important;background-color:#0e1e32!important}#floatingLetters{transform:translateZ(0);contain:strict}#floatingLetters span{animation-duration:calc(var(--t) * 2)!important}html.letters-scrolling #floatingLetters span,html.letters-scrolling #presenceDot{animation-play-state:paused!important}#lettersList>.letter-card{content-visibility:auto;contain-intrinsic-size:auto 260px;box-shadow:none!important}#lettersList>.letter-card *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}@media(max-width:600px){#floatingLetters span:nth-child(n+7){display:none}#lettersList>.letter-card{content-visibility:visible;contain:layout style paint;contain-intrinsic-size:none}}
 </style></head>
 <body class="light"><div id="entryNotice" role="dialog" aria-modal="true" aria-labelledby="entryNoticeTitle">
 <div class="notice-panel">
@@ -877,10 +879,10 @@ function getSearchIndex(){
 let refreshTimer=null;
 function queueArchiveRefresh(){
  if(refreshTimer!==null)return;
- refreshTimer=setTimeout(()=>{refreshTimer=null;if(Date.now()-lastMoreAction<1200){queueArchiveRefresh();return;}if(document.activeElement?.matches('#searchInput,#toInput,#textInput,textarea')){scheduleCacheSave();return;}renderLetters();scheduleCacheSave();},350);
+ refreshTimer=setTimeout(()=>{refreshTimer=null;if(Date.now()-lastMoreAction<1200){queueArchiveRefresh();return;}if(window.scrollY>160||Date.now()-lastScrollAt<350){scheduleCacheSave();return;}if(document.activeElement?.matches('#searchInput,#toInput,#textInput,textarea')){scheduleCacheSave();return;}renderLetters();scheduleCacheSave();},350);
 }
 let cacheSaveTimer=null;
-function scheduleCacheSave(){if(cacheSaveTimer!==null)return;cacheSaveTimer=setTimeout(()=>{cacheSaveTimer=null;if(document.activeElement?.matches('input,textarea')||archiveBusy){scheduleCacheSave();return;}const save=()=>{if(document.activeElement?.matches('input,textarea')||archiveBusy){scheduleCacheSave();return;}saveLocal();};if(typeof requestIdleCallback==='function')requestIdleCallback(save,{timeout:5000});else setTimeout(save,0);},12000);
+function scheduleCacheSave(){if(cacheSaveTimer!==null)return;cacheSaveTimer=setTimeout(()=>{cacheSaveTimer=null;if(document.activeElement?.matches('input,textarea')||archiveBusy||Date.now()-lastScrollAt<500){scheduleCacheSave();return;}const save=()=>{if(document.activeElement?.matches('input,textarea')||archiveBusy||Date.now()-lastScrollAt<500){scheduleCacheSave();return;}saveLocal();};if(typeof requestIdleCallback==='function')requestIdleCallback(save,{timeout:5000});else setTimeout(save,0);},12000);
 }
 let historyBusy = false;
 const knownLetterIds = new Set();
@@ -975,7 +977,10 @@ async function reportPublicLetter(item){
 
 let lastMoreAction=0;
 document.getElementById('lettersList').addEventListener('click',function(event){const button=event.target.closest('button.load-more');if(!button)return;event.preventDefault();event.stopPropagation();lastMoreAction=Date.now();if(refreshTimer!==null){clearTimeout(refreshTimer);refreshTimer=null;}if(searchFrame){clearTimeout(searchFrame);searchFrame=0;}displayLimit+=12;renderLetters('more');});
+let lastScrollAt=0,scrollRefreshTimer=0;
+window.addEventListener('scroll',()=>{lastScrollAt=Date.now();document.documentElement.classList.add('letters-scrolling');clearTimeout(scrollRefreshTimer);scrollRefreshTimer=setTimeout(()=>{document.documentElement.classList.remove('letters-scrolling');if(window.scrollY<120)queueArchiveRefresh();},250);},{passive:true});
 function renderLetters(filter = '') {
+  if(!filter&&Date.now()-lastScrollAt<280&&window.scrollY>120)return;
   const list = document.getElementById('lettersList');
   if(filter!=='more'&&document.activeElement?.matches('#lettersList .public-reply-area textarea')&&!document.activeElement.disabled)return;
   if(filter!=='more'&&document.activeElement?.matches('#lettersList .public-reply-area button')&&!document.activeElement.disabled)return;
@@ -1603,7 +1608,7 @@ function refreshNameSearch(){
  lastSearchValue=searchField.value;
  displayLimit=12;
  if(searchFrame)clearTimeout(searchFrame);
- searchFrame=setTimeout(()=>{searchFrame=0;renderLetters();},90);
+ searchFrame=setTimeout(()=>{searchFrame=0;renderLetters('search');},90);
 }
 searchField.addEventListener('keyup',refreshNameSearch);
 searchField.addEventListener('paste',()=>setTimeout(refreshNameSearch,0));
