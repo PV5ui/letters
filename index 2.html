@@ -609,7 +609,7 @@ button,input,textarea,summary{touch-action:manipulation}
 #lettersList>button.load-more{position:relative;z-index:5;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer;min-height:48px;user-select:none;-webkit-user-select:none;grid-column:1/-1;width:100%}
 
 body,body.light{background-attachment:scroll!important;background-color:#0e1e32!important}#floatingLetters{transform:translateZ(0);contain:strict}#floatingLetters span{animation-duration:calc(var(--t) * 2)!important}html.letters-scrolling #floatingLetters span,html.letters-scrolling #presenceDot{animation-play-state:paused!important}#lettersList>.letter-card{content-visibility:auto;contain-intrinsic-size:auto 260px;box-shadow:none!important}#lettersList>.letter-card *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}@media(max-width:600px){#floatingLetters span:nth-child(n+7){display:none}#lettersList>.letter-card{content-visibility:visible;contain:layout style paint;contain-intrinsic-size:none}}
-</style><style id="light-scroll-final">#floatingLetters span{animation:none!important;will-change:auto!important}#lettersList>.letter-card{content-visibility:auto!important;contain-intrinsic-size:auto 260px!important;contain:layout style paint;box-shadow:none!important}#lettersList details.public-reply-panel:not([open])>.public-reply-area{display:none!important}#lettersList .public-reply-panel[open]>.public-reply-area{display:block!important}</style><style id="stable-ios-paint">#lettersList>.letter-card,body.light #lettersList>.letter-card{content-visibility:visible!important;contain:none!important;contain-intrinsic-size:none!important;transform:none!important;will-change:auto!important;box-shadow:none!important}#floatingLetters{transform:none!important;contain:none!important}#floatingLetters span{animation:none!important;will-change:auto!important}#lettersList{overflow:visible!important;scroll-behavior:auto!important}#lettersList .public-reply-area{content-visibility:visible!important;contain:none!important}#lettersList .public-reply-area textarea{font-size:16px!important;touch-action:manipulation}#lettersList button,#lettersList summary{touch-action:manipulation}html{scroll-behavior:auto!important}</style><style id="reply-input-stability">#lettersList .public-reply-area form{display:flex!important;flex-direction:column!important;gap:7px!important}#lettersList .public-reply-area textarea{display:block!important;width:100%!important;min-height:65px;font-size:16px!important;pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important;touch-action:auto!important;resize:vertical}#lettersList .public-reply-area form button{min-height:44px;pointer-events:auto!important}#lettersList .public-reply-area{overflow:visible!important;contain:none!important}</style><style id="original-grid-restored">#lettersList,#lettersList:has(>.load-more){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;align-items:stretch!important}#lettersList>.letter-card{align-self:stretch!important;height:auto!important;content-visibility:visible!important;contain:none!important}#lettersList .load-more{grid-column:1/-1}#composeBox input,#composeBox textarea{font-size:16px!important;pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important}@media(min-width:850px){#lettersList,#lettersList:has(>.load-more){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}}</style><style id="interaction-fast">html{scroll-behavior:auto!important}#lettersList button,#lettersList summary,#pinOffer summary,#pinOffer button,#composeBox button,.primary-cta,.search-submit{touch-action:manipulation!important;transition:none!important;animation:none!important}#floatingLetters{pointer-events:none!important}#lettersList .letter-card{overflow-wrap:anywhere}#lettersList .public-reply-area,#composeBox{transition:none!important}#presenceDot{animation:none!important}</style><style id="touch-repair">#lettersList summary.public-reply-toggle,#lettersList .letter-report-btn,#lettersList .show-more-btn,#lettersList .load-more{pointer-events:auto!important;touch-action:manipulation!important;position:relative;z-index:1;min-height:36px}#lettersList .letter-card:before,#lettersList .letter-card:after{pointer-events:none!important}#lettersList .public-reply-area{pointer-events:auto!important}#lettersList details[open]>.public-reply-area{display:block!important}#lettersList details:not([open])>.public-reply-area{display:none!important}</style><style id="fast-paint-final">#floatingLetters{display:none!important}#lettersList .letter-card{box-shadow:none!important;backdrop-filter:none!important}#lettersList .letter-card *{backdrop-filter:none!important}#lettersList button,#lettersList summary{touch-action:manipulation!important}</style></head>
+</style></head>
 <body class="light"><div id="entryNotice" role="dialog" aria-modal="true" aria-labelledby="entryNoticeTitle">
 <div class="notice-panel">
 <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#a53636" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M12 8v4m0 4h.01"/></svg>
@@ -655,7 +655,6 @@ body,body.light{background-attachment:scroll!important;background-color:#0e1e32!
     <p class="stranger-invitation">غريب ترك لك رسالة</p>
     <button class="primary-cta centered-compose" type="button" data-action="compose">اترك رسالة</button>
   </section>
-
 
   <section class="compose-box" id="composeBox">
     <form id="letterForm">
@@ -754,8 +753,7 @@ function privacyOrAbuse(value){
 }
 function rejectedReply(value){const raw=String(value??'').normalize('NFKC').replace(/[\p{Cf}\p{M}ـ]/gu,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');const directInsult=/(?:^|[^\p{L}])(?:يا\s*)?(?:خبيثه|خبيث|حقيره|حقير|واطيه|واطي|زباله|قحبه|شرموطه|ديوث|خنيث|ياكلب|ياكلبه|ياحمار|ياحماره|ياوغد|ياوصخ|ياوصخه|ياقذر|ياقذره|يافاشل|يافاشله)(?=$|[^\p{L}])/u.test(raw);const threat=/(?:الله\s+ياخذك|الله\s+يلعنك|الله\s+يحرقك|اتمنى\s+(?:لك\s+الموت|تموتين|تموت)|بقتل(?:ك|ج)|بادعس\s+عليك)/u.test(raw);return !raw.trim()||directInsult||threat||privacyOrAbuse(value)||rejectedText(value);}
 
-const replyRevisions=new Map(),replyIdSets=new Map();
-function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string')return false;const arr=publicReplies[id] ||= [];let ids=replyIdSets.get(id);if(!ids){ids=new Set(arr.map(x=>x.id));replyIdSets.set(id,ids);}if(ids.has(msg.id)||rejectedReply(msg.text))return false;ids.add(msg.id);arr.push(msg);replyRevisions.set(String(id),(replyRevisions.get(String(id))||0)+1);return true;}
+function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string' || rejectedReply(msg.text))return false;const arr=publicReplies[id] ||= [];if(arr.some(x=>x.id===msg.id))return false;arr.push(msg);return true;}
 const replyDrafts=new Map();
 async function threadAuthor(id){
  let secret=safeGet('pv5ui_thread_secret_v1');
@@ -763,24 +761,34 @@ async function threadAuthor(id){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret+'|'+String(id)));
  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
 }
-function buildReplyPanel(item){
- const id=String(item.id),panel=document.createElement('details');panel.className='public-reply-panel';panel.dataset.revision=String(replyRevisions.get(id)||0);
- const toggle=document.createElement('summary');toggle.className='public-reply-toggle';panel.append(toggle);
- const area=document.createElement('div');area.className='public-reply-area';panel.append(area);
- const form=document.createElement('form'),input=document.createElement('textarea'),send=document.createElement('button'),replyList=document.createElement('div');
- input.className='textarea-field';input.placeholder='اكتب ردك هنا…';input.rows=2;input.maxLength=1000;input.required=true;input.value=replyDrafts.get(id)||'';
- send.className='dm-trigger';send.type='submit';send.textContent='إرسال';form.append(input,send);area.append(replyList,form);
- let limit=20,paintTimer=0,posting=false;let optimistic=null;toggle.addEventListener('click',()=>{lastInteraction=Date.now();lastMoreAction=Date.now();},{passive:true});
- let paintedRevision=-1,paintedLimit=-1,paintedPending=null;function paint(){paintTimer=0;if(!panel.open)return;const rev=replyRevisions.get(id)||0;if(paintedRevision===rev&&paintedLimit===limit&&paintedPending===optimistic)return;paintedRevision=rev;paintedLimit=limit;paintedPending=optimistic;const rows=(publicReplies[id]||[]).slice();if(optimistic&&!rows.some(r=>r.id===optimistic.id))rows.push(optimistic);rows.sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0)||String(a.id).localeCompare(String(b.id)));toggle.textContent='الردود ('+rows.length+') ⌄';const participants=new Map(),frag=document.createDocumentFragment(),start=Math.max(0,rows.length-limit);if(start){const older=document.createElement('button');older.type='button';older.textContent='عرض الردود السابقة';older.onclick=()=>{limit+=20;paint();};frag.append(older);}for(let i=0;i<rows.length;i++){const reply=rows[i],key=reply.threadAuthor||('legacy:'+reply.id),owner=!!item.threadAuthor&&item.threadAuthor===reply.threadAuthor;if(!owner&&!participants.has(key))participants.set(key,participants.size+1);if(i<start)continue;const p=document.createElement('p'),label=document.createElement('strong');p.className='public-reply-text';label.className='reply-author-label'+(owner?' reply-owner-label':'');label.textContent=owner?'صاحب الرسالة :':'مجهول '+participants.get(key);p.append(label,document.createTextNode(reply.text));frag.append(p);}replyList.replaceChildren(frag);}
- function schedulePaint(){if(!paintTimer)paintTimer=setTimeout(paint,16);}
- panel.refreshReplies=()=>{panel.dataset.revision=String(replyRevisions.get(id)||0);toggle.textContent='الردود ('+(publicReplies[id]||[]).length+') ⌄';if(panel.open)schedulePaint();};
- input.addEventListener('input',()=>replyDrafts.set(id,input.value));input.addEventListener('blur',schedulePaint);
- panel.addEventListener('toggle',()=>{if(panel.open){openReplyIds.add(id);closedReplyIds.delete(id);schedulePaint();}else{openReplyIds.delete(id);closedReplyIds.add(id);}});
- form.addEventListener('submit',async e=>{e.preventDefault();const text=input.value.trim();if(!text||posting||pendingReplies.has(id))return;if(rejectedReply(text)){showToast('الرد غير مسموح: يمنع نشر الحسابات والأرقام والأسماء الكاملة والإساءات');return;}posting=true;send.disabled=true;const msg={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),text,createdAt:Date.now()};pendingReplies.set(id,msg);optimistic=msg;input.value='';replyDrafts.set(id,text);paint();let ok=false;try{msg.threadAuthor=await threadAuthor(id).catch(()=>null);ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);if(!input.value.trim())replyDrafts.delete(id);scheduleCacheSave();}else showToast('تعذر إرسال الرد؛ النص محفوظ في الخانة');}catch(e){showToast('تعذر إرسال الرد؛ النص محفوظ في الخانة');}finally{if(!ok&&!input.value.trim()){input.value=text;replyDrafts.set(id,text);}optimistic=null;posting=false;send.disabled=false;pendingReplies.delete(id);panel.refreshReplies();}});
- panel.open=openReplyIds.has(id);panel.refreshReplies();return panel;
+function makeReplyPanel(item){
+ const id=String(item.id), panel=document.createElement('details');
+ panel.className='public-reply-panel';panel.open=openReplyIds.has(id)||((publicReplies[id]||[]).length>0&&!closedReplyIds.has(id));
+ const toggle=document.createElement('summary');toggle.className='public-reply-toggle';
+ const replies=(publicReplies[id]||[]).filter(reply=>!rejectedReply(reply.text));
+ const pending=pendingReplies.get(id);
+ toggle.textContent='الردود ('+replies.length+') ⌄';
+ panel.append(toggle);toggle.addEventListener('click',()=>{if(panel.open){openReplyIds.delete(id);closedReplyIds.add(id);}else{openReplyIds.add(id);closedReplyIds.delete(id);}});
+ const area=document.createElement('div');area.className='public-reply-area';
+ const participants=new Map();
+ const visibleReplies=[...replies].sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0)||String(a.id).localeCompare(String(b.id)));
+ if(pending&&!replies.some(r=>r.id===pending.id))visibleReplies.push(pending);
+ for(const reply of visibleReplies){
+ const p=document.createElement('p');p.className='public-reply-text';
+ const label=document.createElement('strong');label.className='reply-author-label';
+ const isOwner=!!item.threadAuthor&&item.threadAuthor===reply.threadAuthor;
+ if(isOwner){label.textContent='صاحب الرسالة :';label.classList.add('reply-owner-label');}
+ else{const key=reply.threadAuthor||('legacy:'+reply.id);if(!participants.has(key))participants.set(key,participants.size+1);label.textContent='مجهول '+participants.get(key).toLocaleString('ar-SA',{useGrouping:false});}
+ p.append(label,document.createTextNode(reply.text));area.append(p);
+ }
+ const form=document.createElement('form'),input=document.createElement('textarea'),send=document.createElement('button');
+ input.className='textarea-field';input.placeholder='اكتب ردك دون حسابات أو أسماء كاملة أو إساءة...';input.rows=2;input.maxLength=1000;input.required=true;input.value=replyDrafts.get(id)||'';
+ input.addEventListener('input',()=>replyDrafts.set(id,input.value));
+ send.className='dm-trigger';send.type='submit';send.textContent='إرسال';send.disabled=!!pending;input.disabled=!!pending;
+ form.append(input,send);
+ form.onsubmit=async e=>{e.preventDefault();const text=input.value.trim();if(!text||pendingReplies.has(id))return;if(rejectedReply(text)){showToast('الرد غير مسموح: يمنع نشر الحسابات والأرقام والأسماء الكاملة والإساءات');return;}const msg={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),text,createdAt:Date.now(),threadAuthor:await threadAuthor(id).catch(()=>null)};if(pendingReplies.has(id))return;pendingReplies.set(id,msg);replyDrafts.set(id,text);openReplyIds.add(id);closedReplyIds.delete(id);renderLetters();let ok=false;try{ok=await publishEvent({type:'reply',chatId:id,msg});if(ok){mergeReply(id,msg);replyDrafts.delete(id);scheduleCacheSave();showToast('تم نشر الرد');}}catch(e){showToast('تعذر إرسال الرد؛ نصك محفوظ');console.warn(e);}finally{pendingReplies.delete(id);renderLetters();}};
+ area.append(form);panel.append(area);return panel;
 }
-
-function makeReplyPanel(item){const id=String(item.id);if(openReplyIds.has(id)||replyDrafts.has(id)||pendingReplies.has(id))return buildReplyPanel(item);const panel=document.createElement('details');panel.className='public-reply-panel';const summary=document.createElement('summary');summary.className='public-reply-toggle';panel.append(summary);panel.refreshReplies=()=>{panel.dataset.revision=String(replyRevisions.get(id)||0);summary.textContent='الردود ('+(publicReplies[id]||[]).length+') ⌄';};panel.refreshReplies();summary.addEventListener('click',e=>{e.preventDefault();openReplyIds.add(id);closedReplyIds.delete(id);lastInteraction=Date.now();lastMoreAction=Date.now();const full=buildReplyPanel(item);panel.replaceWith(full);});return panel;}
 
 let myUid = safeGet('pv5ui_uid');
 if (!myUid) {
@@ -788,10 +796,10 @@ if (!myUid) {
   safeSet('pv5ui_uid', myUid);
 }
 
-let lastCacheVersion=-1;function saveLocal() {
+function saveLocal() {
   const quarantined=campaignQuarantine();
   safeSet('pv5ui_campaign_evidence_v3',JSON.stringify([...campaignEvidence.values()].filter(x=>x.score>=1||x.weak).slice(-20000)));
-  if(lastCacheVersion!==searchVersion){safeSet(STORAGE_KEY, JSON.stringify(letters));lastCacheVersion=searchVersion;}
+  safeSet(STORAGE_KEY, JSON.stringify(letters.filter(item=>!withdrawnLetter(item)&&!restoredTextRejected(item)&&(restoredRecipient(item)||!quarantined.has(String(item.id))))));
   safeSet(DM_KEY, JSON.stringify(dms));
   safeSet('pv5ui_public_replies_v1',JSON.stringify(publicReplies));
 }
@@ -818,10 +826,11 @@ function toggleTheme() {
 function openCompose() {
   const box=document.getElementById('composeBox');
   box.classList.add('open');
-  box.scrollIntoView({block:'nearest',behavior:'instant'});
+  box.scrollIntoView({block:'center'});
+  document.getElementById('toInput').focus();
 }
 function closeCompose() {
-  document.getElementById('composeBox').classList.remove('open');queueArchiveRefresh();
+  document.getElementById('composeBox').classList.remove('open');
 }
 function switchTab(tab) {
   
@@ -849,24 +858,38 @@ function computeWithdrawnLetter(item){if(!item)return false;if(spamSignature(ite
 function restoredRecipient(item){return ['ملك','ملاك'].includes(spamSignature(item?.to));}
 function restoredTextRejected(item){return rejectedText(item.text);}
 const indexRowCache=new WeakMap();
-let indexCursor=0,indexDirty=false;const nameBuckets=new Map();let lastQuery='',lastQueryVersion=-1,lastQueryRows=[];
-function indexAccepted(item){const row={item,name:normalizeRecipient(item.to),time:letterTimestamp(item)};indexRowCache.set(item,row);let bucket=nameBuckets.get(row.name);if(!bucket){bucket=[];nameBuckets.set(row.name,bucket);}bucket.push(row);indexedLetters.push(row);indexDirty=true;}
-function getSearchIndex(){while(indexCursor<letters.length)indexAccepted(letters[indexCursor++]);if(indexDirty){indexedLetters.sort((a,b)=>b.time-a.time);indexDirty=false;}indexedVersion=searchVersion;return indexedLetters;}
-function searchRows(query){while(indexCursor<letters.length)indexAccepted(letters[indexCursor++]);if(!query)return getSearchIndex();if(query===lastQuery&&lastQueryVersion===searchVersion)return lastQueryRows;const rows=[];for(const [name,bucket] of nameBuckets){if(name.startsWith(query))for(const row of bucket)rows.push(row);}lastQuery=query;lastQueryVersion=searchVersion;lastQueryRows=rows.sort((a,b)=>b.time-a.time);return lastQueryRows;}
+function getSearchIndex(){
+ if(indexedVersion===searchVersion)return indexedLetters;
+ const rows=[];
+ for(const item of letters){
+  let row=indexRowCache.get(item);
+  if(!row||row.ts!==item.ts||row.serverTs!==item.serverTs||row.text!==item.text||row.to!==item.to){
+   const blocked=withdrawnLetter(item)||rejectedName(item.to)||restoredTextRejected(item);
+   row={item,name:normalizeRecipient(item.to),ts:item.ts,serverTs:item.serverTs,text:item.text,to:item.to,time:letterTimestamp(item),blocked,};
+   indexRowCache.set(item,row);
+  }
+  if(row.blocked)continue;
+  rows.push(row);
+
+ }
+ indexedLetters=rows.sort((a,b)=>b.time-a.time);
+ exactNameIndex=new Map();for(const row of indexedLetters){let bucket=exactNameIndex.get(row.name);if(!bucket)exactNameIndex.set(row.name,bucket=[]);bucket.push(row);}
+ indexedVersion=searchVersion;return indexedLetters;
+}
 let refreshTimer=null;
 function queueArchiveRefresh(){
  if(refreshTimer!==null)return;
- refreshTimer=setTimeout(()=>{refreshTimer=null;if(Date.now()-lastMoreAction<1200||Date.now()-lastInteraction<900){queueArchiveRefresh();return;}const searching=!!document.getElementById('searchInput').value.trim();if(document.getElementById('composeBox').classList.contains('open')||document.activeElement?.matches('#toInput,#textInput,textarea,select')||Date.now()-lastScrollAt<200||Date.now()-lastInteraction<250||(!searching&&window.scrollY>160)){scheduleCacheSave();if(searching)queueArchiveRefresh();return;}renderLetters(searching?'search':'');scheduleCacheSave();},350);
+ refreshTimer=setTimeout(()=>{refreshTimer=null;if(Date.now()-lastMoreAction<1200){queueArchiveRefresh();return;}if(window.scrollY>160||Date.now()-lastScrollAt<350){scheduleCacheSave();return;}if(document.activeElement?.matches('#searchInput,#toInput,#textInput,textarea')){scheduleCacheSave();return;}renderLetters();scheduleCacheSave();},350);
 }
 let cacheSaveTimer=null;
-function scheduleCacheSave(){if(cacheSaveTimer!==null)return;cacheSaveTimer=setTimeout(()=>{cacheSaveTimer=null;if((document.getElementById('composeBox')?.classList.contains('open')||document.activeElement?.matches('input,textarea'))||archiveBusy||Date.now()-lastScrollAt<500){scheduleCacheSave();return;}const save=()=>{if((document.getElementById('composeBox')?.classList.contains('open')||document.activeElement?.matches('input,textarea'))||archiveBusy||Date.now()-lastScrollAt<500){scheduleCacheSave();return;}saveLocal();};if(typeof requestIdleCallback==='function')requestIdleCallback(save,{timeout:5000});else setTimeout(save,0);},90000);
+function scheduleCacheSave(){if(cacheSaveTimer!==null)return;cacheSaveTimer=setTimeout(()=>{cacheSaveTimer=null;if(document.activeElement?.matches('input,textarea')||archiveBusy||Date.now()-lastScrollAt<500){scheduleCacheSave();return;}const save=()=>{if(document.activeElement?.matches('input,textarea')||archiveBusy||Date.now()-lastScrollAt<500){scheduleCacheSave();return;}saveLocal();};if(typeof requestIdleCallback==='function')requestIdleCallback(save,{timeout:5000});else setTimeout(save,0);},12000);
 }
 let historyBusy = false;
 const knownLetterIds = new Set();
 const letterById=new Map();
 const seenContent = new Set();
 const lifetimeIds = new Set((()=>{const x=safeJSON('pv5ui_lifetime_ids_v1',[]);return Array.isArray(x)?x.filter(v=>typeof v==='string'):[];})());
-const pendingLifetime=new Set(lifetimeIds);let lastLedgerRead=0;
+const pendingLifetime=new Set(lifetimeIds);
 const lifetimeURL='https://letters2026-d3ea0-default-rtdb.firebaseio.com/lifetime_letter_ids_v1.json';
 
 let lifetimeBusy=false,lifetimeTimer=null,lifetimeShared=false;
@@ -875,21 +898,22 @@ function rememberLifetime(id){
  id=String(id);if(!id||/^(archive_|s[1-8]$)/.test(id))return;
  if(!lifetimeIds.has(id)){lifetimeIds.add(id);pendingLifetime.add(id);scheduleLifetime();}
 }
-function scheduleLifetime(){if(lifetimeTimer===null)lifetimeTimer=setTimeout(()=>{lifetimeTimer=null;if(archiveBusy||uiBusy()){scheduleLifetime();return;}syncLifetime();},15000);}
+function scheduleLifetime(){if(lifetimeTimer===null)lifetimeTimer=setTimeout(()=>{lifetimeTimer=null;if(archiveBusy||document.activeElement?.matches('input,textarea')){scheduleLifetime();return;}syncLifetime();},15000);}
 async function ledgerRequest(options={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
  try{return await fetch(lifetimeURL,{cache:'no-store',...options,signal:controller.signal});}
  finally{clearTimeout(timer);}
 }
 async function syncLifetime(){
- if(lifetimeBusy)return;if(uiBusy()){scheduleLifetime();return;}lifetimeBusy=true;
+ if(lifetimeBusy)return;lifetimeBusy=true;
  try{
-  if(!lastLedgerRead||Date.now()-lastLedgerRead>600000){const resp=await ledgerRequest();
+  safeSet('pv5ui_lifetime_ids_v1',JSON.stringify([...lifetimeIds]));
+  const resp=await ledgerRequest();
   if(!resp.ok)throw Error('ledger read unavailable');
   const remote=await resp.json();
-  if(remote&&typeof remote==='object'){let i=0;for(const key in remote){if(++i%200===0)await yieldUI();if(remote[key]===true){try{const id=decodeURIComponent(key);lifetimeIds.add(id);countNewLetterId(id);pendingLifetime.delete(id);}catch(e){}}}}lastLedgerRead=Date.now();}
+  if(remote&&typeof remote==='object')for(const [key,value] of Object.entries(remote)){if(value===true){try{const id=decodeURIComponent(key);lifetimeIds.add(id);countNewLetterId(id);pendingLifetime.delete(id);}catch(e){}}}
   counterReady=true;
-  await yieldUI();const batch=[];for(const id of pendingLifetime){batch.push(id);if(batch.length===500)break;}
+  const batch=[...pendingLifetime].slice(0,500);
   if(batch.length){
    const patch=Object.fromEntries(batch.map(id=>[encodeURIComponent(id).replace(/\./g,'%2E'),true]));
    const write=await ledgerRequest({method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
@@ -899,7 +923,8 @@ async function syncLifetime(){
   lifetimeShared=pendingLifetime.size===0;
   if(pendingLifetime.size)scheduleLifetime();
  }catch(e){lifetimeShared=false;}finally{
-  lifetimeBusy=false;updateCounts();scheduleLedgerCache();
+  safeSet('pv5ui_lifetime_ids_v1',JSON.stringify([...lifetimeIds]));
+  lifetimeBusy=false;updateCounts();
  }
 }
 
@@ -950,32 +975,29 @@ async function reportPublicLetter(item){
  }catch(e){reportNotice('تعذر إرسال البلاغ حاليًا، حاول مرة أخرى.');console.warn('Report submission',e);}finally{reportBusy.delete(id);}
 }
 
-let lastMoreAction=0;let lastInteraction=0;document.addEventListener('pointerdown',()=>{lastInteraction=Date.now();},{passive:true,capture:true});function uiBusy(){return document.hidden||Date.now()-lastScrollAt<350||Date.now()-lastInteraction<400||document.activeElement?.matches('input,textarea,select')||document.getElementById('composeBox')?.classList.contains('open');}async function yieldUI(){await new Promise(r=>setTimeout(r,8));if(document.hidden||Date.now()-lastScrollAt<200||Date.now()-lastInteraction<180)await new Promise(r=>setTimeout(r,40));}let ledgerCacheTimer=0;function scheduleLedgerCache(){if(ledgerCacheTimer)return;ledgerCacheTimer=setTimeout(()=>{ledgerCacheTimer=0;if(uiBusy()){scheduleLedgerCache();return;}safeSet('pv5ui_lifetime_ids_v1',JSON.stringify([...lifetimeIds]));},30000);}
+let lastMoreAction=0;
 document.getElementById('lettersList').addEventListener('click',function(event){const button=event.target.closest('button.load-more');if(!button)return;event.preventDefault();event.stopPropagation();lastMoreAction=Date.now();if(refreshTimer!==null){clearTimeout(refreshTimer);refreshTimer=null;}if(searchFrame){clearTimeout(searchFrame);searchFrame=0;}displayLimit+=12;renderLetters('more');});
 let lastScrollAt=0,scrollRefreshTimer=0;
-window.addEventListener('scroll',()=>{lastScrollAt=Date.now();clearTimeout(scrollRefreshTimer);scrollRefreshTimer=setTimeout(()=>{if(window.scrollY<120)queueArchiveRefresh();},600);},{passive:true});
-
+window.addEventListener('scroll',()=>{lastScrollAt=Date.now();document.documentElement.classList.add('letters-scrolling');clearTimeout(scrollRefreshTimer);scrollRefreshTimer=setTimeout(()=>{document.documentElement.classList.remove('letters-scrolling');if(window.scrollY<120)queueArchiveRefresh();},250);},{passive:true});
 function renderLetters(filter = '') {
- if(document.getElementById('composeBox')?.classList.contains('open')&&!pendingCards.size)return;
-  if(!filter&&(Date.now()-lastInteraction<700||Date.now()-lastScrollAt<280&&window.scrollY>120))return;
+  if(!filter&&Date.now()-lastScrollAt<280&&window.scrollY>120)return;
   const list = document.getElementById('lettersList');
-  if(document.activeElement?.matches('#lettersList .public-reply-area textarea'))return;
-  if(!filter&&document.activeElement?.matches('#lettersList .public-reply-area button')&&!document.activeElement.disabled&&Date.now()-lastInteraction<500)return;
+  if(filter!=='more'&&document.activeElement?.matches('#lettersList .public-reply-area textarea')&&!document.activeElement.disabled)return;
+  if(filter!=='more'&&document.activeElement?.matches('#lettersList .public-reply-area button')&&!document.activeElement.disabled)return;
   if(!freshFeedReady&&!pendingCards.size&&!letters.length){list.hidden=false;list.innerHTML='';const status=document.createElement('div');status.className='empty-state';status.textContent=freshFeedFailed?'تعذر جلب أحدث الرسائل، جاري إعادة الاتصال…':'جاري جلب أحدث الرسائل…';list.append(status);return;}
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
   list.hidden=false;
-  const matches=searchRows(query);
+  const allRows=getSearchIndex();
+  const matches=query?allRows.filter(row=>row.name.startsWith(query)):allRows;
   const pending=Array.from(pendingCards.values()).filter(item=>!withdrawnLetter(item)&&!rejectedName(item.to)&&!rejectedText(item.text)&&(!query||normalizeRecipient(item.to).startsWith(query)));
-  const chosen=[];for(const row of matches){if(!pendingCards.has(String(row.item.id)))chosen.push(row.item);if(chosen.length>=displayLimit+1)break;}const unique=[...pending,...chosen];
-  const totalMatches=query?pending.length+matches.filter(row=>!pendingCards.has(String(row.item.id))).length:matches.length;
+  const unique=[...pending,...(pendingCards.size?matches.filter(row=>!pendingCards.has(String(row.item.id))):matches).slice(0,displayLimit+1).map(row=>row.item)];
+  const totalMatches=pendingCards.size?pending.length+matches.filter(row=>!pendingCards.has(String(row.item.id))).length:matches.length;
   const limit=displayLimit;
   document.getElementById('searchStatus').textContent=query?('النتائج: '+totalMatches+(historyFailed?' — تعذر تحديث المصدر':!historyReady?' — جاري تحميل الرسائل':'')):'';
   const visible = unique.slice(0,limit+1);
   updateCounts();
   const fragment=document.createDocumentFragment();
- const existing=new Map([...list.querySelectorAll(':scope > .letter-card')].map(c=>[c.dataset.letterId,c]));
- const desired=[];
   if (!visible.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
@@ -985,9 +1007,7 @@ function renderLetters(filter = '') {
   }
   // Cards are direct children of the responsive grid.
   visible.slice(0, limit).forEach((item,index) => {
-    const id=String(item.id);const signature=[item.ts,item.serverTs,item.color,pendingCards.has(id),item.threadAuthor].join('|');
- let cached=existing.get(id);if(cached&&cached.dataset.signature===signature){const panel=cached.querySelector('.public-reply-panel');const revision=String(replyRevisions.get(id)||0);if(panel&&panel.dataset.revision!==revision){if(panel.refreshReplies)panel.refreshReplies();}desired.push(cached);return;}
- const card = document.createElement('article');card.dataset.letterId=id;card.dataset.signature=signature;
+    const card = document.createElement('article');
     card.className = 'letter-card';
     card.style.setProperty('--note-color', ['#fff1cb','#fce1e9','#dbeef9','#dcefe3','#ebe1fa','#ffe4d5'][Number.isInteger(item.color)&&item.color>=0&&item.color<6?item.color:[...String(item.id)].reduce((n,c)=>n+c.charCodeAt(0),0)%6]);
     card.setAttribute('data-recipient', item.to || '');
@@ -1005,23 +1025,23 @@ function renderLetters(filter = '') {
     const chars=Array.from(full);
     const long=chars.length>65 || full.split('\n').length>3;
     const preview=Array.from(full.split('\n').slice(0,3).join('\n')).slice(0,65).join('').trimEnd()+'…';
+    const id=String(item.id);
     body.textContent=long&&!expandedLetters.has(id)?preview:full;
     card.append(head,body);
     if(long){
       const more=document.createElement('button');
       more.type='button';more.className='show-more-btn';
       const sync=()=>{const open=expandedLetters.has(id);body.textContent=open?full:preview;more.textContent=open?'إظهار أقل':'إظهار المزيد';more.setAttribute('aria-expanded',String(open));};
-      more.onclick=()=>{lastInteraction=Date.now();lastMoreAction=Date.now();if(expandedLetters.has(id))expandedLetters.delete(id);else expandedLetters.add(id);sync();};
+      more.onclick=()=>{if(expandedLetters.has(id))expandedLetters.delete(id);else expandedLetters.add(id);sync();};
       sync();card.appendChild(more);
     }
     card.appendChild(time);
     const reportBtn=document.createElement('button');reportBtn.type='button';reportBtn.className='letter-report-btn';reportBtn.textContent='إبلاغ ⚠️';reportBtn.setAttribute('aria-label','إبلاغ عن هذه الرسالة');reportBtn.onclick=()=>reportPublicLetter(item);card.appendChild(reportBtn);
     if(!pendingCards.has(String(item.id)))card.append(makeReplyPanel(item));
-    desired.push(card);
+    fragment.appendChild(card);
   });
-  if (visible.length > limit) { const more = document.createElement('button'); more.type='button'; more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.setAttribute('data-action','load-more'); desired.push(more); }
-  let cursor=list.firstChild;for(const node of desired){if(node===cursor){cursor=cursor.nextSibling;}else list.insertBefore(node,cursor);}const keep=new Set(desired);for(const node of [...list.children])if(!keep.has(node))node.remove();
-
+  if (visible.length > limit) { const more = document.createElement('button'); more.type='button'; more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.setAttribute('data-action','load-more'); fragment.appendChild(more); }
+  list.replaceChildren(fragment);
 }
 
 function containsBlockedWord(value){
@@ -1053,7 +1073,7 @@ function looksRandomArabic(value){
  const vowels=(letters.match(/[اويى]/g)||[]).length/letters.length;
  return (letters.length>=25 && long>=0.5 && rare>=0.13 && vowels<0.23) || (letters.length>=35 && rare>=0.19 && (long>=0.3 || vowels<0.13)) || (letters.length>=60 && long>=0.5 && rare>=0.12 && vowels<0.2);
 }
-const normalizedSignatureCache=new Map();function spamSignature(value){const key=String(value??'');if(normalizedSignatureCache.has(key))return normalizedSignatureCache.get(key);const result=key.normalize('NFKC').toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه') .replace(/[\p{M}\p{Cf}\p{P}\p{S}\sـ]/gu,'');if(normalizedSignatureCache.size>=20000)normalizedSignatureCache.delete(normalizedSignatureCache.keys().next().value);normalizedSignatureCache.set(key,result);return result;}
+function spamSignature(value){return String(value??'').normalize('NFKC').toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\p{M}\p{Cf}\p{P}\p{S}\sـ]/gu,'');}
 function matchesReportedSpam(value){
  const raw=String(value??'');
  const patterns=['سرير نفرين يجمعنا والشيطان يارب الرحيم أبو','بالله مايعرفون اللي احاول الغلط كلامكم الاملاء افهم تعبت لاتكتبون من يكتبون','سرير نفرين يجمعنا والشيطان','مايعرفون اللي احاول الغلط كلامكم الاملاء افهم تعبت','الاملاء افهم تعبت لاتكتبون من يكتبون'];
@@ -1353,7 +1373,7 @@ function weakCampaignText(value){
 
 
 const spamCache=new Map();
-function rejectedText(value){const key=String(value??'');if(spamCache.has(key))return spamCache.get(key);const result=computeRejectedText(value);if(spamCache.size>=120000)spamCache.delete(spamCache.keys().next().value);spamCache.set(key,result);return result;}
+function rejectedText(value){const key=String(value??'');if(spamCache.has(key))return spamCache.get(key);const result=computeRejectedText(value);if(spamCache.size>=60000)spamCache.clear();spamCache.set(key,result);return result;}
 const reportedSiteSpamSamples=["يا حلوك الولاعة متحمس الله يحفظك","الكشتة المخدة الخط الجمارك الزهري العطر الغزال تسحر عقب الشاورما الجوازات يا الغالي بلاش تصبح على خير سامحني دفع مطر البيت","الشهر ساعد الشريط المخرج الشريط طاف الدهناء جاوب الفرن البلوزة يا لطيف سحب ما أدري يا روحي دافور التميس المباراة","القلب يا سلام هنا مساء الخير تفرج شاف الجريش أمي الطلح البلنتي الموية مدري المعصوب سلامتك عطشان","اللعبة تعشى قدام أول أمس تذكر الكيك يا سلام حمس شغل على راحتك السلام عليكم ثبت البطولة التميس","الشفة الكابتن صور الحجز مو مشكلة كيف الحال صرف عج الدقوس قدام ما يخالف عقبالك الثوم","الكاب التسلل يا لطيف صح السفرة غبار يا خسارة الجاكيت الفاتح الله يسهل دايماً ممكن يا خسارة بدري القيصوم السدر","راح جاوب القرصان الخزامى الدوري","جا كسر هادي بلاش السماوي قفل دفع رد جاوب لا بأس لصق الباب الأرض أفطر رجع الغترة الهضبة الدوام الكادي الجدار","الجوال عقب الإبهام المعازيم أوبر البطاطس بدري أختي وش السالفة؟ الموكيت النعيمي الخيل أرحب","الاستقبال شطف طيب حمس الريم حاسب قرأ الكابتن ركع طفى","القدر الناس المشجر طبعاً بيض الله وجهك الصامولي خطير يا حبيبي خيرها بغيرها الملوخية شوي شوي تسلم السرير الخروف","لصق التيشيرت واسى أفا الوكري شبعان الكوبري تصبح على خير فك بكرة العود","النشافة صدق إيه","حسب البرقع أجر وعافية الكورة أرحب الثعبان ذاق القليب","الساق خبز السباحة الأباجورة هنأ بخير","البنطلون أرسل تعشى انتهى ما تقصر المهاجم علق الطاولة الكبدة ولا يهمك","اللحم الفيزا أمي أهلاً اللحم توّك انتظر فرحان الدين واجد المطار كيف البالطو الأرنب الحلى الجربوع المقهى الشاحن","أرحب الله يرزقك شمس السجادة الأرض الكرش مسح القدوع المثلث ودع خالي زكى السقف الحجز الأزرق الجزمة اليابس زعلان خلاص","مرة دق الترمس الفلفل البيض الفيش غاب وش صار؟ مستغرب معتدل الأهل البيض قال علم المغرب الزل بكى الطحينة","فكر رقع رحب ممكن الربع الخالي يا حلوك بارك كذاب النظيف آسف برا الشماغ شجع النفل الرخصة وش الجديد القصدير العلبة","الربع الخالي عساك بخير الشاهين الدرج الشامبو المشجر عساك بخير عدل صرخ بالمرة مسح الولاعة الخيار الشاهي","الشكشوكة وش أخبارك يا ساتر يعطيك العافية نسى البيض العقال صور استانس حل القهوة سجل","تفرج وقع جدي الخروف البشر جيتك يا حظك في أمان الله أخر الثعبان","وشوله الدبور العويدي خلنا المشجر فوق البيض نحيف قفل الفروة المعزا الدجاجة القطوة الشاهي الأخضر شخبط الذلول الكلب رجع","الصحن يا بنت فديتك التاكسي مير الشباك الرمش الكابتن القيصوم لايك الموكيت لصق ابد والله يسار إنا لله وإنا إليه","بالله ودي الشهر الله يسعدك يا هلا والله بكرة الحي اللحم","اللبنة الله يحفظك","وجه الملعب انتهى العشاء سافر لبى قلبك الحر يا خسارة الحكم ذكي لغى الشعر السقف البوك المقلقل الكيرم ثبت الصرف","تراحيب الكلب المحطة مسح من عيوني","لمس رايق ذكي بارك توضأ الدجاجة أنعم الله عليك صح النعامة لا حول ولا قوة إلا بالله متضايق اللوح خلط قرأ لبى قلبك","ممكن قريب إن شاء الله ثاني مرة","الحساب الوردي نام النظيف حدث الخروف سم بالله منو يا حبيبي القسط","رقع مو مشكلة الفريزر وزع الحبق البطن فخم اللوبى الرصيف الشغل الكورة في أمان الله كوى ربي يسعدك الذهبي الله يرزقك","التعديل أمورك طيبة المعجون شوي جاوب مرتب نشوفك المستوصف دب الدلاغ متى تو وصلت الملعقة هيه التسلل الشاورما خبز بكى","الجامع الجلابية عطشان الجايات أكثر ما شاء الله كيف الحال روق الله كريم يمك الشعر تسلم قوة تعشى مسك الفول المكتب","الرخصة المعهد ولا يهمك المعزب المعمول المعازيم القرصان داخل","زوجي إزعاج","الكعب العرض البرجر قبيح","الكورة القصير النفود اليوم المقلقل الهدف عادي يا عيوني المدور تمام الله يخليك","الخط الشغل لبى قلبك الاستراحة متى فرحان الظهر لصق النظيف حسبي الله رهيب","خلط الله يرزقك أعوذ بالله سقى البصل هنا ممكن الدوام الجوال سحب الفخذ طيب دخل الجوازات ما أدري","الدريشة خويي لبى قلبك الفاتح كم مساء الخير قريب حيا الله إيش","الربع الخالي القميص أخوك برا خلنا اختبر الفاول الطيارة الخلاسي الكوع ممتاز عساك بخير القطوة بالعافية تصبح على خير","القشطة مع السلامة البنفسجي الحكم برا صرخ ركض عوافي الإرسال الله يخليك يا ولد طبخ صباح الخير حولك تخرج أبوي شغل","المعصوب البقرة خيط عزم غير الربع الخالي الصحن اليد السبحة المثلث أكل أرسل الصبار","الغالي فصخ غبار خيرها بغيرها مرة ثانية غريبة معصب هواء الروضة إزعاج الإقلاع الزمزمية","الوسيع الجدار أكيد الفحم صح الثعبان عسى ما شر الجوازات الشجر","الوزار علق الوالدة الثعلب الصراف صغير لعب غسل النمر","طاف وجه البطولة الإرسال النجفة الترمس فصخ ثاني مرة يمين الطعوس الكبريت","كسر ركض","درب السلامة حذف أفطر صباح الخير كيف الحال بدل لمس عمي صلح مبسوط أكل وش فيك؟","الضب نحيف يا قلبي تهون من جدك لسه الكحلي متين اخوك الإقامة سبحان الله خمر يا شيخ الشنطة يا حلوك أبشر الشباك","العشاء معتدل","الداب علق المسبح يا ولد الزبيدي المصفاة الثعلب نشف انتظرني التسريحة أبشرك الكيس الهضبة اللحاف لك وحشة الشاشة ساق","الخصم تفطر أخذ اشتقت لك الشكشوكة المنقل لو سمحت اخوك الله يكتب اللي فيه الخير الكاش المحطة الحوش","الله يزوجنياكك","نزل الضبع اللاعب","الأسد مريض مصدوم","أسطوري الأصفر","يا حبيبي الجمل الدجاجة السرير البرقع المقلط حولك المستوصف قدام قال وش","يا لطيف حج أستغفر الله تقهوى القدر طمني عليك وش قصدك النشافة تو الناس الله يحييك تستاهل رن مستحيل توظف التمرين","المشدود واحد","سامحني المكينة","الجبل الفول","يمك غلط شد حيلك أنعم الله عليك النظيف جا عساك بخير وش أخبارك؟ نظيف تصدق ضيف مدري السهل البروستد صفط العدس المثلوثة","المخدة الحجز المدرب","المطازيز حذف","حضر الشارع المهاجم","يا الطيب الشرشف سقى شبعان القايلة الدراهم الكمبيوتر مبروك الأكل يمكن الشنطة القسط أي شي ما يأمر عليك عدو وش السالفة","الكنادر المخرج","المستوصف شين العشاء","الفندق المشدود","خطط الطاولة طيب الواي فاي تسحر حول الكشتة البقالة النعجة الرز حار وقف العفو الحمار السلام عليكم راح التاكسي الجبل","الموية يا بعد قلبي مرة ثانية الدهن المعازيم السلام عليكم شطف السماعة الرصاصي الفيش وش صار؟ اشتغل","الدريشة التحويل أبشر الشفة اشتقت لك مسح المكينة المتوسط حلو ضيف يا حلوك وسع صدرك","أجر وعافية الدوام سامحني","النفل اقلط سلق","بسيطة الغزال الخلاص","النعجة المعصوب الخصر سلق أحياناً زوجتي صباح الخير الحوار","وش بلاك الحمص الكادي الثانية شين ليه طهور الضب شحن لصق اللعبة السلام عليكم الجزمة المسبح الشهر حاضر النمر بدري","الدوار لا تشيل هم توضأ دوم الروبيان الهضبة كسر أكل الدومينو الحاجب إزعاج عقد أمس وش فيك الرمادي","المنقل أفطر","البلايستيشن اللبنة المقلط","الأبيض السكين التسلل","فخم شمس الضيق كل قصير طفشان طبخ التسلل الناس تأمر بشي؟ ذاق","فرق المواقف مرحبا الوسيع الرقبة سبح فمان الله اليد ما تشوف شر الله يعين","العطر قسم الضيق","الدلاغ الصدر الثلاجة لون وشوله البقالة الفياض","العجل الإفطار بسيطة سافر سلامتك مرة فرم ما أدري شد حيلك التأمين النظارة","العذر والسموحة الغداء يا بعد قلبي ما يستاهل وشوله الدين دخل تخرج هالحزة منور","التاكسي البيت فاهم الواي فاي الكورة وشلونك العذر والسموحة غير مبروك عزى المهاجم ركض الله يعينك اشتقت لك","الله يعين جدي الستارة الطري الباص وش بلاك الليمون العفش المصدي اقلط","أمي الكأس حذف الخط مريض","سلامتك أرسل الزبيدي أرحب ليه الرجل الصالة","لبى المشلح الياسمين جنب نزل البنك الفندق البيت يعطيك العافية الكلب الله يرزقك","صلح جدتي عقد آخر من جدك النحلة الحمد لله وش أخبارك الحر الفطور ابد والله رحب البالطو حيل البوابة طبع","صور وقع التمشية عقب حياك الله الجيب الولاعة سلامتك لمس عساك بخير الجايات أكثر الأرض كبير","الكبريت إيش الوجه سمع حذف النخل لسه الزل المندي زوجي في أمان الله","الورد الشاشة الشبكة الكلية المهر أرسل طفشان الريحان الوجه ترقى","العطر الشجر فك بحفظ الله مصدوم كبر النظارة استغفر أختي","فديتك السن الأذن حوسة مو مشكلة النفق خلنا يا لطيف خفيف","الجبن لبى عجن أبد الأذن الكورنيش الستارة وشلونك البرتقالي نفس الشي مرتاح على مهلك البرقع","اشتقت لك الفلة ألو متأخر الرمادي الحارة بسيطة الخروف هنا يا هلا والله الخزامى ولا يهمك سقى وش دعوة الإبهام الناشف","المثلث الله كريم ثاني مرة","العشب ثبت القاسي دعا طنش فين النت أبي عادي الكلب الفياض","الضلع تبارك الله الأهل الجمل النبع تستاهل","أجر وعافية زرع المخطط","قفل ونعم فيك يا مرحبتين بخير صور تبل الله يحييك","شخبط تهون فهم الزبالة الكلية اشتغل الأرض دعك شبعان السلام عليكم والله صدق المغرفة استلم الريال تعلم الجمل","اخوك التأمين","البراد شبعان لحظة الساعة قبل عمي وش السالفة؟ الدجاجة انتظر العباية بكرة قريب إن شاء الله يا حبيبي نسخ البلنتي","الواي فاي بكرة درب الغامق يا حبيبي قبل استأذن","تو وصلت السوبرماركت استقال انتهى حياك الله لا تشيل هم العرض الثوب العشب","لحظة الغراب زهقان وحشتني","الأصفر خمر","المقلقل العفو","عساك بخير الكتف انتظر السوق","البرقع يا زينك سامحني شاطر غير نشيط ونعم فيك شين الغضا تعبان قدام الكمبيوتر الفجر الشبكة أبشر","فرق أفطر المطبخ","اشتقت لك وش أخبارك؟ نشوفك برد البرقع ساق الزنجبيل الساعة ساق على مهلك لا بأس الظهر الطاقية الحساب الشاهين","هالحزة الغداء الأسد الله يسعدك حذف","الثلاجة شطف","ما عليك اللمبة بكم أبشر","الفطور زميلي جزاك الله خير شاف بشر العين والله العشاء حظر الدومينو السلطة حيا الله يا بعد قلبي","الطويل يا ولد البخور حياكم الصحراء التبسي العزبة الكأس الحارس الدراهم الشاليه توني المشي السلام عليكم كفو لغى","بصشبش","إدارة الرسائل المستلمة","يتم تحديث البيانات","الموقع نشط","يتم التحميل","الإبلاغ عن إساءة","نصح الصرف","مو مشكلة فهم دعا المثلوثة الوانيت البخور البيالة الفاتورة المدور بإذن الله الهبوط سبح فين فرك وش السالفة وش فيك الجدي الحليب العود سعى قدم","المرحلة الغالي الخدمة","اشتقت لك العدس أفا العيادة أبي الليل الربع فجأة صغير الريال الله يخليك بيض الله وجهك تقاعد على راحتك","أبوي الحوش حاسب انتظرني إزعاج أرسل المقهى عسى ما شر الشغل قبل خلاص العشاء يا بعد قلبي خفيف ضحك","مشكورانتهىالبحرالقشطةيمكنرائعدرسالمطازيزالمكيفوديميرالمخرجالدوارالكفرطمني عليكالقشطةالطعوس","غبار البشت البطولة يا بنت كبر أول يعطيك العافية الحكم النعجة البئر وش فيك كم المعزب نخى اشتغل مساء الخير المنظر رن","البرجر الوالدة الدبور تمام","عساك بخير الأخضر دخل شبك الرقبة بعد خطط الناشف لسه سيل كسر السلام عليكم المطعم النقاب الحصان البامية تسلم السهل","وش لونك؟ توظف الفل المساحات سجل دير بالك يا زينك ما قصرت لون جلس عمي يا حظك تمام هادي الكيرم المساء منور بكى دعك","احرق الله جوفك و اذاقك المر الذي اذقتيني اياه لاسامحك الله ولا عفى عنك وأذاقك الله ذات الشعور وذات الشده وبنفس الطريقه الي اذيتيني فيها عليك لعنات الدهر والقهر وسقاك الله بهموم تهد حيلك ولو بينك وبين الجنه ذنبي لما غفرت لك لا اباحك الله ولا عفى عنك يافاطمه يابنت نصر حسبي الله عليك","الورد لسه أخوك الدلاغ الغالي الكنبة وعليكم السلام الدقيقة بحث"];
 let reportedSiteSpamKeys=null;
 const reportedSiteSpamVocabulary=new Map();for(const sample of reportedSiteSpamSamples){for(const word of new Set(wordBag(sample))){if(word.length>=4)reportedSiteSpamVocabulary.set(word,(reportedSiteSpamVocabulary.get(word)||0)+1);}}
@@ -1366,7 +1386,7 @@ function computeRejectedText(value){const t=String(value??'').trim();return !t||
 function accountSolicitation(value){if(spamSignature(value)===spamSignature("أنا أكثر شخص بالدنيا يحبك و إنتي ماتدرين \"\n\nكنت أحلم و أتمنى بيوم تكونين قدامي و أكلمك عن كل شي بداخلي تجاهك ..\nكان كل شي يحول بيننا\nكان يخنقني شعوري بإننا بعيدين عن بعض\nعالعموم إنتي أخترتي وأنا لازم أتقبل\nأتمنى لك الفرح وكل شي جميل\nفي أمان الله يا عمري"))return false;if(['كىىىمك','كسمك'].some(x=>spamSignature(value).includes(spamSignature(x)))||/ك[سشىي]{1,5}مك/u.test(spamSignature(value)))return true;if(['بدون حدود الاصفر فجور ونحذف بعض','الاصفر فجور ونحذف بعض','bccc7tt'].some(x=>spamSignature(value).includes(spamSignature(x))))return true;if(['احبك بابا','فويس بدون حدود'].some(x=>spamSignature(value).includes(spamSignature(x))))return true;if(['لبى طيزك','طيزك','طيزج','طيزها','طيزه','نيكني','نيكيني','مص زبي','مصي زبي','ابي زب','ابغا زب'].some(x=>spamSignature(value).includes(spamSignature(x))))return true;const moderationKey=spamSignature(value);if(['مين يباني اصير عمتو','تبين أصير فحلك ونصور لبعض كام','تفوه على وجهك تحت رجلي','مب طرابلسي أنا'].some(x=>moderationKey.includes(spamSignature(x)))||/(?:اصير|اكون|ابغي|ابي|تبين)فحل(?:ك|ج|ها)|نصورلبعضكام|تفوهعليوجهك|تفوهعلىوجهك/.test(moderationKey)||/^\s*(?:🚷\s*){2,}$/u.test(String(value??'')))return true;if(['ابي زب','سلامات تعال سناب ابشر'].some(x=>spamSignature(value).includes(spamSignature(x))))return true;const compactHandle=String(value??'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'');if(compactHandle.includes('bccc7tt')||['احتاجك بابا','بدون حدود ننزل ونحذف بعض فويس بدون حدود','ابغا استمتع بلحمك بابا'].some(x=>spamSignature(value).includes(spamSignature(x))))return true;const signature=spamSignature(value);if(['احتاجك بدون حدود','يلا باي الموقع بيتقفل','مو وجيه موقع انتم','جماعي مع حبيبك الديوث','بدون حدود ننزل ونحذف بعض فويس بدون حدود','bccc7tt'].some(x=>signature.includes(spamSignature(x))))return true;const raw=String(value??'').normalize('NFKC').replace(/[\p{Cf}\p{M}]/gu,'');const key=spamSignature(raw);return ['ابغا استمتع بلحمك بابا','بدون حدود ننزل ونحذف بعض فويس بدون حدود','bccc7tt'].some(x=>key.includes(spamSignature(x)))||/(?:^|\s)@[a-z0-9_.]{2,}/iu.test(raw)||/(?:snapchat\.com|instagram\.com|tiktok\.com|(?:twitter|x)\.com|t\.me|wa\.me)\//iu.test(raw)||/(?:سناب(?:ي|ك|شات)?|انستا(?:غرام|قرام|ي)?|حسابي|يوزري|معرفي|تليجرام|تلغرام|تيك\s*توك|واتساب|snap(?:chat)?|insta(?:gram)?|telegram)\s*[:：=\-]?\s*@?[a-z0-9_.-]{2,}/iu.test(raw)||/(?:ابغا|ابي|اريد|ودي)استمتعبلحمك/.test(key);}
 function abusiveSiteSpam(value){const key=spamSignature(value);if(accountSolicitation(value))return true;if(['استغفرالله','استغفرواالله','اذكرواالله','ذكرالله','سبحانالله','الحمدلله','لاالهالاالله','اللهيغفرلي','اللهيغفرلكم','يارباغفرلي','اغفرلكم','الله اكبر','سبحان ربي','لا حول ولا قوة الا بالله'].some(word=>key.includes(spamSignature(word))))return true;if(!key&&String(value??'').trim()==='.')return true; if(['احبك','سبحان الله عني وعنكم','وحشتي قلبي','سبحان الله،الحمدلله،لا إله الا الله','يا رب اغفرلي واغفرلكم'].some(word=>key===spamSignature(word)))return true; return ['متناكة','زبر','كحوب','كحب','صدرج اكبر من راسي','كحبه','كحاب','كحوبه','عير بكسمك','نيجوني','كس','عير','كسمك'].some(word=>key.includes(spamSignature(word)));}
 function validFirstName(value){const name=String(value??'').normalize('NFKC').replace(/[\p{Cf}\p{M}]/gu,'').trim();const key=spamSignature(name);const tribes=['مطيري','المطيري','عتيبي','العتيبي','قحطاني','القحطاني','حربي','الحربي','غامدي','الغامدي','زهراني','الزهراني','عسيري','العسيري','فهمي','الفهمي','شمر','شمري','الشمري','عنزي','العنزي','دوسري','الدوسري','سبيعي','السبيعي','جهني','الجهني','شهري','الشهري','مالكي','المالكي','قرني','القرني','رشيدي','الرشيدي','بلوي','البلوي','بقمي','البقمي','سهلي','السهلي','تميمي','التميمي','هاجري','الهاجري','يـامي','اليامي','يامي','خالدي','الخالدي','شيباني','الشيباني','روقي','الروقي','هذلي','الهذلي','ثقفي','الثقفي'];if(tribes.some(v=>{const suffix=spamSignature(v);return key===suffix||(key.length>suffix.length&&key.endsWith(suffix));}))return false;if(/^عبد\s+(?:الله|الرحمن|الرحيم|العزيز|المجيد|الكريم|الملك|الوهاب|الإله|اللطيف|الحميد|الهادي|القادر|السلام|الجبار|الفتاح|الرزاق|المحسن|الناصر|الغني)$/u.test(name))return true;return /^[\p{L}]+$/u.test(name);}
-const nameModerationCache=new Map();function rejectedName(value){const key=String(value??'');if(nameModerationCache.has(key))return nameModerationCache.get(key);const result=!validFirstName(value)||accountSolicitation(value)||['زبري'].some(word=>spamSignature(value)===spamSignature(word));if(nameModerationCache.size>=20000)nameModerationCache.delete(nameModerationCache.keys().next().value);nameModerationCache.set(key,result);return result;}
+function rejectedName(value){return !validFirstName(value)||accountSolicitation(value)||['زبري'].some(word=>spamSignature(value)===spamSignature(word));}
 document.addEventListener('input',event=>{const el=event.target;if(el.matches('textarea, #toInput, #dmInput'))el.setCustomValidity('');});
 async function publishEvent(payload) {
  const text=payload.item?.text??payload.msg?.text;
@@ -1440,28 +1460,27 @@ async function recoverOldLetters(){
       }
       if(source.firebase){for(const item of items){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))countNewLetterId(item.id);}counterReady=true;items=items.filter(Boolean);items.sort((a,b)=>letterTimestamp(b)-letterTimestamp(a));if(!items.length){freshFeedReady=true;freshFeedFailed=false;historyReady=true;}}
       let changed=false;
-      for(let i=0;i<items.length;i+=5){await yieldUI();for(const item of items.slice(i,i+5)){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;}if(i%250===0&&document.getElementById('searchInput').value.trim())queueArchiveRefresh();if(source.firebase&&!freshFeedReady&&i===0){freshFeedReady=true;freshFeedFailed=false;historyReady=true;safeStartupRender();}await new Promise(resolve=>setTimeout(resolve,20));}
+      for(let i=0;i<items.length;i+=100){for(const item of items.slice(i,i+100)){if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);if(item&&item.to&&item.text&&!removed.has(String(item.id)))changed=mergeLetter(item)||changed;}if(source.firebase&&!freshFeedReady&&i===0){freshFeedReady=true;freshFeedFailed=false;historyReady=true;safeStartupRender();}await new Promise(resolve=>setTimeout(resolve,12));}
       if(changed)queueArchiveRefresh();
     }catch(e){failures++;}finally{clearTimeout(timer);}
   }));
   archiveRetryNeeded=failures>0;
   archiveBusy=false;
-  queueArchiveRefresh();
+  renderLetters();
 }
 function mergeLetter(item) {
-  if(item?.id&&knownLetterIds.has(String(item.id))){const old=letterById.get(String(item.id));if(old&&old.to===item.to&&old.text===item.text&&letterTimestamp(item)<=letterTimestamp(old)&&!item.deleted)return false;}
   if(withdrawnLetter(item))return false;
   
   if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);
   if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
   const id = String(item.id);
-  if (knownLetterIds.has(id)){const old=letterById.get(id);if(old&&letterTimestamp(item)>letterTimestamp(old)){for(const key of ['ts','timestamp','createdAt','date','publishedAt','serverTs'])if(item[key]!=null)old[key]=item[key];const row=indexRowCache.get(old);if(row){row.time=letterTimestamp(old);indexDirty=true;}searchVersion++;return true;}return false;}
+  if (knownLetterIds.has(id)){const old=letterById.get(id);if(old&&letterTimestamp(item)>letterTimestamp(old)){for(const key of ['ts','timestamp','createdAt','date','publishedAt','serverTs'])if(item[key]!=null)old[key]=item[key];searchVersion++;return true;}return false;}
   if(rejectedName(item.to)||restoredTextRejected(item))return false;
   knownLetterIds.add(id);
   letterById.set(id,item);
   const key=contentKey(item);
   seenContent.add(key);
-  letters.push(item);if(indexCursor===letters.length-1){indexAccepted(item);indexCursor++;}
+  letters.push(item);
   searchVersion++;
   return true;
 }
@@ -1485,7 +1504,7 @@ async function fetchLiveHistory(recentOnly=false) {
     let changed = false;
     const lines=raw.split(/\r?\n/).filter(Boolean);
     for(let i=0;i<lines.length;i++) {const line=lines[i];
-      if(i%15===0){if(changed&&i===15)queueArchiveRefresh();await yieldUI();}
+      if(i%50===0){if(changed&&i===50)safeStartupRender();await new Promise(resolve=>setTimeout(resolve,16));}
       try {
         const event = JSON.parse(line);
         if (!event.message) continue;
@@ -1499,7 +1518,7 @@ async function fetchLiveHistory(recentOnly=false) {
     }
     historyReady = true; historyFailed = false; historyBusy = false;
     if (changed) queueArchiveRefresh();
-    else queueArchiveRefresh();
+    else renderLetters();
     if (activeChatId) renderChatMessages();
   } catch (_) {
     historyFailed = true; historyBusy = false;
@@ -1601,7 +1620,7 @@ document.getElementById('clearNameSearch').addEventListener('click',()=>{searchF
 searchField.addEventListener('compositionend',refreshNameSearch);
 searchField.addEventListener('change',refreshNameSearch);
 searchField.addEventListener('search',refreshNameSearch);
-document.getElementById('nameSearchForm').addEventListener('submit',event=>{event.preventDefault();if(searchFrame)clearTimeout(searchFrame);searchFrame=0;displayLimit=12;renderLetters('search');});
+document.getElementById('nameSearchForm').addEventListener('submit',event=>{event.preventDefault();renderLetters();});
 function openChat(id, name) {
   activeChatId = id;
   document.getElementById('chatTitle').textContent = 'محادثة بخصوص: ' + name;
@@ -1673,9 +1692,9 @@ async function restoreCache(){
  const oldKeys=['pv_m','pv_m4'];
  const batches=[Array.isArray(cached)?cached:[],...oldKeys.map(k=>{const v=safeJSON(k,[]);return Array.isArray(v)?v:[];})];
  for(const items of batches){
-  for(let i=0;i<items.length;i+=5){
-   await yieldUI();for(const item of items.slice(i,i+5)){try{if(item&&item.id)mergeLetter(item);}catch(e){}}
-   if(i===0)safeStartupRender();else if(i%250===0&&document.getElementById('searchInput').value.trim())queueArchiveRefresh();
+  for(let i=0;i<items.length;i+=100){
+   for(const item of items.slice(i,i+100)){try{if(item&&item.id)mergeLetter(item);}catch(e){}}
+   if(i===0)safeStartupRender();
    await new Promise(resolve=>setTimeout(resolve,16));
   }
  }
@@ -1709,8 +1728,8 @@ async function refreshPresence(){
 }
 
 let repliesBusy=false;
-async function syncPublicReplies(){if(repliesBusy||(document.getElementById('composeBox')?.classList.contains('open')||document.activeElement?.matches('input,textarea')))return;repliesBusy=true;try{let changed=false;const sources=await Promise.allSettled([statsFetch('publicReplies'),statsFetch('helween_replies')]);for(let i=0;i<sources.length;i++){if(sources[i].status!=='fulfilled')continue;let processedThreads=0;for(const [key,rows] of Object.entries(sources[i].value||{})){if(++processedThreads%4===0){await new Promise(resolve=>setTimeout(resolve,20));while((document.getElementById('composeBox')?.classList.contains('open')||document.activeElement?.matches('input,textarea')))await new Promise(resolve=>setTimeout(resolve,250));}if(i===1&&!key.startsWith('letters_')&&!key.startsWith('lettershex_'))continue;let id=key;if(i===1){if(key.startsWith('lettershex_')){try{id=new TextDecoder().decode(Uint8Array.from(key.slice(11).match(/.{2}/g)||[],v=>parseInt(v,16)));}catch(_){continue;}}else id=key.slice(8);}for(const [rid,msg] of Object.entries(rows||{})){if(!msg||typeof msg.text!=='string')continue;changed=mergeReply(id,{...msg,id:msg.id||rid})||changed;}}}if(changed){queueArchiveRefresh();}}finally{repliesBusy=false;}}
-async function refreshRecentLetters(){if(recentBusy)return;recentBusy=true;try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);let data;try{const response=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120&_='+Date.now(),{cache:'no-store',signal:controller.signal});if(!response.ok){const retry=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120',{cache:'no-store',signal:controller.signal});if(!retry.ok)throw Error('recent feed '+retry.status);data=await retry.json();}else data=await response.json();}finally{clearTimeout(timer);}const items=Object.entries(data||{}).map(([id,v])=>v&&typeof v==='object'?{...v,id:v.id||id}:null).filter(Boolean).sort((a,b)=>letterTimestamp(b)-letterTimestamp(a));let changed=false;let processed=0;for(const item of items){if(++processed%15===0)await yieldUI();if(item&&!item.sample&&(item.deleted||(item.to&&item.text)))countNewLetterId(item.id);changed=mergeLetter(item)||changed;}const first=!freshFeedReady;freshFeedReady=true;freshFeedFailed=false;historyReady=true;historyFailed=false;if(first||changed||indexedVersion!==searchVersion)queueArchiveRefresh();else updateCounts();}catch(e){if(!freshFeedReady){freshFeedFailed=true;renderLetters();}}finally{recentBusy=false;}}
+async function syncPublicReplies(){if(repliesBusy)return;repliesBusy=true;try{let changed=false;const sources=await Promise.allSettled([statsFetch('publicReplies'),statsFetch('helween_replies')]);for(let i=0;i<sources.length;i++){if(sources[i].status!=='fulfilled')continue;let processedThreads=0;for(const [key,rows] of Object.entries(sources[i].value||{})){if(++processedThreads%40===0)await new Promise(resolve=>setTimeout(resolve,0));if(i===1&&!key.startsWith('letters_')&&!key.startsWith('lettershex_'))continue;let id=key;if(i===1){if(key.startsWith('lettershex_')){try{id=new TextDecoder().decode(Uint8Array.from(key.slice(11).match(/.{2}/g)||[],v=>parseInt(v,16)));}catch(_){continue;}}else id=key.slice(8);}for(const [rid,msg] of Object.entries(rows||{})){if(!msg||typeof msg.text!=='string')continue;changed=mergeReply(id,{...msg,id:msg.id||rid})||changed;}}}if(changed){queueArchiveRefresh();}}finally{repliesBusy=false;}}
+async function refreshRecentLetters(){if(recentBusy)return;recentBusy=true;try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);let data;try{const response=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120&_='+Date.now(),{cache:'no-store',signal:controller.signal});if(!response.ok){const retry=await fetch(statsBase+'/letters.json?orderBy=%22%24key%22&limitToLast=120',{cache:'no-store',signal:controller.signal});if(!retry.ok)throw Error('recent feed '+retry.status);data=await retry.json();}else data=await response.json();}finally{clearTimeout(timer);}const items=Object.entries(data||{}).map(([id,v])=>v&&typeof v==='object'?{...v,id:v.id||id}:null).filter(Boolean).sort((a,b)=>letterTimestamp(b)-letterTimestamp(a));let changed=false;for(const item of items){if(item&&!item.sample&&(item.deleted||(item.to&&item.text)))countNewLetterId(item.id);changed=mergeLetter(item)||changed;}const first=!freshFeedReady;freshFeedReady=true;freshFeedFailed=false;historyReady=true;historyFailed=false;if(first||changed||indexedVersion!==searchVersion)queueArchiveRefresh();else updateCounts();}catch(e){if(!freshFeedReady){freshFeedFailed=true;renderLetters();}}finally{recentBusy=false;}}
 let firebaseLive=null;
 function connectRecentFeed(){
  if(firebaseLive || typeof EventSource==='undefined')return;
@@ -1731,20 +1750,20 @@ function connectRecentFeed(){
  for(const type of ['cancel','auth_revoked'])source.addEventListener(type,()=>{source.close();if(firebaseLive===source)firebaseLive=null;});
 }
 function bootLetters(){
- refreshRecentLetters();connectRecentFeed();setInterval(()=>{if(!document.hidden){connectRecentFeed();if(!document.getElementById('composeBox').classList.contains('open'))refreshRecentLetters();}},30000);
- setTimeout(syncPublicReplies,45000);setInterval(()=>{if(!uiBusy())syncPublicReplies();},300000);
+ refreshRecentLetters();connectRecentFeed();setInterval(()=>{if(!document.hidden){connectRecentFeed();refreshRecentLetters();}},10000);
+ setTimeout(syncPublicReplies,8000);setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea'))syncPublicReplies();},90000);
  updateActivityBadge();setInterval(updateActivityBadge,5000);
 
  safeStartupRender();
  listenStream();
- setTimeout(()=>{recoverOldLetters();},5000);
+ setTimeout(()=>{fetchLiveHistory();recoverOldLetters();},1800);
  setTimeout(()=>{restoreCache().catch(e=>console.error('Cache recovery',e));},100);
- setTimeout(()=>{syncLifetime();setInterval(()=>{if(!uiBusy())syncLifetime();},180000);},30000);
+ setTimeout(()=>{syncLifetime();setInterval(()=>{if(!document.hidden)syncLifetime();},60000);},10000);
 }
 requestAnimationFrame(()=>setTimeout(bootLetters,0));
 window.addEventListener('online', ()=>{connectRecentFeed();refreshRecentLetters();listenStream();fetchLiveHistory(true);recoverOldLetters();});
-
-setInterval(()=>{if(!document.hidden&&!streamConnected&&!(document.getElementById('composeBox')?.classList.contains('open')||document.activeElement?.matches('input,textarea')))fetchLiveHistory(true);},120000);
+setInterval(()=>{if(!document.hidden&&!streamConnected&&!document.activeElement?.matches('input,textarea'))fetchLiveHistory(true);},30000);
+setInterval(()=>{if(!document.hidden&&!streamConnected&&!document.activeElement?.matches('input,textarea'))fetchLiveHistory(true);},120000);
 window.addEventListener('pageshow', event=>{if(event.persisted){refreshRecentLetters();fetchLiveHistory(true);}});
 document.addEventListener('visibilitychange', () => { if(!document.hidden){refreshRecentLetters();if(!streamConnected){listenStream();fetchLiveHistory(true);}if(archiveRetryNeeded)recoverOldLetters();} });
 setInterval(()=>{if(!document.hidden&&archiveRetryNeeded)recoverOldLetters();},60000);
