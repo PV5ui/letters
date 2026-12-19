@@ -646,6 +646,7 @@ const openReplyIds = new Set(),closedReplyIds=new Set();
 function rejectedReply(value){const t=String(value??'').trim();return !t||rejectedText(t);}
 function mergeReply(id,msg){if(!id || !msg?.id || typeof msg.text !== 'string' || rejectedReply(msg.text))return false;const arr=publicReplies[id] ||= [];if(arr.some(x=>x.id===msg.id)||hasDuplicateReply(id,msg.text,msg.id))return false;arr.push(msg);return true;}
 const replyDrafts=new Map();
+function reportPublicLetter(item){const message=['بلاغ عن رسالة في موقع رسالة إلى غريب','إلى: '+String(item.to||''),'الرسالة: '+String(item.text||''),'معرف الرسالة: '+String(item.id||'')].join('\n');location.href='https://twitter.com/messages/compose?recipient_id=1017173113015013377&text='+encodeURIComponent(message);}
 function makeReplyPanel(item){
  const id=String(item.id), panel=document.createElement('details');
  panel.className='public-reply-panel';panel.open=openReplyIds.has(id)||((publicReplies[id]||[]).length>0&&!closedReplyIds.has(id));
@@ -867,6 +868,7 @@ function renderLetters(filter = '') {
       sync();card.appendChild(more);
     }
     card.appendChild(time);
+    const reportBtn=document.createElement('button');reportBtn.type='button';reportBtn.className='letter-report-btn';reportBtn.textContent='إبلاغ ⚠️';reportBtn.onclick=()=>reportPublicLetter(item);card.appendChild(reportBtn);
     if(!pendingCards.has(String(item.id)))card.append(makeReplyPanel(item));
     list.appendChild(card);
   });
