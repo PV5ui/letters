@@ -1005,7 +1005,7 @@ function renderLetters(filter = '') {
     }
     card.appendChild(time);
     const reportBtn=document.createElement('button');reportBtn.type='button';reportBtn.className='letter-report-btn';reportBtn.textContent='إبلاغ ⚠️';reportBtn.setAttribute('aria-label','إبلاغ عن هذه الرسالة');reportBtn.onclick=()=>reportPublicLetter(item);card.appendChild(reportBtn);
-    if(!pendingCards.has(String(item.id)))card.append(makeReplyPanel(item));
+    /* Public replies temporarily hidden; stored replies retained. */
     desired.push(card);
   });
   if (visible.length > limit) { const more = document.createElement('button'); more.type='button'; more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.setAttribute('data-action','load-more'); desired.push(more); }
