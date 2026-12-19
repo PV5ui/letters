@@ -941,23 +941,7 @@ function reportNotice(message){
  if(!el){el=document.createElement('div');el.id='reportNoticeV2';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;top:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:88vw;box-sizing:border-box;background:#173b64;color:white;padding:14px 18px;border-radius:14px;z-index:2147483647;font:15px/1.7 Tahoma,Arial,sans-serif;text-align:center;box-shadow:0 6px 24px #0004;pointer-events:none';document.body.appendChild(el);}
  el.textContent=message;el.hidden=false;clearTimeout(el.hideTimer);el.hideTimer=setTimeout(()=>{el.hidden=true;},4500);
 }
-async function reportPublicLetter(item){
- const id=String(item?.id||'');
- if(!/^[a-zA-Z0-9_-]{3,120}$/.test(id)){reportNotice('تعذر تحديد الرسالة للإبلاغ');return;}
- const key='letter_report_confirmed_v2_'+id;
- if(safeJSON(key,false)){reportNotice('تم استقبال بلاغك وسيتم دراسته.');return;}
- if(reportBusy.has(id)){reportNotice('جاري إرسال بلاغك…');return;}
- reportBusy.add(id);reportNotice('جاري إرسال بلاغك…');
- try{
- const url='https://letters2026-d3ea0-default-rtdb.firebaseio.com/letter_reports_v1/'+encodeURIComponent(id)+'.json';
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
- try{
- const response=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId:id}),signal:controller.signal});
- if(!response.ok){const check=await fetch(url,{cache:'no-store',signal:controller.signal});if(!check.ok||(await check.json())?.messageId!==id)throw Error('Report rejected');}
- }finally{clearTimeout(timer);}
- safeSet(key,'true');reportNotice('تم استقبال بلاغك وسيتم دراسته.');
- }catch(e){reportNotice('تعذر إرسال البلاغ حاليًا، حاول مرة أخرى.');console.warn('Report submission',e);}finally{reportBusy.delete(id);}
-}
+function reportPublicLetter(item){const message=['بلاغ عن رسالة في موقع رسالة إلى غريب','إلى: '+String(item.to||''),'الرسالة: '+String(item.text||''),'معرف الرسالة: '+String(item.id||'')].join('\n');location.href='https://twitter.com/messages/compose?recipient_id=1017173113015013377&text='+encodeURIComponent(message);}
 
 let lastMoreAction=0;
 document.getElementById('lettersList').addEventListener('click',function(event){const button=event.target.closest('button.load-more');if(!button)return;event.preventDefault();event.stopPropagation();lastMoreAction=Date.now();if(refreshTimer!==null){clearTimeout(refreshTimer);refreshTimer=null;}if(searchFrame){clearTimeout(searchFrame);searchFrame=0;}displayLimit+=12;renderLetters('more');});
