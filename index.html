@@ -859,7 +859,7 @@ function renderLetters(filter = '') {
     }
     card.appendChild(time);
     const reportBtn=document.createElement('button');reportBtn.type='button';reportBtn.className='letter-report-btn';reportBtn.textContent='إبلاغ ⚠️';reportBtn.onclick=()=>reportPublicLetter(item);card.appendChild(reportBtn);
-    if(!pendingCards.has(String(item.id)))card.append(makeReplyPanel(item));
+    /* Public replies temporarily hidden; stored replies retained. */
     list.appendChild(card);
   });
   if (visible.length > limit) { const more = document.createElement('button'); more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 12; renderLetters(filter); }; list.appendChild(more); }
