@@ -605,6 +605,8 @@ button,input,textarea,summary{touch-action:manipulation}
 #onlineWrap #presenceDot.connected{background:#32c66b;box-shadow:0 0 5px 1px #32c66655;animation:strongPresenceGlow 2.8s ease-in-out infinite}
 @keyframes strongPresenceGlow{0%,100%{box-shadow:0 0 3px 1px #32c66644}50%{box-shadow:0 0 6px 2px #32c66666}}
 @media(prefers-reduced-motion:reduce){#onlineWrap #presenceDot.connected{animation:none}}
+
+#lettersList>button.load-more{position:relative;z-index:5;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer;min-height:48px;user-select:none;-webkit-user-select:none;grid-column:1/-1;width:100%}
 </style></head>
 <body class="light"><div id="entryNotice" role="dialog" aria-modal="true" aria-labelledby="entryNoticeTitle">
 <div class="notice-panel">
@@ -875,7 +877,7 @@ function getSearchIndex(){
 let refreshTimer=null;
 function queueArchiveRefresh(){
  if(refreshTimer!==null)return;
- refreshTimer=setTimeout(()=>{refreshTimer=null;if(document.activeElement?.matches('#searchInput,#toInput,#textInput,textarea')){scheduleCacheSave();return;}renderLetters();scheduleCacheSave();},350);
+ refreshTimer=setTimeout(()=>{refreshTimer=null;if(Date.now()-lastMoreAction<1200){queueArchiveRefresh();return;}if(document.activeElement?.matches('#searchInput,#toInput,#textInput,textarea')){scheduleCacheSave();return;}renderLetters();scheduleCacheSave();},350);
 }
 let cacheSaveTimer=null;
 function scheduleCacheSave(){if(cacheSaveTimer!==null)return;cacheSaveTimer=setTimeout(()=>{cacheSaveTimer=null;if(document.activeElement?.matches('input,textarea')||archiveBusy){scheduleCacheSave();return;}const save=()=>{if(document.activeElement?.matches('input,textarea')||archiveBusy){scheduleCacheSave();return;}saveLocal();};if(typeof requestIdleCallback==='function')requestIdleCallback(save,{timeout:5000});else setTimeout(save,0);},12000);
@@ -971,10 +973,12 @@ async function reportPublicLetter(item){
  }catch(e){reportNotice('تعذر إرسال البلاغ حاليًا، حاول مرة أخرى.');console.warn('Report submission',e);}finally{reportBusy.delete(id);}
 }
 
+let lastMoreAction=0;
+document.getElementById('lettersList').addEventListener('click',function(event){const button=event.target.closest('button.load-more');if(!button)return;event.preventDefault();event.stopPropagation();lastMoreAction=Date.now();if(refreshTimer!==null){clearTimeout(refreshTimer);refreshTimer=null;}if(searchFrame){clearTimeout(searchFrame);searchFrame=0;}displayLimit+=12;renderLetters('more');});
 function renderLetters(filter = '') {
   const list = document.getElementById('lettersList');
-  if(document.activeElement?.matches('#lettersList .public-reply-area textarea')&&!document.activeElement.disabled)return;
-  if(document.activeElement?.matches('#lettersList .public-reply-area button')&&!document.activeElement.disabled)return;
+  if(filter!=='more'&&document.activeElement?.matches('#lettersList .public-reply-area textarea')&&!document.activeElement.disabled)return;
+  if(filter!=='more'&&document.activeElement?.matches('#lettersList .public-reply-area button')&&!document.activeElement.disabled)return;
   if(!freshFeedReady&&!pendingCards.size&&!letters.length){list.hidden=false;list.innerHTML='';const status=document.createElement('div');status.className='empty-state';status.textContent=freshFeedFailed?'تعذر جلب أحدث الرسائل، جاري إعادة الاتصال…':'جاري جلب أحدث الرسائل…';list.append(status);return;}
   const query=normalizeRecipient(document.getElementById('searchInput').value);
   document.getElementById('clearNameSearch').hidden=!query;
@@ -1031,7 +1035,7 @@ function renderLetters(filter = '') {
     if(!pendingCards.has(String(item.id)))card.append(makeReplyPanel(item));
     fragment.appendChild(card);
   });
-  if (visible.length > limit) { const more = document.createElement('button'); more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.onclick = () => { displayLimit += 12; renderLetters(filter); }; fragment.appendChild(more); }
+  if (visible.length > limit) { const more = document.createElement('button'); more.type='button'; more.className = 'dm-trigger load-more'; more.textContent = 'عرض المزيد من الرسائل'; more.setAttribute('data-action','load-more'); fragment.appendChild(more); }
   list.replaceChildren(fragment);
 }
 
