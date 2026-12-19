@@ -1233,10 +1233,10 @@ async function publishEvent(payload) {
  const id=String(payload.chatId),msg=payload.msg;
  const safeId=Array.from(new TextEncoder().encode(id),b=>b.toString(16).padStart(2,'0')).join('');
  const path='helween_replies/lettershex_'+safeId+'/'+encodeURIComponent(msg.id);
- const record={text:msg.text,createdAt:{'.sv':'timestamp'}};
- try{await statsFetch(path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)});return true;}
- catch(e){try{const saved=await statsFetch(path);if(saved?.text===msg.text)return true;}catch(_){} console.warn('Shared reply write failed',e);}
- try{await statsFetch('publicReplies/'+encodeURIComponent(id)+'/'+encodeURIComponent(msg.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg)});return true;}catch(e){console.warn('Reply database write failed',e);}
+ const legacy={text:msg.text,createdAt:{'.sv':'timestamp'}};
+ const attempts=[[path,{...legacy,...(msg.threadAuthor?{threadAuthor:msg.threadAuthor}:{})}],[path,legacy],['publicReplies/'+encodeURIComponent(id)+'/'+encodeURIComponent(msg.id),msg]];
+ for(const [target,record] of attempts){try{await statsFetch(target,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)});return true;}catch(e){try{const saved=await statsFetch(target);if(saved?.text===msg.text)return true;}catch(_){} }}
+ showToast('تعذر حفظ الرد؛ حاول مرة أخرى');return false;
  }
  const message=JSON.stringify(payload);
  if(new Blob([message]).size>3900){showToast('الرد طويل جدًا');return false;}
