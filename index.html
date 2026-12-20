@@ -867,7 +867,7 @@ function getSearchIndex(){
  for(const item of letters){
   let row=indexRowCache.get(item);
   if(!row||row.ts!==item.ts||row.serverTs!==item.serverTs||row.text!==item.text||row.to!==item.to){
-   const blocked=withdrawnLetter(item)||rejectedName(item.to)||restoredTextRejected(item);
+   const blocked=!!item.hidden||withdrawnLetter(item)||rejectedName(item.to)||restoredTextRejected(item);
    row={item,name:normalizeRecipient(item.to),ts:item.ts,serverTs:item.serverTs,text:item.text,to:item.to,time:letterTimestamp(item),blocked,};
    indexRowCache.set(item,row);
   }
