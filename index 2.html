@@ -962,25 +962,17 @@ function reportNotice(message){
 }
 async function reportPublicLetter(item){
  const id=String(item?.id||'');
- if(!id||reportBusy.has(id)||item.hidden)return;
+ if(!id||/[.#$\[\]\/]/.test(id)||reportBusy.has(id)||item.hidden)return;
  reportBusy.add(id);
- const previousHidden=item.hidden;
- item.hidden=true;searchVersion++;indexedVersion=-1;renderLetters('report');
  try{
-  // Write the complete record through the same Firebase path used by publishing.
-  const record={...item,hidden:true,reportedAt:Date.now(),moderationStatus:'hidden_pending_review'};
-  await statsFetch('letters/'+encodeURIComponent(id),{
-   method:'PUT',
+  await statsFetch('letter_reports_v1',{
+   method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify(record)
+   body:JSON.stringify({letterId:id,reportedAt:Date.now(),status:'pending_review'})
   });
-  const confirmed=await statsFetch('letters/'+encodeURIComponent(id));
-  if(!confirmed||confirmed.hidden!==true)throw Error('Global hide was not confirmed');
-  item.hidden=true;
-  reportNotice('تم إخفاء المنشور عن جميع الزوار بعد أول بلاغ، وحُفظت نسخة للمراجعة.');
+  reportNotice('تم إرسال البلاغ للمراجعة دون إخفاء الرسالة تلقائياً.');
  }catch(error){
-  item.hidden=previousHidden||false;searchVersion++;indexedVersion=-1;renderLetters('report');
-  reportNotice('تعذر تثبيت البلاغ في قاعدة البيانات؛ لم يتم تأكيد الإخفاء العام.');
+  reportNotice('تعذر إرسال البلاغ للمراجعة.');
   console.warn('Report persistence failed',error);
  }finally{reportBusy.delete(id);}
 }
@@ -1713,9 +1705,7 @@ async function restoreCache(){
 }
 const statsBase='https://letters2026-d3ea0-default-rtdb.firebaseio.com';
 async function statsFetch(path,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(statsBase+'/'+path+'.json',{cache:'no-store',...options,signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status+' '+(await response.text()).slice(0,120));return await response.json();}finally{clearTimeout(timer);}}
-// One-time moderation cleanup for the specifically reported abusive post.
-async function removeReportedPost(){try{const rows=await statsFetch('letters');if(!rows||typeof rows!=='object')return;for(const [key,row] of Object.entries(rows)){if(row&&normalizeRecipient(row.to)===normalizeRecipient('مناف')&&["مناف عبد الله حمد الحر بي كذاب وبلاير ويطلب اشياء قذره","هالشخص بلاير ويكذب على البنات","مناف الح ربي بلاير ويتكلم مع كذا بنت","مناف الاهلاوي كذاب تراه وبلاير وبياخذ حسابك بالسناب ويشوف صورك وحسابات صاحباتك وقذر ويكذب ان سنابه معلق ويتلاعب بالمشاعر ويكذب بكلشيء عنه بس اسماء خوانه هشام وحمد وماعنده خواته انتبهوا منه يابنات متلاعب وقذر ويسوي نفسه مثالي حرفيا يعرف انتي وش تحتاجين ويمثل انه كذا"].includes(String(row.text||'').trim())){await statsFetch('letters/'+encodeURIComponent(String(row.id||key)),{method:'DELETE'});}}}catch(error){console.warn('Moderation cleanup could not complete',error);}}
-setTimeout(removeReportedPost,1200);
+
 
 let presenceBusy=false,presenceCount=null,presenceUpdated=0,presenceClient=null,presenceError='',presenceEntries=null,presenceOffset=0;
 function updateActivityBadge(){const dot=document.getElementById('presenceDot'),label=document.getElementById('onlineLabel');if(!dot||!label)return;const active=streamConnected||(freshFeedReady&&!freshFeedFailed);dot.classList.toggle('connected',active);label.textContent=active?'الموقع نشط':'جاري الاتصال';}
