@@ -625,6 +625,7 @@ body,body.light{background-attachment:scroll!important;background-color:#0e1e32!
 #lettersList .public-reply-area form button:disabled{opacity:.65;cursor:wait}
 @media(max-width:480px){#lettersList .public-reply-area{padding:8px}#lettersList .public-reply-area form{flex-direction:column}#lettersList .public-reply-area form button{width:100%;min-height:42px}}
 @media(prefers-reduced-motion:reduce){#lettersList .public-reply-toggle{transition:none}}
+#reportPolicyNotice{margin:0 0 14px;padding:11px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--surface);color:var(--text);font-size:.88rem;line-height:1.7;text-align:center}
 </style></head>
 <body class="light"><div id="entryNotice" role="dialog" aria-modal="true" aria-labelledby="entryNoticeTitle">
 <div class="notice-panel">
@@ -686,6 +687,7 @@ body,body.light{background-attachment:scroll!important;background-color:#0e1e32!
   </section>
 
   <div id="allSection">
+    <div id="reportPolicyNotice" role="note">تنبيه: يتم إخفاء المنشور فور وصول بلاغ واحد، مع الاحتفاظ به في قاعدة البيانات للمراجعة.</div>
     <form id="nameSearchForm" role="search" class="search-bar name-search">
       <label for="searchInput" class="name-search-title">ابحث عن اسمك</label>
       <div class="name-search-row">
@@ -1457,7 +1459,7 @@ function mergeLetter(item) {
   if(withdrawnLetter(item))return false;
   
   if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);
-  if (!item || !item.id || !item.text || item.deleted || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
+  if (!item || !item.id || !item.text || item.deleted || item.hidden || item.sample || /^(archive_|s[1-8]$)/.test(String(item.id))) return false;
   const id = String(item.id);
   if (knownLetterIds.has(id)){const old=letterById.get(id);if(old&&letterTimestamp(item)>letterTimestamp(old)){for(const key of ['ts','timestamp','createdAt','date','publishedAt','serverTs'])if(item[key]!=null)old[key]=item[key];searchVersion++;return true;}return false;}
   if(rejectedName(item.to)||restoredTextRejected(item))return false;
