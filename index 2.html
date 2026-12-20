@@ -625,8 +625,43 @@ body,body.light{background-attachment:scroll!important;background-color:#0e1e32!
 #lettersList .public-reply-area form button:disabled{opacity:.65;cursor:wait}
 @media(max-width:480px){#lettersList .public-reply-area{padding:8px}#lettersList .public-reply-area form{flex-direction:column}#lettersList .public-reply-area form button{width:100%;min-height:42px}}
 @media(prefers-reduced-motion:reduce){#lettersList .public-reply-toggle{transition:none}}
-</style></head>
-<body class="light"><div id="entryNotice" role="dialog" aria-modal="true" aria-labelledby="entryNoticeTitle">
+</style>
+<style id="closed-screen-style">
+#closedScreen{position:fixed;inset:0;z-index:2147483647;min-height:100vh;min-height:100dvh;overflow:auto;display:flex;align-items:center;justify-content:center;padding:30px 18px;color:#eaf2ff;text-align:center;font-family:Amiri,"Geeza Pro",Tahoma,serif;background:radial-gradient(ellipse at 50% 15%,#315a7e 0%,#1d3b5c 42%,#0d1d35 100%);isolation:isolate}
+#closedScreen:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.34;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='210' viewBox='0 0 190 210'%3E%3Cg fill='%23a9c8e8' fill-opacity='.045' stroke='%2399bde1' stroke-opacity='.23' stroke-width='2'%3E%3Cg transform='rotate(-13 44 53)'%3E%3Crect x='8' y='25' width='76' height='54' rx='8'/%3E%3Cpath d='M9 29 46 57 83 29M9 77l27-25m47 25L56 52' fill='none'/%3E%3C/g%3E%3Cg transform='rotate(12 145 157)'%3E%3Crect x='108' y='130' width='74' height='52' rx='8'/%3E%3Cpath d='m109 134 36 27 36-27m-72 44 27-24m45 24-27-24' fill='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");background-size:190px 210px}
+#closedScreen .closed-content{width:min(100%,680px);padding:24px 0;margin:auto}
+#closedScreen .closed-brand{font-size:clamp(22px,4vw,32px);color:#c9def5;margin:0 0 36px;font-weight:400}
+#closedScreen h1{font-size:clamp(38px,8vw,64px);line-height:1.35;margin:0 0 38px;font-weight:700;color:#f3f7ff}
+#closedScreen .closed-lead{font-size:clamp(21px,4vw,30px);margin:0 0 18px}
+#closedScreen .closed-verse{font-size:clamp(25px,5vw,39px);line-height:1.8;margin:0 auto 30px}
+#closedScreen .closed-note{font-size:clamp(21px,4.3vw,31px);line-height:1.9;margin:0 auto 42px;padding:22px 20px;border:1px solid #91b8df55;border-radius:28px;background:#b8d7f014;box-shadow:inset 0 0 24px #a8d3f00a}
+#closedScreen .closed-contact{font-size:clamp(22px,4vw,29px);margin:0 0 16px}
+#closedScreen .closed-social{display:flex;justify-content:center;gap:18px;margin:0 0 34px}
+#closedScreen .closed-social a{width:68px;height:68px;border-radius:20px;display:grid;place-items:center;color:white;text-decoration:none;box-shadow:0 5px 18px #0002}
+#closedScreen .closed-social a:first-child{background:#219de4}
+#closedScreen .closed-social a:last-child{background:linear-gradient(35deg,#ffb13d,#ed3b68 55%,#8b36c8)}
+#closedScreen .closed-social svg{width:34px;height:34px;fill:currentColor}
+#closedScreen .closed-footer{font-size:clamp(20px,4vw,28px);color:#b8cee6;margin:0}
+@media(max-height:720px){#closedScreen{align-items:flex-start}#closedScreen .closed-content{padding:18px 0}#closedScreen .closed-brand{margin-bottom:18px}#closedScreen h1{margin-bottom:20px}#closedScreen .closed-verse{margin-bottom:18px}#closedScreen .closed-note{margin-bottom:24px;padding:14px}}
+</style>
+</head>
+<body class="light">
+
+<div id="closedScreen" role="main" aria-label="تم إغلاق الموقع">
+ <div class="closed-content">
+  <p class="closed-brand">✉ رسالة إلى غريب</p>
+  <h1>تم إغلاق الموقع</h1>
+  <p class="closed-lead">لأن الله تعالى قال</p>
+  <p class="closed-verse">﴿ وَلَا تَجَسَّسُوا وَلَا يَغْتَب بَّعْضُكُم بَعْضًا ﴾</p>
+  <p class="closed-note">من يريدك فهو يعرف كيف يرسلك ويعرف مكانك، ما يحتاج تلميحات</p>
+  <p class="closed-contact">للتواصل</p>
+  <div class="closed-social" aria-label="روابط التواصل">
+   <a href="https://twitter.com/" aria-label="X"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.6 22H2.5l7.3-8.4L1.9 2h6.5l4.5 6.7L18.9 2Zm-1.1 18h1.7L7.4 3.9H5.6L17.8 20Z"/></svg></a>
+   <a href="https://www.instagram.com/" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7Zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.5-3a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z"/></svg></a>
+  </div>
+  <p class="closed-footer">أنتِ، كانت تجربة جميلة.</p>
+ </div>
+</div><div id="entryNotice" role="dialog" aria-modal="true" aria-labelledby="entryNoticeTitle">
 <div class="notice-panel">
 <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#a53636" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M12 8v4m0 4h.01"/></svg>
 <h2 id="entryNoticeTitle">تنبيه هام قبل الدخول</h2>
