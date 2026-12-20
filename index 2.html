@@ -961,14 +961,26 @@ function reportNotice(message){
  el.textContent=message;el.hidden=false;clearTimeout(el.hideTimer);el.hideTimer=setTimeout(()=>{el.hidden=true;},4500);
 }
 async function reportPublicLetter(item){
- const id=String(item?.id||'');if(!id||reportBusy.has(id)||item.hidden)return;
- reportBusy.add(id);item.hidden=true;searchVersion++;indexedVersion=-1;renderLetters('report');
+ const id=String(item?.id||'');
+ if(!id||reportBusy.has(id)||item.hidden)return;
+ reportBusy.add(id);
+ const previousHidden=item.hidden;
+ item.hidden=true;searchVersion++;indexedVersion=-1;renderLetters('report');
  try{
-  await statsFetch('letters/'+encodeURIComponent(id)+'/hidden',{method:'PUT',headers:{'Content-Type':'application/json'},body:'true'});
-  reportNotice('تم إخفاء المنشور فوراً بعد البلاغ. شكراً لمساهمتك.');
+  // Write the complete record through the same Firebase path used by publishing.
+  const record={...item,hidden:true,reportedAt:Date.now(),moderationStatus:'hidden_pending_review'};
+  await statsFetch('letters/'+encodeURIComponent(id),{
+   method:'PUT',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(record)
+  });
+  const confirmed=await statsFetch('letters/'+encodeURIComponent(id));
+  if(!confirmed||confirmed.hidden!==true)throw Error('Global hide was not confirmed');
+  item.hidden=true;
+  reportNotice('تم إخفاء المنشور عن جميع الزوار بعد أول بلاغ، وحُفظت نسخة للمراجعة.');
  }catch(error){
-  item.hidden=false;searchVersion++;indexedVersion=-1;renderLetters('report');
-  reportNotice('تعذر حفظ البلاغ حالياً؛ لم يتم تثبيت الإخفاء لبقية الزوار.');
+  item.hidden=previousHidden||false;searchVersion++;indexedVersion=-1;renderLetters('report');
+  reportNotice('تعذر تثبيت البلاغ في قاعدة البيانات؛ لم يتم تأكيد الإخفاء العام.');
   console.warn('Report persistence failed',error);
  }finally{reportBusy.delete(id);}
 }
