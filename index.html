@@ -866,9 +866,9 @@ function getSearchIndex(){
  const rows=[];
  for(const item of letters){
   let row=indexRowCache.get(item);
-  if(!row||row.ts!==item.ts||row.serverTs!==item.serverTs||row.text!==item.text||row.to!==item.to){
+  if(!row||row.hidden!==item.hidden||row.ts!==item.ts||row.serverTs!==item.serverTs||row.text!==item.text||row.to!==item.to){
    const blocked=!!item.hidden||withdrawnLetter(item)||rejectedName(item.to)||restoredTextRejected(item);
-   row={item,name:normalizeRecipient(item.to),ts:item.ts,serverTs:item.serverTs,text:item.text,to:item.to,time:letterTimestamp(item),blocked,};
+   row={item,name:normalizeRecipient(item.to),hidden:item.hidden,ts:item.ts,serverTs:item.serverTs,text:item.text,to:item.to,time:letterTimestamp(item),blocked,};
    indexRowCache.set(item,row);
   }
   if(row.blocked)continue;
@@ -1467,6 +1467,7 @@ async function recoverOldLetters(){
   renderLetters();
 }
 function mergeLetter(item) {
+  if(item?.hidden&&item.id&&knownLetterIds.has(String(item.id))){const existing=letterById.get(String(item.id));if(existing&&!existing.hidden){existing.hidden=true;searchVersion++;return true;}return false;}
   if(withdrawnLetter(item))return false;
   
   if(item&&item.id&&!item.sample&&(item.deleted||(item.to&&item.text)))rememberLifetime(item.id);
